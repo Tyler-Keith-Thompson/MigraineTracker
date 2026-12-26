@@ -1,3 +1,4 @@
+import Announcements
 import DesignSystem
 import MigraineLog
 import MigraineLogging
@@ -10,7 +11,9 @@ import SwiftUI
 ///
 /// Each toggle saves its trigger on the entry as soon as it is tapped, through the selection, whose
 /// save the screen runs (``/MigraineLogging/TriggerSelection/outcome(log:)``); while it runs the
-/// toggles are off, and a save that fails leaves them as they were, with a short line saying so.
+/// toggles are off. Once it ends, a line under them says what is saved now (``/DesignSystem/SavedNote``),
+/// until the next tap; one that fails leaves the toggles as they were, with a short line saying so.
+/// VoiceOver says either line as it appears.
 /// Other, once named, shows the name, and a tap on it takes the name off. Nothing here is required:
 /// the screen goes on whatever is tapped. The toggles sit two to a row, and in one column at the
 /// accessibility text sizes. A toggle that is on differs by more than its color: bold text, a fill,
@@ -23,6 +26,9 @@ public struct TriggerPicker: View {
     @Binding var selection: TriggerSelection
     /// The name being typed for Other, while its field shows.
     @Binding var naming: Naming?
+    // The screen's own: a screen builds this view from its `body`, outside any container.
+    /// Has VoiceOver say what a tap ended in.
+    let announcements: AnnouncementService
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledSpacing(.betweenItems) private var spacing
     @ScaledSpacing(.withinItem) private var symbolSpacing
@@ -34,9 +40,11 @@ public struct TriggerPicker: View {
     /// - Parameters:
     ///   - selection: Where the entry's triggers stand, which a tap moves on.
     ///   - naming: The name being typed for Other, or nil while its field is closed.
-    public init(selection: Binding<TriggerSelection>, naming: Binding<Naming?>) {
+    ///   - announcements: Has VoiceOver say what a save ended in, and why a name won't do.
+    public init(selection: Binding<TriggerSelection>, naming: Binding<Naming?>, announcements: AnnouncementService) {
         _selection = selection
         _naming = naming
+        self.announcements = announcements
     }
 
     public var body: some View {
@@ -60,25 +68,39 @@ public struct TriggerPicker: View {
             if let naming {
                 nameField(naming)
             }
-            if selection.failed {
-                Text(Self.notSaved)
-                    .font(.bodyRegular)
-                    .foregroundStyle(Color.signal)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("triggersNotSaved")
-            }
+            outcome
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("triggerPicker")
         // VoiceOver says the line that appears, which a person who can't see it would otherwise miss.
-        .onChange(of: selection.failed) {
-            guard selection.failed else { return }
-            AccessibilityNotification.Announcement(Self.notSaved).post()
+        .onChange(of: selection) {
+            guard let words = selection.outcomeWords else { return }
+            announcements.announce(words)
         }
     }
 
-    /// What the line under the toggles says when a save fails.
-    private static let notSaved = "That wasn't saved. Try again."
+    // While a save runs, the line it will show holds its place unseen, so what is under the toggles
+    // stays put from one tap to the next; it shows only once the save has ended.
+    /// The line under the toggles: what is saved now, or that the last save failed.
+    @ViewBuilder private var outcome: some View {
+        switch selection {
+        case .saved:
+            EmptyView()
+        case .saving(_, let chosen):
+            SavedNote(chosen.savedWords)
+                .hidden()
+                .accessibilityHidden(true)
+        case .changed(let entry):
+            SavedNote(entry.triggers.savedWords)
+                .accessibilityIdentifier("triggersSaved")
+        case .notSaved:
+            Text(TriggerSelection.notSavedWords)
+                .font(.bodyRegular)
+                .foregroundStyle(Color.signal)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("triggersNotSaved")
+        }
+    }
 
     // Names that run longer than a period's fit two to a row up to the largest standard size; at the
     // accessibility sizes one, so a name wraps between words rather than inside one.
@@ -183,7 +205,7 @@ public struct TriggerPicker: View {
             selection = selection.choosing(triggers)
         } catch {
             self.naming?.problem = error
-            AccessibilityNotification.Announcement(error.words).post()
+            announcements.announce(error.words)
         }
     }
 }

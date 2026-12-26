@@ -76,7 +76,13 @@ private struct SnapshotDeletionHost: View {
                 naming: .constant(nil),
                 log: MockMigraineLogStore(),
                 reload: { },
-                reloadLater: { }
+                reloadLater: { },
+                notes: LogNotes(
+                    change: .constant(.closed),
+                    deletion: Binding { deletion.shown } set: { deletion.written = $0 },
+                    editing: .constant(.closed)
+                ),
+                announcements: MockAnnouncementService()
             ),
             changes: EntryEditor(
                 change: .constant(.closed),
@@ -88,7 +94,9 @@ private struct SnapshotDeletionHost: View {
                 now: Date(timeIntervalSince1970: 1_797_349_920),
                 reload: { },
                 triggers: TriggerEditor(
-                    editing: .constant(.closed), naming: .constant(nil), log: MockMigraineLogStore(), reload: { }, reloadLater: { }
+                    editing: .constant(.closed), naming: .constant(nil), log: MockMigraineLogStore(), reload: { }, reloadLater: { },
+                    notes: LogNotes(change: .constant(.closed), deletion: .constant(.idle), editing: .constant(.closed)),
+                    announcements: MockAnnouncementService()
                 ),
                 dates: EntryDateStyles(locale: Locale(identifier: "en_US"), calendar: Calendar(identifier: .gregorian), timeZone: .gmt),
                 announcements: MockAnnouncementService()

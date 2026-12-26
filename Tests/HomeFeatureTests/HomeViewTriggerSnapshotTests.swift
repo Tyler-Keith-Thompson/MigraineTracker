@@ -136,6 +136,8 @@ struct HomeViewTriggerSnapshotTests {
             }
             try await wait(
                 until: (try? await inspection.inspect { view in
+                    // Shown only once the save has ended; the toggles are off until then.
+                    _ = try view.find(viewWithAccessibilityIdentifier: "triggersSaved")
                     guard try view.find(button: "Stress").accessibilityTraits().contains(.isSelected),
                           try !view.find(button: "Stress").isDisabled() else { throw CancellationError() }
                 }) != nil,

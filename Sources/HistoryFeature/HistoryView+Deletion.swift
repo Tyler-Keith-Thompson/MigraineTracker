@@ -1,4 +1,5 @@
 import Afluent
+import Foundation
 import HealthService
 import MigraineLog
 import MigraineLogging
@@ -14,8 +15,15 @@ extension HistoryView {
         case idle
         /// The entry is being removed; the Delete buttons are off.
         case deleting(MigraineEntry)
-        /// The last entry the person confirmed couldn't be removed; the screen says so, naming its kind.
+        /// The entry was removed; the log says so where its row was.
+        case deleted(MigraineEntry)
+        /// The last entry the person confirmed couldn't be removed; its row says so, naming its kind.
         case failed(MigraineEntry)
+
+        /// The entry just removed, or nil while the log says nothing of one.
+        var deleted: MigraineEntry? {
+            if case .deleted(let entry) = self { entry } else { nil }
+        }
 
         /// The entry that couldn't be removed, or nil while none failed.
         var failed: MigraineEntry? {
@@ -26,6 +34,12 @@ extension HistoryView {
         /// while none failed.
         var failureWords: String? {
             failed.map { "That \($0.kind.name) wasn't deleted. Try again." }
+        }
+
+        /// What the log and VoiceOver say once an entry was removed, or couldn't be: "Migraine of
+        /// Tuesday, December 15, 2026 at 3:00 PM deleted"; nil while nothing ended.
+        func words(_ dates: EntryDateStyles) -> String? {
+            deleted.map { "\($0.kind.title) of \(dates.dayAndTime($0.start)) deleted" } ?? failureWords
         }
 
         /// Whether an entry is being removed.
@@ -58,12 +72,12 @@ extension HistoryView {
                     try await log.remove(entry).execute()
                     unkept.remove(entry)
                     HealthSync.delete(entry, from: health, on: queue)
-                    return .idle
+                    return .deleted(entry)
                 } catch MigraineLogError.entryNotFound {
                     logger.notice("The migraine to delete was no longer in the log")
                     unkept.remove(entry)
                     HealthSync.delete(entry, from: health, on: queue)
-                    return .idle
+                    return .deleted(entry)
                 } catch let error as MigraineLogError {
                     // Payload-free, so it names the failure and carries nothing the person recorded.
                     logger.error("Deleting a migraine failed: \(String(describing: error), privacy: .public)")

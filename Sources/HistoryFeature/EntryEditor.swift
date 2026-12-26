@@ -1,5 +1,6 @@
 import Afluent
 import Announcements
+import DesignSystem
 import Foundation
 import HealthService
 import MigraineLog
@@ -74,14 +75,18 @@ struct EntryEditor {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// What the row of `entry` says when its change wasn't saved, or nothing.
-    @ViewBuilder func failure(for entry: MigraineEntry) -> some View {
-        if change.failed?.id == entry.id {
-            Text(failureWords(for: entry))
-                .font(.bodyRegular)
-                .foregroundStyle(Color.signal)
-                .fixedSize(horizontal: false, vertical: true)
+    /// What the last change ended in, that it was saved or that it wasn't, or nothing while the log
+    /// says nothing of one: in the row of the entry it was of, or over the log while no row shows it.
+    @ViewBuilder var outcome: some View {
+        switch change {
+        case .saved(let sheet, let changed):
+            SavedNote(words(for: changed, from: sheet))
+                .accessibilityIdentifier("entryChangeSaved")
+        case .failed(let entry):
+            FailureWords(failureWords(for: entry))
                 .accessibilityIdentifier("entryChangeFailure")
+        case .closed, .choosing, .saving:
+            EmptyView()
         }
     }
 
@@ -148,6 +153,7 @@ struct EntryEditor {
     /// Opens `sheet`, unless a change is being saved.
     private func open(_ sheet: EntryChange.Sheet) {
         guard !change.isSaving else { return }
+        triggers.notes.putAway()
         triggers.close(sheet.entry)
         change = .choosing(sheet)
     }
@@ -162,7 +168,8 @@ struct EntryEditor {
     // away mid-save leaves neither half done; only what the screen shows after belongs to this task.
     // The list is read again before the change's state does, which would cancel this task.
     /// Saves the change `started` waits on, then reads the list again and hands the changed entry
-    /// to the migraine added and the toggles when they hold it; or says it wasn't saved.
+    /// to the migraine added and the toggles when they hold it; then says it was saved, or that it
+    /// wasn't.
     func advance(from started: EntryChange) async {
         guard case .saving(let sheet, let changed) = started else { return }
         let log = log
@@ -180,7 +187,8 @@ struct EntryEditor {
             announcements.announce(failureWords(for: sheet.entry))
             return
         }
-        change = .closed
+        triggers.notes.putAwayConfirmations()
+        change = .saved(sheet, changed: changed)
         handOver(changed)
         announcements.announce(words(for: changed, from: sheet))
     }
@@ -201,12 +209,12 @@ struct EntryEditor {
         triggers.moved(changed)
     }
 
-    /// What VoiceOver says once a change is saved: "Migraine moved to Tuesday, December 15, 2026 at
+    /// What the entry's row and VoiceOver say once a change is saved: "Migraine moved to Tuesday, December 15, 2026 at
     /// 3:00 PM", or "Changed to joint pain in the knees".
     private func words(for changed: MigraineEntry, from sheet: EntryChange.Sheet) -> String {
         switch sheet {
         case .start:
-            "\(changed.kind.title) moved to \(changed.start.formatted(dates.day)) at \(changed.start.formatted(dates.timeOfDay))"
+            "\(changed.kind.title) moved to \(dates.dayAndTime(changed.start))"
         case .kind:
             "Changed to \(changed.kind.name)"
         }

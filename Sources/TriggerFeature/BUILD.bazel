@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The question Home and History ask once an episode is logged, "Anything that came before it?": a grid of large toggles, two to a row and one at the accessibility text sizes, one for each trigger the app lists (poor sleep, stress, alcohol, caffeine, a skipped meal, a period, bright light or screens, a strong smell) and Other, which asks for a short name, each saved on the entry as it is tapped, and a short line when a save fails.
+# The question Home and History ask once an episode is logged, "Anything that came before it?": a grid of large toggles, two to a row and one at the accessibility text sizes, one for each trigger the app lists (poor sleep, stress, alcohol, caffeine, a skipped meal, a period, bright light or screens, a strong smell) and Other, which asks for a short name, each saved on the entry as it is tapped, and a short line that says what is saved now, or that the save failed.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -10,6 +10,7 @@ swift_library(
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "TriggerFeature",
     deps = [
+        "//Sources/Announcements",
         "//Sources/MigraineLog",
         "//Sources/MigraineLogging",
         "//Sources/DesignSystem",

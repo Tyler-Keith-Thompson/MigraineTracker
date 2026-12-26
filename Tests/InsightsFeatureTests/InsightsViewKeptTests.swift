@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import CalendarService
 import Clocks
 import ConcurrencyExtras
@@ -72,6 +73,7 @@ struct InsightsViewKeptTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()
@@ -195,6 +197,7 @@ struct InsightsViewKeptTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 let usesCalendar = Mutex(true)
                 let calendarUse = MockCalendarUsePreference()
@@ -316,6 +319,7 @@ struct InsightsViewKeptTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()
@@ -430,6 +434,7 @@ struct InsightsViewKeptTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()
@@ -548,6 +553,7 @@ struct InsightsViewKeptTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()

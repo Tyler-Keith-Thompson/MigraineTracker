@@ -1,3 +1,4 @@
+import Announcements
 import DesignSystem
 import Hunches
 import MigraineLog
@@ -14,6 +15,8 @@ struct HunchBuilder: View {
     @Binding var editing: HunchEditing
     /// The units thresholds are typed and shown in.
     let units: InsightUnits
+    /// Has VoiceOver say why what is written won't do.
+    let announcements: AnnouncementService
     @ScaledSpacing(.betweenItems) private var spacing
     @ScaledSpacing(.betweenGroups) private var groupSpacing
     @ScaledSpacing(.betweenItems) private var choiceSpacing
@@ -245,7 +248,7 @@ struct HunchBuilder: View {
             editing = .saving(draft, try draft.hunch(units: units))
         } catch {
             editing = .editing(draft, problem: error)
-            AccessibilityNotification.Announcement(InsightsCopy.problem(error)).post()
+            announcements.announce(InsightsCopy.problem(error))
         }
     }
 }

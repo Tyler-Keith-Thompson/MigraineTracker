@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import CalendarService
@@ -60,6 +61,7 @@ struct InsightsHunchesIPadSnapshotTests {
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
             Container.summaryWriter.register { MockSummaryWriter() }
+            Container.announcementService.useProduction()
             Container.insightsModel.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
@@ -159,6 +161,7 @@ struct InsightsHunchesIPadSnapshotTests {
                 deviceName: "iPhone",
                 model: Container.insightsModel(),
                 locale: Locale(identifier: "en_US"),
+                announcements: Container.announcementService(),
                 editing: .constant(.closed),
                 removal: .constant(.idle),
                 alertStep: .constant(.on),
@@ -231,6 +234,7 @@ struct InsightsHunchesIPadSnapshotTests {
             given(temperaturePreference).unit.willReturn(.fahrenheit)
             Container.temperatureUnitPreference.register { temperaturePreference }
             Container.summaryWriter.register { MockSummaryWriter() }
+            Container.announcementService.useProduction()
             Container.insightsModel.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()
@@ -279,6 +283,7 @@ struct InsightsHunchesIPadSnapshotTests {
                 deviceName: "iPhone",
                 model: Container.insightsModel(),
                 locale: Locale(identifier: "en_US"),
+                announcements: Container.announcementService(),
                 editing: .constant(.editing(draft, problem: .notANumber(condition: 3))),
                 removal: .constant(.idle),
                 alertStep: .constant(.off),

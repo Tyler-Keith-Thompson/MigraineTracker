@@ -5,8 +5,8 @@ import SwiftUI
 
 /// One of the person's hunches in a card of a few short lines, numbers first: its conditions, before
 /// how many episodes and ordinary days it held, when it last held, when the forecast says it holds
-/// next, and how sure that is (``CertaintyLabel``); then Edit and Delete, Delete asking once to be
-/// sure.
+/// next, and how sure that is (``CertaintyLabel``); that it was saved, once the builder keeps it, until
+/// the next action; then Edit and Delete, Delete asking once to be sure.
 ///
 /// VoiceOver reads each line on its own, its symbols spelled out, and each button apart. In a
 /// regular width the card spans the width between the margins and its lines keep to the width a
@@ -20,6 +20,11 @@ struct HunchCard: View {
     let units: InsightUnits
     /// Where deleting it stands.
     let removal: HunchRemoval
+    // One state serves every card, so opening another hunch while one is kept would drop what that ends in.
+    /// Whether a hunch, this one or another, is being kept, while Edit is off.
+    let isSaving: Bool
+    /// Whether it was just kept, which the card says.
+    let isJustKept: Bool
     /// Opens the builder on it.
     let edit: () -> Void
     /// Asks whether to delete it, deletes it, or keeps it: the step it is given.
@@ -45,6 +50,11 @@ struct HunchCard: View {
                 line(InsightsCopy.lastHeld(check.lastHeld, units: units))
                 line(InsightsCopy.forecast(check.nextHolds, forecastRead: forecastRead, units: units))
                 CertaintyLabel(words: InsightsCopy.hunchCertainty(check.certainty), certainty: check.certainty)
+                if isJustKept {
+                    SavedNote(InsightsCopy.hunchKept)
+                        .accessibilityIdentifier("hunchKept")
+                        .padding(.top, spacing)
+                }
                 actions(id)
                     .padding(.top, spacing)
             }
@@ -88,10 +98,13 @@ struct HunchCard: View {
                 buttons {
                     Button(InsightsCopy.editHunch, action: edit)
                         .buttonStyle(.text)
+                        .disabled(isSaving)
                         .accessibilityHint("Opens this hunch to change it.")
                         .accessibilityIdentifier("editHunch")
                     Button(InsightsCopy.deleteHunch) { remove(.confirming(id)) }
                         .buttonStyle(.destructive)
+                        // As for Edit: asking about another would drop what the delete running ends in.
+                        .disabled(removal.isRemoving)
                         .accessibilityHint("Asks before deleting this hunch.")
                         .accessibilityIdentifier("deleteHunch")
                 }

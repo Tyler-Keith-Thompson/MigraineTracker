@@ -46,6 +46,27 @@ struct TriggerSelectionTests {
         #expect(sut.failed)
     }
 
+    @Test func aSelectionJustSavedShowsTheEntrysTriggersWithTheTogglesOn() {
+        let entry = MigraineEntry(id: UUID(), start: Date(timeIntervalSince1970: 1), end: nil, severity: nil, triggers: Triggers([.stress]))
+        let expected = Triggers([.stress])
+
+        let sut = TriggerSelection.changed(entry)
+
+        #expect(sut.shown == expected)
+        #expect(sut.entry == entry)
+        #expect(!sut.isSaving)
+        #expect(!sut.failed)
+    }
+
+    @Test func choosingTriggersAfterOnesJustSavedSavesThem() {
+        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
+        let expected = TriggerSelection.saving(entry, Triggers([.caffeine]))
+
+        let actual = TriggerSelection.changed(entry).choosing(Triggers([.caffeine]))
+
+        #expect(actual == expected)
+    }
+
     @Test func choosingTriggersFromASavedSelectionSavesThem() {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
         let expected = TriggerSelection.saving(entry, Triggers([.caffeine]))
@@ -64,14 +85,16 @@ struct TriggerSelectionTests {
         #expect(actual == expected)
     }
 
-    @Test func choosingTheTriggersTheEntryHoldsSavesNothingAndClearsAFailure() {
+    @Test func choosingTheTriggersTheEntryHoldsSavesNothingAndClearsWhatTheLastSaveEndedIn() {
         let entry = MigraineEntry(id: UUID(), start: Date(timeIntervalSince1970: 1), end: nil, severity: nil, triggers: Triggers([.stress]))
         let expected = TriggerSelection.saved(entry)
 
         let afterSaved = TriggerSelection.saved(entry).choosing(Triggers([.stress]))
+        let afterChanged = TriggerSelection.changed(entry).choosing(Triggers([.stress]))
         let afterFailure = TriggerSelection.notSaved(entry).choosing(Triggers([.stress]))
 
         #expect(afterSaved == expected)
+        #expect(afterChanged == expected)
         #expect(afterFailure == expected)
     }
 
@@ -108,14 +131,14 @@ struct TriggerSelectionTests {
         #expect(sut == current)
     }
 
-    @Test func aSaveKeepsTheTriggersInTheLogAndEndsSavedWithThem() async throws {
+    @Test func aSaveKeepsTheTriggersInTheLogAndEndsChangedToThem() async throws {
         try await withTestContainer {
             Container.migraineLogStore.useProduction()
             let log = Container.migraineLogStore()
             let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320), kind: .headache)
             try await log.append(entry).execute()
             let triggers = Triggers([.poorSleep], other: try TriggerName("Perfume"))
-            let expectedSelection = TriggerSelection.saved(entry.replacingTriggers(with: triggers))
+            let expectedSelection = TriggerSelection.changed(entry.replacingTriggers(with: triggers))
             let expectedEntries = [entry.replacingTriggers(with: triggers)]
 
             let actual = await TriggerSelection.saving(entry, triggers).outcome(log: log)
@@ -157,11 +180,13 @@ struct TriggerSelectionTests {
         #expect(actual == expected)
     }
 
-    @Test(arguments: [false, true])
-    func aSelectionNotSavingWaitsOnNothing(failed: Bool) async {
+    @Test(arguments: [
+        TriggerSelection.saved(MigraineEntry(start: Date(timeIntervalSince1970: 1))),
+        .changed(MigraineEntry(start: Date(timeIntervalSince1970: 1))),
+        .notSaved(MigraineEntry(start: Date(timeIntervalSince1970: 1)))
+    ])
+    func aSelectionNotSavingWaitsOnNothing(sut: TriggerSelection) async {
         let log = MockMigraineLogStore()
-        let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1))
-        let sut = failed ? TriggerSelection.notSaved(entry) : .saved(entry)
 
         let actual = await sut.outcome(log: log)
 

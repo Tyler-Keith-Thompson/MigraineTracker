@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import CalendarService
 import CloudSync
 import ConcurrencyExtras
@@ -45,6 +46,7 @@ struct SettingsViewNotificationsTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -138,6 +140,7 @@ struct SettingsViewNotificationsTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -230,6 +233,7 @@ struct SettingsViewNotificationsTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -317,6 +321,7 @@ struct SettingsViewNotificationsTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -405,6 +410,7 @@ struct SettingsViewNotificationsTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -505,6 +511,7 @@ struct SettingsViewNotificationsTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -597,6 +604,7 @@ struct SettingsViewNotificationsTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -685,6 +693,7 @@ struct SettingsViewNotificationsTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }
@@ -773,6 +782,7 @@ struct SettingsViewNotificationsTests {
                     let analytics = MockAnalyticsClient()
                     given(analytics).isGranted.willReturn(false)
                     Container.analyticsClient.register { analytics }
+                    Container.announcementService.useProduction()
                     let unitPreference = MockPressureUnitPreference()
                     given(unitPreference).unit.willReturn(.inchesOfMercury)
                     Container.pressureUnitPreference.register { unitPreference }
@@ -862,6 +872,7 @@ struct SettingsViewNotificationsTests {
                     let analytics = MockAnalyticsClient()
                     given(analytics).isGranted.willReturn(false)
                     Container.analyticsClient.register { analytics }
+                    Container.announcementService.useProduction()
                     let unitPreference = MockPressureUnitPreference()
                     given(unitPreference).unit.willReturn(.inchesOfMercury)
                     Container.pressureUnitPreference.register { unitPreference }
@@ -951,6 +962,7 @@ struct SettingsViewNotificationsTests {
                     let analytics = MockAnalyticsClient()
                     given(analytics).isGranted.willReturn(false)
                     Container.analyticsClient.register { analytics }
+                    Container.announcementService.useProduction()
                     let unitPreference = MockPressureUnitPreference()
                     given(unitPreference).unit.willReturn(.inchesOfMercury)
                     Container.pressureUnitPreference.register { unitPreference }
@@ -1039,6 +1051,7 @@ struct SettingsViewNotificationsTests {
                     let analytics = MockAnalyticsClient()
                     given(analytics).isGranted.willReturn(false)
                     Container.analyticsClient.register { analytics }
+                    Container.announcementService.useProduction()
                     let unitPreference = MockPressureUnitPreference()
                     given(unitPreference).unit.willReturn(.inchesOfMercury)
                     Container.pressureUnitPreference.register { unitPreference }
@@ -1126,6 +1139,7 @@ struct SettingsViewNotificationsTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.inchesOfMercury)
                 Container.pressureUnitPreference.register { unitPreference }

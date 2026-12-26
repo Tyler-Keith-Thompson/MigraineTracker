@@ -1,7 +1,7 @@
 import Foundation
 import Hunches
 
-/// Where the hunch builder stands: closed, being written, or being kept.
+/// Where the hunch builder stands: closed, being written, being kept, or closed over a hunch just kept.
 enum HunchEditing: Hashable {
     /// Closed: the section offers to check a hunch.
     case closed
@@ -9,17 +9,42 @@ enum HunchEditing: Hashable {
     case editing(HunchDraft, problem: HunchProblem?)
     /// Keeping `hunch`, made from the draft, which shows meanwhile.
     case saving(HunchDraft, Hunch)
+    /// Closed again, the hunch with this identifier kept; the section says so.
+    case kept(UUID)
 
     /// What is written, or `nil` while closed.
     var draft: HunchDraft? {
         switch self {
-        case .closed: nil
+        case .closed, .kept: nil
         case .editing(let draft, _), .saving(let draft, _): draft
+        }
+    }
+
+    /// Whether the builder is open.
+    var isOpen: Bool {
+        draft != nil
+    }
+
+    /// Whether a hunch is being kept.
+    var isSaving: Bool {
+        if case .saving = self { true } else { false }
+    }
+
+    /// The hunch the section says was kept, or `nil`.
+    var kept: UUID? {
+        if case .kept(let id) = self { id } else { nil }
+    }
+
+    /// Puts away that a hunch was kept, as the person does something else or another action ends.
+    mutating func putAwayConfirmation() {
+        if kept != nil {
+            self = .closed
         }
     }
 }
 
-/// Where deleting a hunch stands: nothing asked, asking to be sure, deleting, or a delete that failed.
+/// Where deleting a hunch stands: nothing asked, asking to be sure, deleting, deleted, or a delete that
+/// failed.
 enum HunchRemoval: Hashable {
     /// Nothing asked.
     case idle
@@ -27,8 +52,32 @@ enum HunchRemoval: Hashable {
     case confirming(UUID)
     /// Deleting the hunch with this identifier.
     case removing(UUID)
+    // By the card before it rather than its place in the list, which the kinds shown change.
+    /// Deleted; the section says so after the card of the hunch with this identifier, or before every
+    /// card when it was the first.
+    case removed(after: UUID?)
     /// Deleting the hunch with this identifier failed.
     case notRemoved(UUID)
+
+    /// Whether a hunch is being deleted.
+    var isRemoving: Bool {
+        if case .removing = self { true } else { false }
+    }
+
+    /// Puts away that a hunch was deleted, as another action ends.
+    mutating func putAwayConfirmation() {
+        if case .removed = self {
+            self = .idle
+        }
+    }
+
+    /// Puts away what the last delete ended in, done or failed, as the person does something else.
+    mutating func putAwayOutcome() {
+        putAwayConfirmation()
+        if case .notRemoved = self {
+            self = .idle
+        }
+    }
 }
 
 /// Where the hunch notification's switch stands.

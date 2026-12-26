@@ -260,7 +260,7 @@ public struct HomeView: View {
         StartOverPanel(model: startOver, deviceName: deviceName)
         painKindPicker
         migraineLogAnswer
-        LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog)
+        LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog, announcements: announcements)
     }
 
     private var mainButton: some View {

@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import CalendarService
 import CloudSync
 import ConcurrencyExtras
@@ -38,6 +39,7 @@ struct SettingsViewDataUseTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -147,6 +149,7 @@ struct SettingsViewDataUseTests {
                     let analytics = MockAnalyticsClient()
                     given(analytics).isGranted.willReturn(false)
                     Container.analyticsClient.register { analytics }
+                    Container.announcementService.useProduction()
                     let matchNotification = MockMatchNotificationPreference()
                     given(matchNotification).isOn.willReturn(false)
                     Container.matchNotificationPreference.register { matchNotification }
@@ -263,6 +266,7 @@ struct SettingsViewDataUseTests {
                     let analytics = MockAnalyticsClient()
                     given(analytics).isGranted.willReturn(false)
                     Container.analyticsClient.register { analytics }
+                    Container.announcementService.useProduction()
                     let matchNotification = MockMatchNotificationPreference()
                     given(matchNotification).isOn.willReturn(false)
                     Container.matchNotificationPreference.register { matchNotification }
@@ -377,6 +381,7 @@ struct SettingsViewDataUseTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -484,6 +489,7 @@ struct SettingsViewDataUseTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -584,6 +590,7 @@ struct SettingsViewDataUseTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -689,6 +696,7 @@ struct SettingsViewDataUseTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -793,6 +801,7 @@ struct SettingsViewDataUseTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -893,6 +902,7 @@ struct SettingsViewDataUseTests {
                     let analytics = MockAnalyticsClient()
                     given(analytics).isGranted.willReturn(false)
                     Container.analyticsClient.register { analytics }
+                    Container.announcementService.useProduction()
                     let matchNotification = MockMatchNotificationPreference()
                     given(matchNotification).isOn.willReturn(false)
                     Container.matchNotificationPreference.register { matchNotification }
@@ -1001,6 +1011,7 @@ struct SettingsViewDataUseTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }

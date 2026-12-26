@@ -12,6 +12,7 @@ swift_library(
     # Mock<Protocol> types from @Mockable, in debug builds only (MOCKING in scripts/modules.py).
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
+        "//Sources/Announcements",
         "//Sources/CalendarService",
         "//Sources/HealthService",
         "//Sources/MigraineRiskService",

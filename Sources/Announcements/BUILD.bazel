@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# What a screen has VoiceOver say when words appear after a tap, on the iPhone and the Apple Watch, behind a mocked seam: that an entry was saved, that it wasn't, that a change or a deletion failed.
+# What a screen has VoiceOver say when words appear after a tap, on the iPhone and the Apple Watch, behind a mocked seam: that an entry, a change, a deletion or a pick was saved, or that it wasn't.
 swift_library(
     name = "Announcements",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

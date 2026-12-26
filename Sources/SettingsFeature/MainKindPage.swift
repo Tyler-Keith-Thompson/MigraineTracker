@@ -1,3 +1,4 @@
+import Announcements
 import DesignSystem
 import MigraineLog
 import SwiftUI
@@ -7,7 +8,8 @@ import SwiftUI
 ///
 /// Migraine until the person picks another of Migraine, Headache, Joint pain, Back pain and Other.
 /// Other asks for a short name in a text field under the choices, and is picked once "Use this name"
-/// takes the name; a name that won't do is said in words, and VoiceOver announces it.
+/// takes the name; a name that won't do is said in words, and VoiceOver announces it. Once a kind is
+/// picked, a line under the choices says one tap logs it now, and VoiceOver says it too.
 struct MainKindPage: View {
     /// The main kind, the settings' own.
     @Binding var mainKind: PainKind
@@ -15,10 +17,14 @@ struct MainKindPage: View {
     @Binding var naming: MainKindNaming
     /// The name typed for another kind, the settings' own.
     @Binding var otherName: String
+    /// The pick made last, the settings' own.
+    @Binding var lastPick: SettingsPick?
     // The settings' own, resolved in their container: SwiftUI builds this page from their `body`,
     // outside any container.
     /// The preference the main kind is kept in.
     let kindPreference: MainPainKindPreference
+    /// Has VoiceOver say that a pick is in use, or why a name won't do.
+    let announcements: AnnouncementService
     @ScaledSpacing(.betweenItems) private var rowSpacing
     @ScaledSpacing(.betweenItems) private var fieldPadding
     @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 44
@@ -37,6 +43,7 @@ struct MainKindPage: View {
                     SettingsChoice(title: title, label: title, isSelected: option.holds(mainKind)) {
                         guard let kind = option.kind(keeping: mainKind) else {
                             naming = .open(problem: nil)
+                            lastPick = nil
                             return
                         }
                         naming = .closed
@@ -45,6 +52,10 @@ struct MainKindPage: View {
                 }
                 if case .open(let problem) = naming {
                     otherNameField(problem)
+                }
+                if lastPick == .mainKind {
+                    SavedNote(mainKind.inUseWords)
+                        .accessibilityIdentifier("settingsPickInUse")
                 }
             }
         }
@@ -92,14 +103,16 @@ struct MainKindPage: View {
             pick(.other(name: name))
         } catch {
             naming = .open(problem: error)
-            AccessibilityNotification.Announcement(error.words).post()
+            announcements.announce(error.words)
         }
     }
 
-    /// Shows `kind` as the main kind and keeps it.
+    /// Shows `kind` as the main kind, keeps it and says so.
     private func pick(_ kind: PainKind) {
         mainKind = kind
         kindPreference.setKind(kind)
+        lastPick = .mainKind
+        announcements.announce(kind.inUseWords)
     }
 }
 

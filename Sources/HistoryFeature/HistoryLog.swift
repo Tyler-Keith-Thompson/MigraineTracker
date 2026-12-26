@@ -24,7 +24,13 @@ import SwiftUI
 /// the person confirms, the entry is removed from the log and the list is read again. A migraine
 /// just added can't be deleted while it is still being saved; its button comes on once the save
 /// ends. With nothing logged yet, the screen says how to log a migraine; when the log can't be read,
-/// or an entry couldn't be deleted or changed, it says so in plain words.
+/// it says so in plain words.
+///
+/// Each change and deletion says what it ended in where the person made it, until their next action
+/// in the log or until they go back: a change saved, and one that failed, in the entry's row, which
+/// is scrolled into view where the change moved it; a deletion where the entry's row was. While no
+/// row shows the entry, as when its new kind isn't the one the filter shows, the words stand at the
+/// top of the log.
 struct HistoryLog: View {
     /// The log as History last read it.
     @Binding var state: HistoryView.ViewState
@@ -58,22 +64,31 @@ struct HistoryLog: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: groupSpacing) {
-                Text("Your log")
-                    .font(.screenTitle)
-                    .foregroundStyle(Color.ink)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($focus, equals: .header)
-                if let failure = deletion.failureWords {
-                    ScreenSentence(failure)
+        ScrollViewReader { scroller in
+            ScrollView {
+                VStack(alignment: .leading, spacing: groupSpacing) {
+                    Text("Your log")
+                        .font(.screenTitle)
+                        .foregroundStyle(Color.ink)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($focus, equals: .header)
+                    unlistedOutcome
+                        .id(Place.top)
+                    content
                 }
-                content
+                // The rows span the width between the margins, so each Delete ends at the trailing
+                // one; the sentences keep to the readable width (ScreenSentence).
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Spacing.margin)
             }
-            // The rows span the width between the margins, so each Delete ends at the trailing one;
-            // the sentences keep to the readable width (ScreenSentence).
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.margin)
+            // A change of time can move the row out of sight, with what it says. The least scroll
+            // that shows it whole, so a row already in sight stays put.
+            .onChange(of: outcomePlace) { _, place in
+                guard let place else { return }
+                withAnimation(reduceMotion ? nil : .default) {
+                    scroller.scrollTo(place)
+                }
+            }
         }
         .background(Color.surface)
         .toolbar(.visible, for: .navigationBar)
@@ -97,26 +112,91 @@ struct HistoryLog: View {
             // The log is read in a moment; nothing to show meanwhile.
             EmptyView()
         case .empty:
+            list
             ScreenSentence("No migraines logged yet. Tap \"I have a migraine\" on Home when one starts.")
-        case .entries(let entries):
-            let shown = entries.filter(shownFilter.includes)
-            VStack(alignment: .leading, spacing: rowSpacing) {
-                ForEach(shown) { entry in
-                    row(entry)
-                        .transition(.move(edge: .leading).combined(with: .opacity))
-                }
-            }
-            // While this screen shows, the entries listed change when one is deleted (or arrives
-            // from another device), so a deleted row slides away and the rows under it close up
-            // (MT-140), rather than vanishing; at once under Reduce Motion.
-            .animation(reduceMotion ? nil : .default, value: shown.map(\.id))
+        case .entries:
+            list
         case .failed:
             ScreenSentence(shownFilter.listUnknown(logHoldsOtherKinds: state.holdsOtherKinds))
         }
     }
 
+    /// The rows, with the words of the last deletion where its row was; nothing while there are none.
+    @ViewBuilder private var list: some View {
+        let items = items
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: rowSpacing) {
+                ForEach(items, id: \.place) { item in
+                    switch item {
+                    case .entry(let entry):
+                        row(entry)
+                            .transition(.move(edge: .leading).combined(with: .opacity))
+                    case .deleted:
+                        LoggedEntryRow(isOpen: false) {
+                            deletionOutcome
+                        }
+                        .transition(.opacity)
+                    }
+                }
+            }
+            // While this screen shows, the entries listed change when one is deleted (or arrives
+            // from another device), so a deleted row slides away and the rows under it close up
+            // (MT-140), rather than vanishing; at once under Reduce Motion.
+            .animation(reduceMotion ? nil : .default, value: items.map(\.place))
+        }
+    }
+
+    /// What the list holds, newest first: the entries the filter shows, and where the entry just
+    /// deleted stood among them, while the filter shows its kind.
+    private var items: [Item] {
+        guard let entries = state.knownEntries else { return [] }
+        var items = entries.filter(shownFilter.includes).map(Item.entry)
+        if let deleted = deletion.deleted, shownFilter.includes(deleted) {
+            let place = items.firstIndex { $0.entry.start < deleted.start } ?? items.endIndex
+            items.insert(.deleted(deleted), at: place)
+        }
+        return items
+    }
+
+    /// Where the log says what the last change or deletion ended in, or nil while it says nothing.
+    private var outcomePlace: Place? {
+        let places = items.map(\.place)
+        let wanted: Place? = changes.change.ended.map { .entry($0.id) }
+            ?? deletion.deleted.map { .deleted($0.id) }
+            ?? deletion.failed.map { .entry($0.id) }
+        return wanted.map { places.contains($0) ? $0 : .top }
+    }
+
+    /// What the last change and deletion ended in, for an entry no row shows: one its new kind hides
+    /// under the filter, or any while the log can't be read.
+    @ViewBuilder private var unlistedOutcome: some View {
+        let places = items.map(\.place)
+        if let changed = changes.change.ended, !places.contains(.entry(changed.id)) {
+            changes.outcome
+        }
+        if let deleted = deletion.deleted, !places.contains(.deleted(deleted.id)) {
+            deletionOutcome
+        }
+        if let failed = deletion.failed, !places.contains(.entry(failed.id)) {
+            deletionOutcome
+        }
+    }
+
+    /// What the last deletion ended in: that the entry was deleted, or that it wasn't.
+    @ViewBuilder private var deletionOutcome: some View {
+        if let words = deletion.words(dates) {
+            if deletion.failed == nil {
+                SavedNote(words)
+                    .accessibilityIdentifier("entryDeleted")
+            } else {
+                FailureWords(words)
+                    .accessibilityIdentifier("entryDeleteFailure")
+            }
+        }
+    }
+
     private func row(_ entry: MigraineEntry) -> some View {
-        let dayAndTime = "\(entry.start.formatted(dates.day)) at \(entry.start.formatted(dates.timeOfDay))"
+        let dayAndTime = dates.dayAndTime(entry.start)
         return LoggedEntryRow(isOpen: triggers.editing.lists(entry.id)) {
             LoggedEntrySummary(
                 entry: entry,
@@ -124,7 +204,12 @@ struct HistoryLog: View {
                 timeOfDay: dates.timeOfDay,
                 showsSymbol: state.holdsOtherKinds
             )
-            changes.failure(for: entry)
+            if changes.change.ended?.id == entry.id {
+                changes.outcome
+            }
+            if deletion.failed?.id == entry.id {
+                deletionOutcome
+            }
             changes.buttons(for: entry, dayAndTime: dayAndTime, isOff: deletion.isDeleting || addition.isBusy)
             LoggedEntryActions {
                 triggers.button(for: entry, dayAndTime: dayAndTime, isUnsaved: addition.isSaving(entry))
@@ -138,10 +223,8 @@ struct HistoryLog: View {
                     hint: addition.isSaving(entry) ? "It can be deleted once it's saved." : "",
                     isOff: deletion.isDeleting || addition.isSaving(entry) || changes.isSaving
                 ) {
-                    // Asking again puts the last failure's words away, as the person is trying again.
-                    if deletion.failed != nil {
-                        deletion = .idle
-                    }
+                    // The question is the next action, so what the log says of the last goes.
+                    triggers.notes.putAway()
                     asking = entry
                 }
                 .accessibilityFocused($focus, equals: .deleteButton(entry.id))
@@ -190,6 +273,39 @@ struct HistoryLog: View {
 }
 
 extension HistoryLog {
+    /// What a place in the list holds.
+    fileprivate enum Item {
+        /// The row of an entry.
+        case entry(MigraineEntry)
+        /// That this entry was deleted, where its row was.
+        case deleted(MigraineEntry)
+
+        /// The entry the place is, or was, of.
+        var entry: MigraineEntry {
+            switch self {
+            case .entry(let entry), .deleted(let entry): entry
+            }
+        }
+
+        /// The place.
+        var place: Place {
+            switch self {
+            case .entry(let entry): .entry(entry.id)
+            case .deleted(let entry): .deleted(entry.id)
+            }
+        }
+    }
+
+    /// Where the log says what the last action ended in, which the log scrolls to.
+    fileprivate enum Place: Hashable {
+        /// Over the list, for an entry no row shows.
+        case top
+        /// The row of the entry with this identifier.
+        case entry(MigraineEntry.ID)
+        /// Where the row of the deleted entry with this identifier was.
+        case deleted(MigraineEntry.ID)
+    }
+
     /// What VoiceOver's focus returns to when the dialog closes.
     enum Focus: Hashable {
         /// The log's title.

@@ -18,6 +18,8 @@ struct NotificationsPage: View {
     let precision: DayAheadPrecisionStep
     /// The quiet hours picked.
     let quietHours: QuietHours
+    /// Whether the quiet hours are the pick made last, which their section says is in use.
+    let quietHoursJustPicked: Bool
     /// The kind of pain the person logs most, which the words name.
     let mainKind: PainKind
     /// What the words call this device, "iPhone" or "iPad".
@@ -33,7 +35,7 @@ struct NotificationsPage: View {
             VStack(alignment: .leading, spacing: sectionSpacing) {
                 NotificationStatusSection(step: precision, mainKind: mainKind)
                 MatchNotificationSection(step: $matchStep, preference: matchPreference, mainKind: mainKind, deviceName: deviceName)
-                QuietHoursSection(quietHours: quietHours, locale: locale, pick: pickQuietHours)
+                QuietHoursSection(quietHours: quietHours, isJustPicked: quietHoursJustPicked, locale: locale, pick: pickQuietHours)
             }
         }
     }

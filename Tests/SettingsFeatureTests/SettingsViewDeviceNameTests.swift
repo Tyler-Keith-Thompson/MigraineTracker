@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import CalendarService
 import CloudSync
 import ConcurrencyExtras
@@ -48,6 +49,7 @@ struct SettingsViewDeviceNameTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
@@ -125,6 +127,7 @@ struct SettingsViewDeviceNameTests {
                     .isGranted.willReturn(true)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)

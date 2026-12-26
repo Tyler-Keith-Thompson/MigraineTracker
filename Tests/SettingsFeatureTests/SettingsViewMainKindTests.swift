@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import BarometerService
 import CalendarService
 import CloudSync
@@ -40,6 +41,7 @@ struct SettingsViewMainKindTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -124,6 +126,7 @@ struct SettingsViewMainKindTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -203,6 +206,7 @@ struct SettingsViewMainKindTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -283,6 +287,7 @@ struct SettingsViewMainKindTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -374,6 +379,7 @@ struct SettingsViewMainKindTests {
                 let analytics = MockAnalyticsClient()
                 given(analytics).isGranted.willReturn(false)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }

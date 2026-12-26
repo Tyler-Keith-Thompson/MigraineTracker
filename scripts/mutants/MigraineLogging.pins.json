@@ -302,17 +302,20 @@
       "TriggerSelectionTests/aSaveTheLogRefusesEndsNotSavedWithTheEntryAsItWas(error:)"
     ]
   },
+  "triggerssavedunsaid": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "TriggerSelectionTests/aSaveKeepsTheTriggersInTheLogAndEndsChangedToThem()"
+    ]
+  },
   "triggerssavedasbefore": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
-      "TriggerSelectionTests/aSaveKeepsTheTriggersInTheLogAndEndsSavedWithThem()"
+      "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()"
     ]
   },
   "triggerssaveskipped": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
       "TriggerSelectionTests/aSaveFailingWithAnErrorOfAnotherKindEndsNotSaved()",
-      "TriggerSelectionTests/aSaveKeepsTheTriggersInTheLogAndEndsSavedWithThem()",
       "TriggerSelectionTests/aSaveRunsToTheEndWhenTheCallerIsCancelled()",
       "TriggerSelectionTests/aSaveTheLogRefusesEndsNotSavedWithTheEntryAsItWas(error:)",
       "TriggerSelectionTests/theSaveIsAskedForTheEntryAndTheTriggersChosen()"
@@ -320,7 +323,7 @@
   },
   "triggersoutcomeofanyselection": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "TriggerSelectionTests/aSelectionNotSavingWaitsOnNothing(failed:)"
+      "TriggerSelectionTests/aSelectionNotSavingWaitsOnNothing(sut:)"
     ]
   },
   "exchangetriggersreportsfailure": {
@@ -352,7 +355,7 @@
   },
   "choosingsavesthesame": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "TriggerSelectionTests/choosingTheTriggersTheEntryHoldsSavesNothingAndClearsAFailure()"
+      "TriggerSelectionTests/choosingTheTriggersTheEntryHoldsSavesNothingAndClearsWhatTheLastSaveEndedIn()"
     ]
   },
   "choosingwhilesaving": {
@@ -378,7 +381,6 @@
       "TriggerSelectionPropertyTests/choicesSavedOrRefusedLeaveWhatTheReferenceDoes()",
       "TriggerSelectionTests/aSavedSelectionShowsTheEntrysTriggersWithTheTogglesOn()",
       "TriggerSelectionTests/aSelectionNotSavedShowsTheEntrysTriggersAndSaysSo()",
-      "TriggerSelectionTests/choosingTheTriggersTheEntryHoldsSavesNothingAndClearsAFailure()",
       "TriggerSelectionTests/choosingTriggersAfterAFailureTriesAgain()",
       "TriggerSelectionTests/choosingTriggersFromASavedSelectionSavesThem()"
     ]

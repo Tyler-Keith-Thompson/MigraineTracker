@@ -1,3 +1,4 @@
+import Announcements
 import DependencyInjection
 import DesignSystem
 import Foundation
@@ -42,6 +43,7 @@ import SwiftUI
 public struct InsightsView: View {
     // Held rather than made: it outlives the screen, which the tab bar makes again each time.
     @ConstructorInjected(Container.insightsModel) private var model: InsightsModel
+    @ConstructorInjected(Container.announcementService) private var announcements: AnnouncementService
     // An input to which kinds show rather than a state of its own, kept while the screen lives.
     @State private var filter = PainKindFilter.all
     // The hunches' builder, deletion and switch, here rather than in their section so ViewInspector
@@ -56,6 +58,7 @@ public struct InsightsView: View {
     @ScaledSpacing(.withinItem) private var noteSpacing
     @Environment(\.locale) private var locale
     @Environment(\.deviceName) private var deviceName
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
@@ -70,37 +73,47 @@ public struct InsightsView: View {
     static let featureSpan: TimeInterval = 73 * 60 * 60
 
     /// The screen, resolving the insights model, which holds its last answer and the services that
-    /// work it out, from the current container.
+    /// work it out, and the announcement service from the current container.
     public init() {
         _hunchAlertStep = State(initialValue: HunchAlertStep(isOn: _model.wrappedValue.tellsWhenHunchesHold))
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: sectionSpacing) {
-                VStack(alignment: .leading, spacing: noteSpacing) {
-                    Text(InsightsCopy.title)
-                        .font(.screenTitle)
-                        .foregroundStyle(Color.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    MethodNotes(isOpen: $opened.isOpen(.methodNotes))
-                    if model.isUpdating {
-                        InlineNote(InsightsCopy.updating)
-                            .accessibilityIdentifier("insightsUpdating")
+        ScrollViewReader { scroller in
+            ScrollView {
+                VStack(alignment: .leading, spacing: sectionSpacing) {
+                    VStack(alignment: .leading, spacing: noteSpacing) {
+                        Text(InsightsCopy.title)
+                            .font(.screenTitle)
+                            .foregroundStyle(Color.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        MethodNotes(isOpen: $opened.isOpen(.methodNotes))
+                        if model.isUpdating {
+                            InlineNote(InsightsCopy.updating)
+                                .accessibilityIdentifier("insightsUpdating")
+                        }
+                    }
+                    // The title and the notes under it are words alone, held to the readable width.
+                    .leadingReadableWidth()
+                    // The chips, the cards and the sections span the width between the margins in a
+                    // regular width too, the pattern cards two to a row across it; only sentences keep to
+                    // the readable width, each where it stands.
+                    VStack(alignment: .leading, spacing: sectionSpacing) {
+                        content
                     }
                 }
-                // The title and the notes under it are words alone, held to the readable width.
-                .leadingReadableWidth()
-                // The chips, the cards and the sections span the width between the margins in a
-                // regular width too, the pattern cards two to a row across it; only sentences keep to
-                // the readable width, each where it stands.
-                VStack(alignment: .leading, spacing: sectionSpacing) {
-                    content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Spacing.margin)
+                .navigationTitle(InsightsCopy.title)
+            }
+            // The builder stands under every card, so an earlier hunch changed there can be out of
+            // sight as it closes. The least scroll that shows the card, and that it was saved.
+            .onChange(of: hunchEditing.kept) { _, kept in
+                guard let kept else { return }
+                withAnimation(reduceMotion ? nil : .default) {
+                    scroller.scrollTo(kept)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.margin)
-            .navigationTitle(InsightsCopy.title)
         }
         .background(Color.surface)
         .task { await model.appeared(locale: locale) }
@@ -126,6 +139,7 @@ public struct InsightsView: View {
                 deviceName: deviceName,
                 model: model,
                 locale: locale,
+                announcements: announcements,
                 editing: $hunchEditing,
                 removal: $hunchRemoval,
                 alertStep: $hunchAlertStep,

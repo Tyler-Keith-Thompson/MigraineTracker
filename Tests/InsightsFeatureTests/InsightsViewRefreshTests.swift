@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import CalendarService
 import Clocks
 import ConcurrencyExtras
@@ -93,6 +94,7 @@ struct InsightsViewRefreshTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()
@@ -262,6 +264,7 @@ struct InsightsViewRefreshTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()
@@ -385,6 +388,7 @@ struct InsightsViewRefreshTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()

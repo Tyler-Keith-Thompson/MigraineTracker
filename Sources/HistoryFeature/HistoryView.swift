@@ -67,8 +67,8 @@ import WeatherHistory
 ///
 /// Last, a row "Your log (3)" opens the log on a screen of its own (``HistoryLog``), where each entry
 /// says what came before it, offers the toggles for it, can have when it started and its kind
-/// changed, and can be deleted after asking, from Apple Health too. A deletion the person confirmed,
-/// and a change saved, run to the end even when they go back meanwhile.
+/// changed, and can be deleted after asking, from Apple Health too; the log says once each is done.
+/// A deletion the person confirmed, and a change saved, run to the end even when they go back meanwhile.
 ///
 /// Under it, "Add a past migraine" opens the same sheet for a migraine not on the charts, from any
 /// day before up to now; Save adds it the same way, its callout, Undo, Change time and toggles under
@@ -202,6 +202,7 @@ public struct HistoryView: View {
                     VStack(alignment: .leading, spacing: itemSpacing) {
                         // As wide as the chart and the histograms' heading over it, so the chevrons line up.
                         YourLogRow(count: state.knownEntries?.filter(shownFilter.includes).count, deletionFailure: deletion.failureWords) {
+                            notes.putAwayConfirmations()
                             showsLog = true
                         }
                         PastMigraineSection(
@@ -366,9 +367,13 @@ public struct HistoryView: View {
     /// What came before each entry, with the screen's log.
     private var triggers: TriggerEditor {
         TriggerEditor(
-            editing: $triggerEditing, naming: $triggerNaming, log: migraineLog, reload: { await load() }, reloadLater: { listReadRequests += 1 }
+            editing: $triggerEditing, naming: $triggerNaming, log: migraineLog, reload: { await load() }, reloadLater: { listReadRequests += 1 },
+            notes: notes, announcements: announcements
         )
     }
+
+    /// What the log says of the last action in it.
+    private var notes: LogNotes { LogNotes(change: $entryChange, deletion: $deletion, editing: $triggerEditing) }
 
     /// Changing when an entry started and its kind, with the screen's log and services.
     private var changes: EntryEditor {
@@ -379,19 +384,16 @@ public struct HistoryView: View {
     }
 
     // The list is read again before the deletion's state changes, which would cancel this task.
-    /// Runs the deletion the person confirmed, then reads the list again.
+    /// Runs the deletion the person confirmed, then reads the list again and says what it ended in.
     private func advance(from deletion: Deletion) async {
         guard case .deleting(let entry) = deletion else { return }
         // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits
         // for the removal to finish and then writes nothing.
         let result = await Deletion.removing(entry, from: migraineLog, health: healthService, unkept: unkept, queue: healthQueue).value
-        await load(removing: result == .idle ? entry : nil)
+        await load(removing: result.deleted)
         guard !Task.isCancelled else { return }
+        notes.putAwayConfirmations()
         self.deletion = result
-        // The words are over the list, away from the row VoiceOver was on. A deletion that lands says
-        // nothing of its own: the entry leaves the list and the focus goes to its title.
-        if let failure = result.failureWords {
-            announcements.announce(failure)
-        }
+        if let words = result.words(dates) { announcements.announce(words) }
     }
 }

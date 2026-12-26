@@ -30,6 +30,8 @@ extension InsightsCopy {
     static let deleteHunchQuestion = "Delete this hunch?"
     static let deleteHunchConfirm = "Delete it"
     static let keepHunch = "Keep it"
+    static let hunchKept = "Hunch saved"
+    static let hunchRemoved = "Hunch deleted"
     static let hunchNotRemoved = "That wasn't deleted. Try again."
     static let hunchAlertTitle = "Tell me when a hunch holds"
 

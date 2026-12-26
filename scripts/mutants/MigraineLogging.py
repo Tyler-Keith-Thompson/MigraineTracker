@@ -121,7 +121,9 @@ MUTANTS = [
     # every `nth` counts occurrences in the file as written.
     Mutant("triggersunknownfailureassaved", T, ".notSaved(entry)", ".saved(entry)", nth=1),
     Mutant("triggersfailureassaved", T, ".notSaved(entry)", ".saved(entry)", nth=0),
-    Mutant("triggerssavedasbefore", T, ".saved(entry.replacingTriggers(with: triggers))", ".saved(entry)"),
+    Mutant("triggerssavedunsaid", T, "                return .changed(entry.replacingTriggers(with: triggers))",
+           "                return .saved(entry.replacingTriggers(with: triggers))", mode="stmt"),
+    Mutant("triggerssavedasbefore", T, ".changed(entry.replacingTriggers(with: triggers))", ".changed(entry)"),
     Mutant("triggerssaveskipped", T, "                try await log.updateTriggers(of: entry, to: triggers).execute()", None, mode="stmt"),
     Mutant("triggersoutcomeofanyselection", T, "return nil", "return Optional(self)", mode="stmt"),
     Mutant("exchangetriggersreportsfailure", T, "        return true", "        return false", mode="stmt"),

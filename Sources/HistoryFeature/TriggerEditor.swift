@@ -1,3 +1,4 @@
+import Announcements
 import Foundation
 import MigraineLog
 import MigraineLogging
@@ -25,6 +26,10 @@ struct TriggerEditor {
     /// Asks for the list to be read again in a task of the screen's own, for a save whose task was
     /// cancelled; nothing is read once the screen is gone.
     let reloadLater: () -> Void
+    /// What the log says of the last action in it, which one here puts away.
+    let notes: LogNotes
+    /// Has VoiceOver say what each save ended in.
+    let announcements: AnnouncementService
 
     /// Whether triggers are being saved, which the migraine added at a moment waits for.
     var isSaving: Bool {
@@ -98,7 +103,16 @@ struct TriggerEditor {
     }
 
     private func picker(_ selection: TriggerSelection) -> some View {
-        TriggerPicker(selection: Binding { selection } set: { editing = editing.replacing(with: $0) }, naming: $naming)
+        let choosing = Binding {
+            selection
+        } set: { newSelection in
+            // The toggles under the migraine just added aren't in the log.
+            if case .listed = editing {
+                notes.putAway()
+            }
+            editing = editing.replacing(with: newSelection)
+        }
+        return TriggerPicker(selection: choosing, naming: $naming, announcements: announcements)
     }
 
     /// The button in `entry`'s row that opens the toggles for it there, or, reading "Done" while
@@ -122,6 +136,7 @@ struct TriggerEditor {
             if isOpen {
                 closeAll()
             } else {
+                notes.putAway()
                 editing = .opening(entry)
                 naming = nil
             }
@@ -187,6 +202,9 @@ struct TriggerEditor {
             }
         }
         guard !Task.isCancelled, editing == started else { return }
+        if case .listed = started, !result.failed {
+            notes.putAwayConfirmations()
+        }
         editing = started.replacing(with: result)
     }
 }

@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import CalendarService
@@ -139,6 +140,7 @@ struct InsightsViewWeatherAroundSnapshotTests {
             let summaryWriter = MockSummaryWriter()
             given(summaryWriter).write(.any).willProduce { draft in draft.template }
             Container.summaryWriter.register { summaryWriter }
+            Container.announcementService.useProduction()
             Container.insightsModel.useProduction()
             Container.calendarUsePreference.register {
                 let on = MockCalendarUsePreference()

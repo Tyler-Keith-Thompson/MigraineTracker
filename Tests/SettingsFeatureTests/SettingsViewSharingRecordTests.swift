@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import CalendarService
 import CloudSync
 import ConcurrencyExtras
@@ -82,6 +83,7 @@ struct SettingsViewSharingRecordTests {
                     .isGranted.willReturn(true)
                     .anonymousID.willReturn(UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F"))
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -234,6 +236,7 @@ struct SettingsViewSharingRecordTests {
                     .isGranted.willReturn(false)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -340,6 +343,7 @@ struct SettingsViewSharingRecordTests {
                     .isGranted.willReturn(true)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -441,6 +445,7 @@ struct SettingsViewSharingRecordTests {
                     .isGranted.willReturn(true)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -577,6 +582,7 @@ struct SettingsViewSharingRecordTests {
                     .isGranted.willReturn(true)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -732,6 +738,7 @@ struct SettingsViewSharingRecordTests {
                     .isGranted.willReturn(true)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }
@@ -860,6 +867,7 @@ struct SettingsViewSharingRecordTests {
                     .anonymousID.willProduce { current.withLock { $0 } }
                     .startNewAnonymousID().willProduce { current.withLock { $0 = UUID(uuidString: "11111111-2222-4333-8444-555555555555") } }
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
                 Container.matchNotificationPreference.register { matchNotification }

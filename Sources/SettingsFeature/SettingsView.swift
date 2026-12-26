@@ -1,3 +1,4 @@
+import Announcements
 import CalendarService
 import CloudSync
 import DependencyInjection
@@ -19,51 +20,38 @@ import UsageAnalytics
 /// Notifications, Sync, Help improve Headfront, and About and sources.
 ///
 /// Units holds the unit every pressure in the app shows in and the unit every temperature shows in,
-/// each picked from two large choices. The choice of each is marked with bold words, a fill, a
-/// thicker outline and VoiceOver's "selected". Tapping the other choice picks it, and the pick is
-/// kept for later launches. Until the person picks a temperature unit, the one of their region is
-/// marked.
+/// each picked from two large choices and kept for later launches. Until the person picks a
+/// temperature unit, the one of their region is marked.
 ///
 /// "Your main kind of pain" is what the large button on Home, and the watch's, logs with one tap:
-/// Migraine until the person picks another of Migraine, Headache, Joint pain, Back pain and Other.
-/// Other asks for a short name in a text field under it, and is picked once "Use this name" takes
-/// the name.
+/// Migraine until the person picks another; Other asks for a short name.
+///
+/// Each pick is said to be in use under its choices (``SettingsPick``), and by VoiceOver, until the
+/// next one or until the person goes back to the list.
 ///
 /// Data and permissions holds "Use your calendar", which asks the person, with the system's
-/// question, to let the app read how busy each day of their calendar is, then says whether it does;
-/// "Use your Health data for predictions", which asks with HealthKit's sheet to read their sleep,
-/// heart, activity, vitals, cycle, food and drinks, mind and symptoms, each kind allowed or refused
-/// on its own, then says Headfront uses what they share, as HealthKit never says which; and "Use
-/// your medications for predictions", which shows HealthKit's sheet of their medications to pick
-/// which ones the app may read the doses of, then says how many they share, with "Change which
-/// medications". Once each is granted, it shows a switch of the app's own instead, on until the
-/// person turns it off, which stops the app reading that data at once, as iOS gives an app no way to
-/// give up access it was granted; under each switch, where to remove the access for good (the
-/// Settings app for the calendar, the Health app for the rest), with a button that opens it, shown
-/// while the switch is off and behind "Remove access" while it is on. Turning a switch back on reads
-/// again without asking, unless iOS says the person was never asked, when the section offers to ask.
+/// question, to let the app read how busy each day of their calendar is; "Use your Health data for
+/// predictions", which asks with HealthKit's sheet; and "Use your medications for predictions",
+/// which shows HealthKit's sheet of their medications to pick from. Each then says where it stands
+/// and, once granted, shows a switch of the app's own (``DataUseControls``), on until the person
+/// turns it off, and where to remove the access for good. Turning a switch back on reads again
+/// without asking, unless iOS says the person was never asked, when the section offers to ask.
 ///
-/// Notifications says what a high risk does, asking "Are you having a migraine?" until the day-ahead
-/// predictions are right 9 times in 10, then warning ahead, with how many were right so far; holds
-/// "Tell me when the forecast looks like my migraine days", a switch, off until the person turns it
-/// on, which then asks to allow notifications; and "Don't ask between", the hour the quiet hours
-/// start and the hour they end, each picked from a menu on the person's clock and tracked.
+/// Notifications says what a high risk does, a question or a warning ahead, with how many day-ahead
+/// predictions were right so far; holds "Tell me when the forecast looks like my migraine days", a
+/// switch, off until the person turns it on, which then asks to allow notifications; and "Don't ask
+/// between", the hours the quiet hours start and end, each pick tracked.
 ///
 /// Sync holds "Sync with your other devices", a switch, on until the person turns it off, over
 /// where syncing stands in words, which follow each pass that ends while the settings show.
-///
 /// "Help improve Headfront" holds "Share how you use Headfront", a switch for usage analytics, off
 /// until the person turns it on. Each unit picked and each flip of the sync switch and of the data
-/// switches is tracked
-/// through the environment's tracker, which records it only while that switch is on.
+/// switches is tracked through the environment's tracker, which records it only while that switch is on.
 ///
 /// About and sources holds two buttons, one that shows the onboarding again and one that lists the
-/// studies it cites, each in the screen's place until it is finished, skipped or left with Back,
-/// and the credit for the weather and air quality data, with a link to each source and to their
-/// licence.
+/// studies it cites, each in the screen's place, and the credit for the weather and air quality data.
 ///
-/// What each page asks runs on the screen rather than the page, so going back to the list mid-way
-/// doesn't stop it, and the list's values follow it.
+/// What each page asks runs on the screen, so going back to the list mid-way doesn't stop it.
 public struct SettingsView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
@@ -79,6 +67,7 @@ public struct SettingsView: View {
     @ConstructorInjected(Container.settingsURLOpener) private var urlOpener: URLOpener
     @ConstructorInjected(Container.quietHoursPreference) private var quietHoursPreference: QuietHoursPreference
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
+    @ConstructorInjected(Container.announcementService) private var announcements: AnnouncementService
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
     // services in the one this view was made in.
     private let container = Container.current
@@ -107,6 +96,8 @@ public struct SettingsView: View {
     @State private var matchStep: MatchNotificationStep
     @State private var precisionStep = DayAheadPrecisionStep.checking
     @State private var quietHours: QuietHours
+    // The pick the page showing says is in use, gone once the person leaves the page.
+    @State private var lastPick: SettingsPick?
     // The app's own switches, kept here as the units are and written through to their preferences,
     // which tell of a change made elsewhere through updates().
     @State private var inUse: Set<DataUseSwitched.Source>
@@ -127,11 +118,8 @@ public struct SettingsView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving the pressure and temperature unit preferences, the main kind
-    /// preference, the calendar service, the Health service, the device sync, the usage analytics,
-    /// the forecast notification's preference, the switches for the calendar, the Health data and
-    /// the medications, what opens the Settings and Health apps, the quiet hours preference and the
-    /// risk service from the current container.
+    /// The screen, resolving the preferences and switches it shows, the services its pages ask, what
+    /// opens the Settings and Health apps and what VoiceOver says from the current container.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -272,11 +260,16 @@ public struct SettingsView: View {
             UnitsPage(
                 unit: $unit,
                 temperatureUnit: $temperatureUnit,
+                lastPick: $lastPick,
                 unitPreference: unitPreference,
-                temperaturePreference: temperaturePreference
+                temperaturePreference: temperaturePreference,
+                announcements: announcements
             )
         case .mainKind:
-            MainKindPage(mainKind: $mainKind, naming: $naming, otherName: $otherName, kindPreference: kindPreference)
+            MainKindPage(
+                mainKind: $mainKind, naming: $naming, otherName: $otherName, lastPick: $lastPick,
+                kindPreference: kindPreference, announcements: announcements
+            )
         case .dataAndPermissions:
             DataAndPermissionsPage(
                 calendarStep: $calendarStep,
@@ -295,7 +288,8 @@ public struct SettingsView: View {
             }
         case .notifications:
             NotificationsPage(
-                matchStep: $matchStep, matchPreference: matchNotification, precision: precisionStep, quietHours: quietHours,
+                matchStep: matchStepOnPage, matchPreference: matchNotification, precision: precisionStep,
+                quietHours: quietHours, quietHoursJustPicked: lastPick == .quietHours,
                 mainKind: mainKind, deviceName: deviceName, locale: locale, pickQuietHours: pickQuietHours
             )
             // Read each time the page shows, as a risk worked out since may have scored more.
@@ -320,7 +314,7 @@ public struct SettingsView: View {
         Binding(
             get: { page != nil },
             set: { shows in
-                if !shows { page = nil }
+                if !shows { (page, lastPick) = (nil, nil) }
             }
         )
     }
@@ -381,11 +375,17 @@ extension SettingsView {
         setUse(of: source, on: true)
     }
 
-    /// Keeps the quiet hours the person picked, and tracks the pick, never the hours.
+    /// The forecast notification's step as its section moves it, which is the next action after a pick.
+    private var matchStepOnPage: Binding<MatchNotificationStep> {
+        Binding(get: { matchStep }, set: { (matchStep, lastPick) = ($0, nil) })
+    }
+
+    /// Keeps the quiet hours the person picked, says so, and tracks the pick, never the hours.
     private func pickQuietHours(_ picked: QuietHours) {
         guard picked != quietHours else { return }
         quietHoursPreference.pick(picked)
-        quietHours = picked
+        (quietHours, lastPick) = (picked, .quietHours)
+        announcements.announce(picked.inUseWords(locale: locale))
         tracker.track(QuietHoursPicked())
     }
 

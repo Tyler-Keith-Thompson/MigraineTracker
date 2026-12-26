@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import CalendarService
 import CloudSync
 import ConcurrencyExtras
@@ -31,6 +32,7 @@ struct SettingsViewListTests {
                     .isGranted.willReturn(false)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
@@ -118,6 +120,7 @@ struct SettingsViewListTests {
                     .isGranted.willReturn(true)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(true)
@@ -221,6 +224,7 @@ struct SettingsViewListTests {
                     .isGranted.willReturn(false)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
@@ -325,6 +329,7 @@ struct SettingsViewListTests {
                     .isGranted.willReturn(false)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)
@@ -410,6 +415,7 @@ struct SettingsViewListTests {
                     .isGranted.willReturn(false)
                     .anonymousID.willReturn(nil)
                 Container.analyticsClient.register { analytics }
+                Container.announcementService.useProduction()
                 Container.sharingRecordStore.useProduction()
                 let matchNotification = MockMatchNotificationPreference()
                 given(matchNotification).isOn.willReturn(false)

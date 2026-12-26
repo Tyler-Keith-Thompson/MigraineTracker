@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BarometerService
 import CalendarService
 import Clocks
@@ -101,6 +102,7 @@ struct InsightsViewDisclosureTests {
                 let summaryWriter = MockSummaryWriter()
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()
@@ -240,6 +242,7 @@ struct InsightsViewDisclosureTests {
                 let summaryWriter = MockSummaryWriter()
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()
@@ -386,6 +389,7 @@ struct InsightsViewDisclosureTests {
                 let summaryWriter = MockSummaryWriter()
                 given(summaryWriter).write(.any).willProduce { draft in draft.template }
                 Container.summaryWriter.register { summaryWriter }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()

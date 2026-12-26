@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import CalendarService
 import Clocks
 import ConcurrencyExtras
@@ -75,6 +76,7 @@ struct InsightsViewDataUseTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.hunchStore.register {
                     let none = MockHunchStore()

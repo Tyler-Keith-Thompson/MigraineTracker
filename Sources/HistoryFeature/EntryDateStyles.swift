@@ -27,6 +27,11 @@ struct EntryDateStyles {
         Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
     }
 
+    /// When an entry started, the day and the time: "Tuesday, December 15, 2026 at 3:42 PM".
+    func dayAndTime(_ start: Date) -> String {
+        "\(start.formatted(day)) at \(start.formatted(timeOfDay))"
+    }
+
     /// The month and day alone: "Dec 14".
     var monthAndDay: Date.FormatStyle {
         Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone).month(.abbreviated).day()

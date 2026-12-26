@@ -1,5 +1,6 @@
 import Afluent
 import AfluentTesting
+import Announcements
 import BazelSnapshotTesting
 import CalendarService
 import Clocks
@@ -89,6 +90,7 @@ struct InsightsViewUpdatingSnapshotTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()
@@ -228,6 +230,7 @@ struct InsightsViewUpdatingSnapshotTests {
                 given(temperaturePreference).unit.willReturn(.fahrenheit)
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 Container.summaryWriter.register { MockSummaryWriter() }
+                Container.announcementService.useProduction()
                 Container.insightsModel.useProduction()
                 Container.calendarUsePreference.register {
                     let on = MockCalendarUsePreference()

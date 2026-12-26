@@ -7,7 +7,7 @@ import os
 // and after, and a change of them must not restart the wait Undo's state is keyed by. Each case holds
 // the entry as the log keeps it, so the triggers it holds are the ones saved.
 /// Where the triggers of one entry stand on a screen that offers them as toggles: saved, being
-/// saved, or not saved the last time, each with the entry as the log keeps it.
+/// saved, just changed, or not saved the last time, each with the entry as the log keeps it.
 ///
 /// A screen holds one per entry it offers the triggers of, asks for a change with
 /// ``choosing(_:)``, and, each time it changes, starts the save it waits on with
@@ -24,10 +24,14 @@ import os
 public enum TriggerSelection: Hashable, Sendable {
     private static let logger = Logger(subsystem: "MigraineLogging", category: "TriggerSelection")
 
-    /// The entry's triggers are as the log keeps them; the toggles are on.
+    /// The entry's triggers are as the log keeps them, and nothing is said of them; the toggles are on.
     case saved(MigraineEntry)
     /// The triggers are being saved in place of the entry's; the toggles show them and are off.
     case saving(MigraineEntry, Triggers)
+    // Apart from `saved`, so toggles opened over an entry say nothing until a tap changes it.
+    /// The last triggers asked for were saved, and are the entry's; the toggles are on, and the screen
+    /// says so.
+    case changed(MigraineEntry)
     /// The last triggers asked for couldn't be saved; the toggles show the entry's, and the screen
     /// says so.
     case notSaved(MigraineEntry)
@@ -35,7 +39,7 @@ public enum TriggerSelection: Hashable, Sendable {
     /// The entry as the log keeps it, with the triggers saved.
     public var entry: MigraineEntry {
         switch self {
-        case .saved(let entry), .saving(let entry, _), .notSaved(let entry): entry
+        case .saved(let entry), .saving(let entry, _), .changed(let entry), .notSaved(let entry): entry
         }
     }
 
@@ -43,7 +47,7 @@ public enum TriggerSelection: Hashable, Sendable {
     public var shown: Triggers {
         switch self {
         case .saving(_, let chosen): chosen
-        case .saved(let entry), .notSaved(let entry): entry.triggers
+        case .saved(let entry), .changed(let entry), .notSaved(let entry): entry.triggers
         }
     }
 
@@ -51,7 +55,7 @@ public enum TriggerSelection: Hashable, Sendable {
     public var isSaving: Bool {
         switch self {
         case .saving: true
-        case .saved, .notSaved: false
+        case .saved, .changed, .notSaved: false
         }
     }
 
@@ -59,12 +63,13 @@ public enum TriggerSelection: Hashable, Sendable {
     public var failed: Bool {
         switch self {
         case .notSaved: true
-        case .saved, .saving: false
+        case .saved, .saving, .changed: false
         }
     }
 
     // While a save runs, a second would race it to the log, so it is refused rather than queued: the
-    // toggles are off meanwhile. Triggers the entry already holds need no save, and clear a failure.
+    // toggles are off meanwhile. Triggers the entry already holds need no save, and put away what was said
+    // of the last one.
     /// The selection after the person asks for `triggers`: being saved, unless they are the entry's
     /// already or a save is running.
     ///
@@ -99,7 +104,7 @@ public enum TriggerSelection: Hashable, Sendable {
     /// cancellation doesn't end, and says what it ended in.
     ///
     /// - Parameter log: The migraine log the triggers are saved in.
-    /// - Returns: ``saved(_:)`` with the entry holding the triggers, or ``notSaved(_:)`` with the
+    /// - Returns: ``changed(_:)`` with the entry holding the triggers, or ``notSaved(_:)`` with the
     ///   entry as it was, after ``saving(_:_:)``; `nil` for every other selection.
     public func outcome(log: MigraineLogStore) async -> TriggerSelection? {
         guard case .saving(let entry, let triggers) = self else { return nil }
@@ -113,7 +118,7 @@ public enum TriggerSelection: Hashable, Sendable {
         Task {
             do {
                 try await log.updateTriggers(of: entry, to: triggers).execute()
-                return .saved(entry.replacingTriggers(with: triggers))
+                return .changed(entry.replacingTriggers(with: triggers))
             } catch let error as MigraineLogError {
                 // Payload-free, so it names the failure and carries nothing the person recorded.
                 logger.error("Saving the triggers failed: \(String(describing: error), privacy: .public)")

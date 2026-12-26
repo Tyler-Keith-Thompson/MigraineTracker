@@ -1,3 +1,4 @@
+import Announcements
 import MigraineLog
 import MigraineLogging
 import SwiftUI
@@ -16,10 +17,12 @@ struct LoggedEntryTriggers: View {
     /// The name being typed for Other, while its field shows.
     @Binding var naming: TriggerPicker.Naming?
     let log: MigraineLogStore
+    /// Has VoiceOver say what each save ended in.
+    let announcements: AnnouncementService
 
     var body: some View {
         if let entry = offered, let shown = selection, shown.entry.id == entry.id {
-            TriggerPicker(selection: Binding { shown } set: { selection = $0 }, naming: $naming)
+            TriggerPicker(selection: Binding { shown } set: { selection = $0 }, naming: $naming, announcements: announcements)
                 .task(id: shown) {
                     await save(shown)
                 }

@@ -150,8 +150,12 @@ struct HomeViewTriggerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                Container.announcementService.useProduction()
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 let expectedTriggers = [Triggers([.stress, .poorSleep])]
+                let expectedNote = "Saved: poor sleep, stress"
+                var actualNote: String?
                 var stressSelected = false
                 var alcoholSelected = true
                 var undoShown = false
@@ -193,6 +197,7 @@ struct HomeViewTriggerTests {
                     try await sut.inspection.inspect { view in
                         stressSelected = try view.find(button: "Stress").accessibilityTraits().contains(.isSelected)
                         alcoholSelected = try view.find(button: "Alcohol").accessibilityTraits().contains(.isSelected)
+                        actualNote = try view.find(viewWithAccessibilityIdentifier: "triggersSaved").find(ViewType.Text.self).string()
                         undoShown = (try? view.find(button: "Undo")) != nil
                     }
                 }
@@ -204,6 +209,10 @@ struct HomeViewTriggerTests {
                 #expect(stressSelected)
                 #expect(!alcoholSelected)
                 #expect(undoShown)
+                #expect(actualNote == expectedNote)
+                verify(announcements)
+                    .announce(.value("Saved: stress")).called(.once)
+                    .announce(.value(expectedNote)).called(.once)
             }
         }
     }
@@ -255,7 +264,9 @@ struct HomeViewTriggerTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                Container.announcementService.useProduction()
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 let failure = "That wasn't saved. Try again."
                 var stressSelected = true
                 var stressEnabled = false
@@ -291,6 +302,7 @@ struct HomeViewTriggerTests {
 
                 #expect(!stressSelected)
                 #expect(stressEnabled)
+                verify(announcements).announce(.value(failure)).called(.once)
                 verify(migraineLog).updateTriggers(of: .any, to: .value(Triggers([.stress]))).called(.once)
             }
         }

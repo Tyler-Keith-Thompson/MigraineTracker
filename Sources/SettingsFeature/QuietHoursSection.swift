@@ -6,10 +6,13 @@ import SwiftUI
 // menu of 24 large rows is easier to hit than a wheel of minutes. A menu over a Picker rather than a
 // menu-style Picker, so the target is a bordered box as large as a choice.
 /// "Don't ask between", with the hour the quiet hours start and the hour they end, each picked from a
-/// menu of the day's hours on the person's clock, over where they stand in words.
+/// menu of the day's hours on the person's clock, over where they stand in words, and, once picked,
+/// that they are in use.
 struct QuietHoursSection: View {
     /// The quiet hours picked.
     let quietHours: QuietHours
+    /// Whether they are the pick made last, which the section says is in use.
+    let isJustPicked: Bool
     // Given by SettingsView, as the device name is: ViewInspector builds a child view outside
     // SwiftUI, where an environment value can read the simulator's.
     /// The locale whose clock, 12- or 24-hour, the hours are written in.
@@ -33,6 +36,10 @@ struct QuietHoursSection: View {
                 HourMenu(title: "Until", minute: quietHours.end, locale: locale, identifier: "quietHoursEnd") { hour in
                     pickHours(start: quietHours.start, end: hour * 60)
                 }
+            }
+            if isJustPicked {
+                SavedNote(quietHours.inUseWords(locale: locale))
+                    .accessibilityIdentifier("settingsPickInUse")
             }
             InlineNote(quietHours.words(locale: locale))
                 .leadingReadableWidth()
