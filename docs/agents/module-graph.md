@@ -85,6 +85,24 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   target passes the variable on, and the child inherits the mutant's switch, so `just mutate`
   reaches the code it runs.
   `check()` refuses a name that isn't a test target or an executable, and a simulator-only target.
+- Let a test read this repository's own Swift sources (an architecture or lint-style test) or DocC
+  pages (one that compares a page with the code it documents): the test target's name in
+  `SOURCE_READING_TESTS`, then `just modules`. Bazel puts the Swift files of every module, compiler
+  plugin, executable and test target (`Performance/` included) and of the test-support module in its
+  `swift_test`'s runfiles (`data`), with the Markdown pages of the modules' and executables' `.docc`
+  catalogs (nested folders included), at their paths from the root, and runs the test in that root.
+  An edit to any of them reruns the test. `Tests/CompileFailures` stays out: its fixtures break on
+  purpose.
+  `MODULE.bazel` is there too. Find the root by walking up to it from `#filePath`, which is relative
+  to that root.
+  The generated Xcode project works the same way. Its schemes name the checkout in
+  `BUILD_WORKSPACE_DIRECTORY`, and `just modules` links `tools/run_from_workspace.c` into the target's
+  Xcode bundle, which moves to that directory before the tests start.
+  The files in the runfiles are symbolic links, so an enumeration that keeps only regular files
+  finds none: assert that the test read a file it knows. A target's `Performance/` tests don't get
+  the sources.
+  Under `just mutate` the test reads the mutated module with its mutants written into it.
+  `check()` refuses a name that isn't a test target, and a simulator-only target.
 - Add an example module (a demo app's views, a sample server's routes): a row in `MODULES` and its
   name in `EXAMPLE_MODULES`, then `just modules`. It builds and tests like any module, but has no
   library product, umbrella import or DocC archive, so neither it nor its dependencies ship. Only
@@ -100,11 +118,21 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   paths, which rules_swift gives testonly targets alone; the generator gives them to its
   `swift_library` and its docs' symbol graph. A module that depends on it must be listed too, and no
   executable may (`check()` enforces both).
+- Give a package that adopters import from test targets alone (assertions, architecture rules) an
+  umbrella over modules that import Swift Testing: the project's own name in `TESTING_MODULES`
+  beside theirs, then `just modules`. They stay out of `NON_UMBRELLA_MODULES`, and
+  `import MigraineTracker` then needs Testing itself.
 
 ## Packages
 
 - Add an external package: a row in `PACKAGES`, its `swiftpkg_<identity>` repository in
   `MODULE.bazel`'s `use_repo`, then `just modules` and `just resolve`.
+- Choose which of a package's traits to build with (to drop a command-line tool it turns on by
+  default, say): its identity and the traits in `PACKAGE_TRAITS` (`{"swift-example": []}`), then
+  `just modules` and `just resolve`. `swift/Package.swift` gets
+  `traits: [...]`, which replaces the package's default traits, so an empty list turns them all
+  off; add `"default"` to keep them beside others. `check()` refuses an identity that isn't in
+  `PACKAGES`.
 - Generate mocks: uncomment the Mockable row in `PACKAGES`, add `mockable/Mockable` to the
   module that declares the protocol and to its test target, add `swiftpkg_mockable` to
   `use_repo`, then `just modules` and `just resolve`. The generator defines `MOCKING` for that

@@ -121,3 +121,7 @@ docc_site(
 
 # SwiftLint's configurations, which `just lint` reads (tools/lint.bzl).
 exports_files([".swiftlint.yml", ".swiftlint-tests.yml"])
+
+# The file that marks the root, for the tests that read the repository's sources
+# (SOURCE_READING_TESTS in scripts/modules.py).
+exports_files(["MODULE.bazel"])

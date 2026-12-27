@@ -9,7 +9,8 @@
       "Bash(python3 scripts/modules.py)",
       "Bash(git status *)",
       "Bash(git diff *)",
-      "Bash(git log *)"
+      "Bash(git log *)",
+      "Bash(tools/load-gate --wait *)"
     ]
   },
   "hooks": {

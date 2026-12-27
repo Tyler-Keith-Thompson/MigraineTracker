@@ -291,6 +291,89 @@ class HookTests(unittest.TestCase):
         self.assertEqual(actual.returncode, 0)
         self.assertIn("held this command", json.loads(actual.stdout)["hookSpecificOutput"]["additionalContext"])
 
+    def run_background(self, command, cwd=RUNFILES, tool_input=None, **environment):
+        hook = json.dumps({"tool_name": "Bash", "cwd": cwd,
+                           "tool_input": {"command": command, "run_in_background": True, **(tool_input or {})}})
+        return self.run_gate(hook, **{"CLAUDE_CODE_SESSION_ATTENDED": "1", "LOAD_GATE_MAX_LOAD": "-1", **environment})
+
+    def test_a_background_command_on_a_busy_machine_returns_at_once_and_waits_in_its_own_job(self):
+        expected = {"command": "tools/load-gate --wait 600\njust test", "run_in_background": True,
+                    "description": "Run the tests", "timeout": 5000}
+
+        # The gate's 600 s wait outlasts run_gate's own timeout, so a hook that held would fail here.
+        actual = self.run_background("just test", tool_input={"description": "Run the tests", "timeout": 5000})
+
+        self.assertEqual(actual.returncode, 0)
+        output = json.loads(actual.stdout)["hookSpecificOutput"]
+        self.assertEqual(output["updatedInput"], expected)
+        self.assertNotIn("permissionDecision", output)
+        self.assertIn("in the background", output["additionalContext"])
+        self.assertFalse(os.path.exists(os.path.join(self.state, "last-admission")))
+
+    def test_a_subagents_background_command_waits_at_most_its_own_limit(self):
+        hook = json.dumps({"tool_name": "Bash", "cwd": RUNFILES, "agent_id": "a5342817fed530950",
+                           "tool_input": {"command": "just test", "run_in_background": True}})
+
+        actual = self.run_gate(hook, CLAUDE_CODE_SESSION_ATTENDED="1", LOAD_GATE_MAX_LOAD="-1")
+
+        self.assertEqual(json.loads(actual.stdout)["hookSpecificOutput"]["updatedInput"]["command"],
+                         "tools/load-gate --wait 60\njust test")
+
+    def test_a_background_command_on_an_idle_machine_is_left_as_it_is(self):
+        actual = self.run_background("just test", LOAD_GATE_MAX_LOAD="1000000")
+
+        self.assertEqual((actual.returncode, actual.stdout), (0, ""))
+        self.assertTrue(os.path.exists(os.path.join(self.state, "last-admission")))
+
+    def test_a_background_command_that_already_waits_itself_is_left_as_it_is(self):
+        actual = self.run_background("tools/load-gate --wait 600\njust test")
+
+        self.assertEqual((actual.returncode, actual.stdout), (0, ""))
+
+    def test_a_light_background_command_is_left_as_it_is(self):
+        actual = self.run_background("git status")
+
+        self.assertEqual((actual.returncode, actual.stdout), (0, ""))
+
+    def test_turned_off_it_leaves_a_background_command_as_it_is(self):
+        actual = self.run_background("just test", LOAD_GATE="off")
+
+        self.assertEqual((actual.returncode, actual.stdout), (0, ""))
+
+    def test_an_unattended_sessions_background_command_waits_in_the_hook(self):
+        for attended in ["0", ""]:
+            actual = self.run_background("just test", CLAUDE_CODE_SESSION_ATTENDED=attended, LOAD_GATE_MAX_WAIT="1")
+
+            output = json.loads(actual.stdout)["hookSpecificOutput"]
+            self.assertNotIn("updatedInput", output)
+            self.assertIn("held this command", output["additionalContext"])
+
+    def test_a_background_command_where_this_gate_isnt_at_its_path_waits_in_the_hook(self):
+        older = os.path.join(self.state, "older")
+        os.makedirs(os.path.join(older, "tools"))
+        with open(os.path.join(older, "tools", "load-gate"), "w") as file:
+            file.write("#!/bin/sh\n")
+        for cwd in [self.state, older]:
+            actual = self.run_background("just test", cwd=cwd, LOAD_GATE_MAX_WAIT="1")
+
+            output = json.loads(actual.stdout)["hookSpecificOutput"]
+            self.assertNotIn("updatedInput", output)
+            self.assertIn("held this command", output["additionalContext"])
+
+    def test_a_changed_command_waits_then_runs_the_original_as_it_was_written(self):
+        command = "cat <<'E' # bazel test\n$HOME \"it's\"\nE\nprintf '%s\\n' \"a  b\" 'c\"d'\nbazel test //... 2>/dev/null; exit 7"
+        original = subprocess.run(["bash", "-c", command], capture_output=True, text=True, env={"PATH": "/nowhere:/bin"})
+        changed = json.loads(self.run_background(command, LOAD_GATE_MAX_WAIT="1").stdout)
+        environment = dict(os.environ, LOAD_GATE_STATE=self.state, LOAD_GATE_MAX_LOAD="-1", PATH="/usr/bin:/bin")
+        environment.pop("LOAD_GATE", None)
+
+        actual = subprocess.run(["bash", "-c", changed["hookSpecificOutput"]["updatedInput"]["command"]],
+                                cwd=RUNFILES, capture_output=True, text=True, env=environment, timeout=60)
+
+        self.assertEqual((actual.returncode, actual.stdout, actual.stderr),
+                         (7, original.stdout, original.stderr))
+        self.assertTrue(os.path.exists(os.path.join(self.state, "last-admission")))
+
     def test_a_light_command_is_never_held(self):
         hook = json.dumps({"tool_name": "Bash", "tool_input": {"command": "git status"}})
 

@@ -22,6 +22,13 @@ under the settings of the target it stands for (`["-default-isolation", "MainAct
 `error:` lines the output must hold, for a fixture whose rule is that nothing adds a second; it
 needs `expected_errors`.
 
+`always_include_developer_search_paths` is for a fixture that imports a module that imports Swift
+Testing (TESTING_MODULES in scripts/modules.py), or Testing itself. On macOS the compiler finds
+Testing only in the platform's developer directories, and its macros' plugin only in a directory of
+the toolchain it doesn't search, so the test passes both; without them the fixture fails with
+"missing required module 'Testing'". Set it as on the module's `swift_library`. On Linux the
+toolchain finds both by itself, and it changes nothing.
+
 Fixtures and their tests live in `Tests/CompileFailures` (hand-written BUILD.bazel), which the root
 BUILD.bazel leaves out of the test bundles by name:
 
@@ -51,6 +58,14 @@ else
     swiftc="swiftc"
 fi
 cache="${TEST_TMPDIR:-/tmp}/module-cache"
+# Where Testing and its macros' plugin are for the SDK named, if any (always_include_developer_search_paths).
+testing_sdk="%s"
+set --
+if [ -n "$testing_sdk" ] && command -v xcrun >/dev/null 2>&1; then
+    platform="$(xcrun --sdk "$testing_sdk" --show-sdk-platform-path)" && compiler="$(xcrun --sdk "$testing_sdk" --find swiftc)" || exit 1
+    set -- -F "$platform/Developer/Library/Frameworks" -I "$platform/Developer/usr/lib"
+    set -- "$@" -plugin-path "${compiler%%/bin/swiftc}/lib/swift/host/plugins/testing"
+fi
 # The clang modules' module maps and headers, linked at their paths from the execution root: a
 # generated module map names its headers relative to its own place there (bazel-out/...), which
 # the runfiles tree doesn't keep.
@@ -64,7 +79,7 @@ done <<'CLANG_FILES'
 CLANG_FILES
 # -disable-sandbox: on macOS the compiler runs a plugin in a sandbox of its own, which can't start
 # inside Bazel's.
-output="$($swiftc -typecheck -swift-version 6 -disable-sandbox -module-cache-path "$cache" %s "%s" 2>&1)"
+output="$($swiftc -typecheck -swift-version 6 -disable-sandbox -module-cache-path "$cache" "$@" %s "%s" 2>&1)"
 status=$?
 if [ -z "$(printf '%%s' '%s' | tr -d '[:space:]')" ]; then
     [ "$status" -eq 0 ] && exit 0
@@ -146,12 +161,16 @@ def _swift_compile_failure_test_impl(ctx):
     for path, plugin in sorted(plugins.items()):
         files.append(plugin.executable)
         arguments.append("-load-plugin-executable " + _quote(path + "#" + ",".join(plugin.module_names.to_list())))
+    testing_sdk = ""
+    if ctx.attr.always_include_developer_search_paths:
+        testing_sdk = "iphonesimulator" if ctx.attr.ios_simulator_minimum_os else "macosx"
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(
         script,
         _SCRIPT % (
             ctx.attr.ios_simulator_minimum_os,
             ctx.attr.ios_simulator_minimum_os,
+            testing_sdk,
             "\n".join([path + "\t" + short_path for path, short_path in sorted(clang_files.items())]),
             " ".join(arguments),
             ctx.file.src.short_path,
@@ -198,6 +217,7 @@ swift_compile_failure_test = rule(
         "expected_errors": attr.string_list(doc = "Text the compiler's output must hold; none for a source that must compile."),
         "copts": attr.string_list(doc = "Compiler flags, passed after the search paths whether the source must fail or compile."),
         "ios_simulator_minimum_os": attr.string(doc = "The iOS version to type-check for in the arm64 simulator, against `deps` built for it, or empty for the host."),
+        "always_include_developer_search_paths": attr.bool(doc = "Whether to search the platform's developer directories, where Testing is; set it when `src` or a dep imports Testing."),
         "error_count": attr.int(doc = "How many `error:` lines the compiler's output must hold, or 0 to leave the count unchecked."),
     },
     test = True,

@@ -30,6 +30,8 @@ reaches through its own deps (an umbrella that re-exports the declaring module),
 fixture names only the modules it imports.
 `copts` type-checks a fixture under the flags of the target it stands for
 (`["-default-isolation", "MainActor"]`), and `error_count` pins how many errors it reports.
+A fixture that imports a module in `TESTING_MODULES`, or Testing itself, sets
+`always_include_developer_search_paths = True`, as that module's `swift_library` does.
 A fixture that uses code under `#if canImport(UIKit)` (a macro whose protocol refines a UIKit one)
 sets `ios_simulator_minimum_os` (`"18.0"`): it type-checks for the arm64 iOS simulator, against
 deps built for it, and takes `target_compatible_with = ["@platforms//os:macos"]`.

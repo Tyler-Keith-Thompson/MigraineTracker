@@ -16,6 +16,19 @@ writes its whole context again, which costs more than a build on a busy machine.
 leaves the command the rest. A main thread's cache lasts an hour. Other commands pass at once,
 including one that only mentions a build in a quoted argument, a heredoc or a comment.
 
+A foreground command waits in the hook, before Claude Code starts it. A background one
+(`run_in_background`) must not: the session, and any message its user types, would wait with it. So
+when the machine is busy the hook returns at once with the command changed to
+
+    tools/load-gate --wait SECONDS
+    <the original command>
+
+and the background job waits its turn, for at most the same time, then runs the original. The hook
+decides no permission: the rule `Bash(tools/load-gate --wait *)` in .claude/settings.json allows the
+first line, and the original still needs its own. A background command waits in the hook after all
+where that wouldn't work: in an unattended session (`claude -p`, CI), whose limit on a background
+command's time would count the wait, and in a directory without this same tools/load-gate.
+
     LOAD_GATE=off            let everything through
     LOAD_GATE_MAX_LOAD=1.0   load average per core above which heavy commands wait
     LOAD_GATE_SPACING=20     seconds between two heavy commands starting
@@ -25,11 +38,13 @@ including one that only mentions a build in a quoted argument, a heredoc or a co
                              must stay under its 300 s cache
     LOAD_GATE_STATE=DIR      where the time of the last admission is kept (~/.cache/load-gate)
 
-It reads the hook's JSON on standard input and always exits 0, so it never blocks a command for
-good; when it held one back, it says how long in the hook's additionalContext.
+As a hook it reads JSON on standard input. It always exits 0, so it never blocks a command for
+good; when it held one back, it says how long in the hook's additionalContext, or that the command
+waits in the background.
 """
 
 import fcntl
+import filecmp
 import json
 import os
 import re
@@ -37,6 +52,13 @@ import sys
 import time
 
 POLL_SECONDS = 5
+
+# This script as a background command calls it, relative to the project's root: the permission rule
+# in .claude/settings.json names the same path.
+SCRIPT = os.path.join("tools", "load-gate")
+
+# A command that already waits at the gate itself, as when Claude repeats a changed one.
+WAITS_ITSELF = re.compile(re.escape(SCRIPT) + r" --wait \d+\n")
 
 # Bazel and SwiftPM commands that compile, and other tools that build.
 HEAVY = re.compile(
@@ -152,60 +174,104 @@ class Gate:
         self.load = load
         self.sleep = sleep
 
-    def wait(self):
-        """Blocks until the command may start; returns the seconds it waited."""
+    def admit(self, overdue=False):
+        """Whether the command may start now, which records its admission; an `overdue` one always may."""
         os.makedirs(self.state, exist_ok=True)
-        start = self.clock()
         stamp = os.path.join(self.state, "last-admission")
         # The lock makes reading the last admission and writing this one a single step, so two
-        # gates can't both find the spacing passed.
+        # gates can't both find the spacing passed. Closing the file releases it.
         with open(os.path.join(self.state, "lock"), "a") as lock:
-            while True:
-                fcntl.flock(lock, fcntl.LOCK_EX)
-                try:
-                    now = self.clock()
-                    try:
-                        with open(stamp, encoding="utf-8") as file:
-                            last = float(file.read().strip() or 0)
-                    except (OSError, ValueError):
-                        last = 0.0
-                    spaced = now - last >= self.spacing
-                    if (spaced and self.load() <= self.max_load) or now - start >= self.max_wait:
-                        with open(stamp, "w", encoding="utf-8") as file:
-                            file.write(f"{now}\n")
-                        return now - start
-                finally:
-                    fcntl.flock(lock, fcntl.LOCK_UN)
-                self.sleep(POLL_SECONDS)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            now = self.clock()
+            try:
+                with open(stamp, encoding="utf-8") as file:
+                    last = float(file.read().strip() or 0)
+            except (OSError, ValueError):
+                last = 0.0
+            admitted = overdue or (now - last >= self.spacing and self.load() <= self.max_load)
+            if admitted:
+                with open(stamp, "w", encoding="utf-8") as file:
+                    file.write(f"{now}\n")
+            return admitted
+
+    def wait(self):
+        """Blocks until the command may start; returns the seconds it waited."""
+        start = self.clock()
+        while True:
+            left = start + self.max_wait - self.clock()
+            if self.admit(overdue=left <= 0):
+                return self.clock() - start
+            self.sleep(min(POLL_SECONDS, left))
+
+
+def gate(max_wait):
+    """The gate as the environment configures it."""
+    return Gate(
+        state=os.environ.get("LOAD_GATE_STATE") or os.path.expanduser("~/.cache/load-gate"),
+        max_load=setting("LOAD_GATE_MAX_LOAD", 1.0),
+        spacing=setting("LOAD_GATE_SPACING", 20),
+        max_wait=max_wait,
+    )
+
+
+def can_wait_in_background(payload):
+    """Whether the command in hook input `payload` can wait in its own background job."""
+    if payload["tool_input"].get("run_in_background") is not True:
+        return False
+    # Claude Code sets this to 1 where someone is at the session, and only there do background
+    # commands have no time limit. Undocumented: without it, the command waits in the hook.
+    if os.environ.get("CLAUDE_CODE_SESSION_ATTENDED") != "1":
+        return False
+    # The command starts in `cwd`, perhaps another worktree with an older gate that has no --wait.
+    try:
+        return filecmp.cmp(os.path.join(payload.get("cwd") or "", SCRIPT), __file__, shallow=False)
+    except OSError:
+        return False
+
+
+def respond(**output):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", **output}}))
+
+
+def hook():
+    """Holds the command in the hook input on standard input, or has it wait in the background."""
+    try:
+        payload = json.load(sys.stdin)
+        command = payload.get("tool_input", {}).get("command", "")
+    except (ValueError, AttributeError):
+        return
+    if not isinstance(command, str) or WAITS_ITSELF.match(command) or not is_heavy(command):
+        return
+    seconds = max_wait(payload)
+    if can_wait_in_background(payload):
+        if not gate(seconds).admit():
+            # No permissionDecision: "allow" would skip the user's own permission rules.
+            respond(
+                updatedInput={**payload["tool_input"], "command": f"{SCRIPT} --wait {seconds:.0f}\n{command}"},
+                additionalContext=(
+                    f"The machine is busy (load per core {load_per_core():.2f}), so this command waits its "
+                    f"turn in the background, at most {seconds:.0f} s, before it starts."
+                ),
+            )
+        return
+    waited = gate(seconds).wait()
+    if waited >= 1:
+        respond(additionalContext=(
+            f"tools/load-gate held this command for {waited:.0f} s while the machine was busy "
+            f"(load per core {load_per_core():.2f})."
+        ))
 
 
 def main():
     if os.environ.get("LOAD_GATE", "").lower() in ("off", "0", "false"):
         return
     try:
-        payload = json.load(sys.stdin)
-        command = payload.get("tool_input", {}).get("command", "")
-    except (ValueError, AttributeError):
-        return
-    if not isinstance(command, str) or not is_heavy(command):
-        return
-    gate = Gate(
-        state=os.environ.get("LOAD_GATE_STATE") or os.path.expanduser("~/.cache/load-gate"),
-        max_load=setting("LOAD_GATE_MAX_LOAD", 1.0),
-        spacing=setting("LOAD_GATE_SPACING", 20),
-        max_wait=max_wait(payload),
-    )
-    try:
-        waited = gate.wait()
+        if sys.argv[1:2] == ["--wait"]:
+            gate(float(sys.argv[2])).wait()
+        else:
+            hook()
     except OSError as error:
         print(f"load-gate: {error}; letting the command through", file=sys.stderr)
-        return
-    if waited >= 1:
-        message = (
-            f"tools/load-gate held this command for {waited:.0f} s while the machine was busy "
-            f"(load per core {load_per_core():.2f})."
-        )
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": message}}))
 
 
 if __name__ == "__main__":

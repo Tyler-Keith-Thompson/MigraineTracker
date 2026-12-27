@@ -165,7 +165,8 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 - Release builds use their own output base (see the justfile). Don't create other output bases
   or copies of the repo, and shut down any extra Bazel server you start.
 - `tools/load-gate` (a Claude Code hook) holds a command that builds or tests while the machine
-  is busy, and says how long it waited. `LOAD_GATE=off` turns it off; its docstring has the rest.
+  is busy, and says how long it waited. A `run_in_background` command waits in its own job, so the
+  session stays free. `LOAD_GATE=off` turns it off; its docstring has the rest.
 - Run suites through Bazel. There is no SwiftPM package to `swift test`.
 - A subagent runs only the build and tests its change touches, and leaves any run of more than a
   few minutes, in the background too, to the main session. A subagent's prompt cache lasts 5
@@ -427,7 +428,9 @@ watch the new run; the item stays open until one passes.
   Write it yourself only when nothing fits: the package can't support the platforms, can't meet
   a measured performance need, or would pull in far more than the job needs. Say which package
   was rejected and why in the commit message.
-- Public types are value types. Mutation returns a new value or is a clearly named `mutating`
+- Public types are value types by default. Use a reference type (a class or an actor) where callers
+  need reference semantics: identity, state they share, or a lifetime to manage (a subscription
+  that cancels when released). Mutation returns a new value or is a clearly named `mutating`
   method; no shared mutable state reached through globals.
 - Use the standard library's `Atomic`/`Mutex` or swift-atomics for shared state. No hand-rolled
   atomics.

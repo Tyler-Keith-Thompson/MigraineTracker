@@ -94,6 +94,12 @@ PACKAGES = [
     ("experimentationservice", "https://github.com/Tyler-Keith-Thompson/ExperimentationService", "minor:0.0.58"),
 ]
 
+# The traits a package is built with, by identity from PACKAGES: {"<identity>": ["<Trait>", ...]}.
+# swift/Package.swift gets `traits: [...]`, which replaces the package's default traits, so an empty
+# list turns them all off. A package not listed keeps its defaults, and so does one whose list holds
+# "default" (SwiftPM's own `.defaults`), beside the others named. {"swift-example": []}
+PACKAGE_TRAITS = {}
+
 # Packages that only Apple platforms build (Objective-C, or wrappers of Apple frameworks), by
 # identity. Bazel links their products on Apple platforms only (a `select`), so the same targets
 # still build elsewhere, where the code using them is left out by `#if canImport`.
@@ -332,7 +338,9 @@ NON_UMBRELLA_MODULES = ["SampleData", "WatchHomeFeature", "PressureWidgetFeature
 # too (`always_include_developer_search_paths`), as does their symbol graph extraction for the docs.
 # Not `testonly`: their docs and anything shipped that depends on them would have to be as well.
 # A module that depends on one is one too, and the umbrella leaves them out (NON_UMBRELLA_MODULES),
-# so `import MigraineTracker` never needs Testing.
+# so `import MigraineTracker` never needs Testing. The exception is a package adopters import from test
+# targets alone (assertions, architecture rules): list the project's own name here too, and its
+# generated umbrella, which then needs Testing itself, imports the others.
 TESTING_MODULES = []
 
 # Resources, by target name: a module from MODULES, a test target from TEST_TARGETS, or the
@@ -469,6 +477,18 @@ TEST_TARGETS = [
 # directory the test runs in (`env`). Not for a simulator or speed-reliant target, which can't start a
 # process of the host.
 TEST_EXECUTABLES = {}
+
+# Test targets that read this repository's own Swift sources (an architecture or lint-style test) or
+# DocC pages (one that compares a page with what it documents), by name. Bazel runs a test from its
+# runfiles, not the checkout, so the target's swift_test gets there (`data`) the Swift files of every
+# module, compiler plugin, executable and test target (its own and Performance/ ones too) and of the
+# test-support module, and the Markdown pages of each module's and executable's `.docc` catalog, at
+# their paths from the root, and the test runs in that root. An edit to any of them reruns it.
+# Tests/CompileFailures is no test target, so its fixtures, which break on purpose, stay out.
+# MODULE.bazel, which marks the root, comes with them.
+# Xcode does too: the target's bundle links tools/run_from_workspace.c, which moves it to the root.
+# Not for a target the simulator alone runs, and a target's Performance/ tests don't get them.
+SOURCE_READING_TESTS = []
 
 # The modules the test-support target depends on (fixtures are usually written against the
 # vocabulary module). Empty is fine.
@@ -983,6 +1003,13 @@ def check():
         assert ":" in version or not version.startswith("0."), (
             f"PACKAGES gives {name} {version!r}, a 0.x release whose minor releases may break its API: "
             f"write \"minor:{version}\" for its patch releases, or exact:/range: to say otherwise")
+    repeated = sorted({name for name in packages if packages.count(name) > 1})
+    assert not repeated, (f"PACKAGES lists {', '.join(repeated)} more than once (a template update can add a row beside "
+                          "the project's own): keep one")
+    for name, traits in PACKAGE_TRAITS.items():
+        assert name in packages, f"PACKAGE_TRAITS names unknown package {name}"
+        assert isinstance(traits, list), f"PACKAGE_TRAITS gives {name} {traits!r}, not a list of traits"
+        assert len(traits) == len(set(traits)), f"PACKAGE_TRAITS lists a trait of {name} more than once"
     for name, deps in [(m[0], m[3]) for m in MODULES + MACROS] + [(e[0], e[2]) for e in EXECUTABLES]:
         for d in deps:
             if "/" in d:
@@ -1056,10 +1083,11 @@ def check():
             assert d not in IOS_MODULES or d in WATCH_MODULES, \
                 f"{name} is in WATCH_MODULES and depends on the iOS module {d}, so {d} must be in WATCH_MODULES too"
     for name in TESTING_MODULES:
-        assert name in names, f"TESTING_MODULES names unknown module {name}"
+        assert name in names or (name == PROJECT and umbrella()), f"TESTING_MODULES names unknown module {name}"
         assert name not in IOS_MODULES, f"{name} is an iOS module, which the app ships, so it can't import Testing"
-        assert not umbrella() or name in NON_UMBRELLA_MODULES + EXAMPLE_MODULES, \
-            f"{name} imports Testing, so the umbrella must leave it out: list it in NON_UMBRELLA_MODULES"
+        assert not umbrella() or PROJECT in TESTING_MODULES or name in NON_UMBRELLA_MODULES + EXAMPLE_MODULES, (
+            f"{name} imports Testing, so the umbrella must leave it out: list it in NON_UMBRELLA_MODULES (or, in a "
+            f"package adopters import from test targets alone, list {PROJECT} in TESTING_MODULES too)")
     for name, _, _, deps in MODULES:
         if name not in TESTING_MODULES:
             for d in deps:
@@ -1072,6 +1100,10 @@ def check():
         assert not simulator_only(name), f"{name} runs in the simulator alone, which can't start {', '.join(launched)}"
         for e in launched:
             assert e in executables, f"TEST_EXECUTABLES gives {name} the unknown executable {e}"
+    for name in SOURCE_READING_TESTS:
+        assert name in tests, f"SOURCE_READING_TESTS names unknown test target {name}"
+        assert SOURCE_READING_TESTS.count(name) == 1, f"SOURCE_READING_TESTS lists {name} more than once"
+        assert not simulator_only(name), f"{name} runs in the simulator alone, which can't read the repository's sources"
     check_resources(names)
     check_generated_sources(names, tests)
 
@@ -1160,6 +1192,15 @@ def requirement(version):
         lower, upper = version_range(version)
         return f'"{lower}"..<"{upper}"'
     return f'from: "{version}"'
+
+
+def package_declaration(package):
+    """The `.package(...)` that declares `package`, a row of PACKAGES, in a manifest, with the traits
+    PACKAGE_TRAITS gives it."""
+    identity, url, version = package
+    traits = PACKAGE_TRAITS.get(identity)
+    traits_argument = "" if traits is None else f", traits: [{', '.join(swift_string(t) for t in traits)}]"
+    return f'.package(url: "{url}", {requirement(version)}{traits_argument})'
 
 
 def version_range(version):
@@ -1294,7 +1335,7 @@ def resources_bazel(name):
 
 
 def dependency_manifest():
-    deps = "".join(f'        .package(url: "{url}", {requirement(version)}),\n' for _, url, version in PACKAGES)
+    deps = "".join(f"        {package_declaration(p)},\n" for p in PACKAGES)
     return (
         f"// swift-tools-version: {SWIFT}\n"
         "import PackageDescription\n\n"
@@ -1532,15 +1573,65 @@ def env_inherit_attr(name):
     return "    env_inherit = [" + ", ".join(f'"{v}"' for v in variables) + "],\n"
 
 
-def test_executables_attrs(name):
-    """The `data` and `env` lines that hand test target `name`'s swift_test the executables it runs
-    (TEST_EXECUTABLES), each found through a variable of its name, or nothing."""
-    executables = TEST_EXECUTABLES.get(name)
-    if not executables:
+def sources_bazel():
+    """The `srcs` filegroup a module's or executable's BUILD.bazel ends with, its Swift files and
+    DocC pages for the tests that read them (SOURCE_READING_TESTS), or nothing when no test does. A
+    compiler plugin's BUILD.bazel has one already (macro_build_bazel), of Swift files alone, since
+    the plugin compiles it."""
+    if not SOURCE_READING_TESTS:
         return ""
-    data = ", ".join(f'"//Sources/{e}"' for e in executables)
+    return (
+        "\n# The Swift files and DocC pages, which tests read as data (SOURCE_READING_TESTS in scripts/modules.py).\n"
+        "filegroup(\n"
+        '    name = "srcs",\n'
+        '    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]) + glob(["*.docc/**/*.md"], allow_empty = True),\n'
+        '    visibility = ["//Tests:__subpackages__"],\n'
+        ")\n"
+    )
+
+
+def test_sources_bazel():
+    """The `srcs` filegroup a test target's or the test-support module's BUILD.bazel ends with, every
+    Swift file under it for the tests that read them (SOURCE_READING_TESTS), or nothing when no test
+    does. Its Performance/ and Generated/ files are in the same package, so it holds them too."""
+    if not SOURCE_READING_TESTS:
+        return ""
+    return (
+        "\n# The Swift files, which tests read as data (SOURCE_READING_TESTS in scripts/modules.py).\n"
+        "filegroup(\n"
+        '    name = "srcs",\n'
+        '    srcs = glob(["**/*.swift"]),\n'
+        '    visibility = ["//Tests:__subpackages__"],\n'
+        ")\n"
+    )
+
+
+def runfiles_attrs(name):
+    """The `data` and `env` lines that hand test target `name`'s swift_test what it reads or runs: the
+    executables it starts (TEST_EXECUTABLES), each found through a variable of its name, and the
+    repository's own sources (SOURCE_READING_TESTS). Nothing for a target that needs neither."""
+    executables = TEST_EXECUTABLES.get(name, [])
+    data = [f'"//Sources/{e}"' for e in executables]
+    data_attr = f"    data = [{', '.join(data)}],\n" if data else ""
+    if name in SOURCE_READING_TESTS:
+        data += ['"//:MODULE.bazel"']
+        data += [f'"//Sources/{source}:srcs"' for source in source_directories()]
+        data += [f'"//Tests/{test}:srcs"' for test in test_directories()]
+        data_attr = "    data = [\n" + "".join(f"        {label},\n" for label in data) + "    ],\n"
     env = "".join(f'        "{e}": "$(rootpath //Sources/{e})",\n' for e in executables)
-    return f"    data = [{data}],\n    env = {{\n{env}    }},\n"
+    return data_attr + (f"    env = {{\n{env}    }},\n" if executables else "")
+
+
+def source_directories():
+    """The directories under Sources/ that hold a target of these tables: modules, compiler plugins,
+    executables and the generated umbrella."""
+    return [m[0] for m in MODULES + MACROS] + [e[0] for e in EXECUTABLES] + ([PROJECT] if umbrella() else [])
+
+
+def test_directories():
+    """The directories under Tests/ that hold a target of these tables: test targets, the simulator's
+    included, and the test-support module."""
+    return [t[0] for t in TEST_TARGETS] + [TEST_SUPPORT]
 
 
 def test_targets_bazel(name, deps, size, srcs, tags, simulator=False, environment=None, platforms=()):
@@ -1549,6 +1640,8 @@ def test_targets_bazel(name, deps, size, srcs, tags, simulator=False, environmen
     for each of `platforms` (apple_simulator_platforms), its unit test and the device build of it.
     `environment` names the TEST_ENVIRONMENT entry its runners inherit, `name` by default."""
     env_attr = env_inherit_attr(environment or name)
+    # `bazel test` runs in a copy of the root; Xcode has to be sent there (tools/run_from_workspace.c).
+    run_from_workspace = ', "//tools:run_from_workspace"' if name in SOURCE_READING_TESTS else ""
     tags_attr = f"    tags = {tags},\n".replace("'", '"') if tags else ""
     # A live test's runner alone carries LIVE_TEST_TAGS: its library still builds with `//...`.
     test_tags = tags + (LIVE_TEST_TAGS if name in LIVE_TESTS else [])
@@ -1585,7 +1678,7 @@ def test_targets_bazel(name, deps, size, srcs, tags, simulator=False, environmen
         "swift_test(\n"
         f'    name = "{name}",\n'
         f"{env_attr}"
-        f"{test_executables_attrs(name)}"
+        f"{runfiles_attrs(name)}"
         f'    size = "{size}",\n'
         f"{test_tags_attr}"
         f"{compatible_attr}"
@@ -1604,7 +1697,7 @@ def test_targets_bazel(name, deps, size, srcs, tags, simulator=False, environmen
         '    tags = ["manual", "no-sandbox"],\n'
         "    # Visible so `//:xcodeproj` can name it as a top-level target.\n"
         '    visibility = ["//visibility:public"],\n'
-        f'    deps = [":{name}Library"],\n'
+        f'    deps = [":{name}Library"{run_from_workspace}],\n'
         ")\n"
     ) + (simulator_half_bazel(name, deps, srcs, tags, env_attr) if simulator else "") \
         + "".join(platform_half_bazel(name, deps, srcs, tags, env_attr, platform) for platform in platforms)
@@ -1941,14 +2034,14 @@ def main():
     write(os.path.join(ROOT, "tools", "swift_version.bzl"), swift_version_bzl())
     for name, _, description, deps in MODULES:
         d = os.path.join(ROOT, "Sources", name)
-        write(os.path.join(d, "BUILD.bazel"), build_bazel(name, description, deps))
+        write(os.path.join(d, "BUILD.bazel"), build_bazel(name, description, deps) + sources_bazel())
         # Bazel rejects a module with no sources. Until a module has real
         # sources, it carries a file holding only its description.
         if not any(fn.endswith(".swift") for _, _, fns in os.walk(d) for fn in fns):
             write(os.path.join(d, f"{name}.swift"), f"// {name}: {description}\n")
     for name, deps in TEST_TARGETS:
         d = os.path.join(ROOT, "Tests", name)
-        write(os.path.join(d, "BUILD.bazel"), test_build_bazel(name, deps))
+        write(os.path.join(d, "BUILD.bazel"), test_build_bazel(name, deps) + test_sources_bazel())
         # Performance/ tests left out of PERFORMANCE_TESTS would be compiled into the module's own
         # target, which release skips; a listed target without them would be empty.
         performance = os.path.join(d, "Performance")
@@ -1957,10 +2050,10 @@ def main():
             f"{name}: Performance/ holds Swift sources exactly when the target is in PERFORMANCE_TESTS"
     for name, description, deps in EXECUTABLES:
         d = os.path.join(ROOT, "Sources", name)
-        write(os.path.join(d, "BUILD.bazel"), executable_build_bazel(name, description, deps))
+        write(os.path.join(d, "BUILD.bazel"), executable_build_bazel(name, description, deps) + sources_bazel())
     for name, _, description, deps in MACROS:
         write(os.path.join(ROOT, "Sources", name, "BUILD.bazel"), macro_build_bazel(name, description, deps))
-    write(os.path.join(ROOT, "Tests", TEST_SUPPORT, "BUILD.bazel"), test_support_build_bazel())
+    write(os.path.join(ROOT, "Tests", TEST_SUPPORT, "BUILD.bazel"), test_support_build_bazel() + test_sources_bazel())
     write(os.path.join(ROOT, "tools", "executables.bzl"), executables_bzl())
     write(os.path.join(ROOT, "tools", "examples.bzl"), examples_bzl())
     write(os.path.join(ROOT, "tools", "macros.bzl"), macros_bzl())
@@ -1971,7 +2064,7 @@ def main():
         directory = os.path.join(ROOT, "Sources", PROJECT)
         write(os.path.join(directory, "BUILD.bazel"), build_bazel(PROJECT, f"Umbrella: `import {PROJECT}` imports every module.", names,
                                                              # The landing catalog may link a module left out of the umbrella.
-                                                             linked=NON_UMBRELLA_MODULES))
+                                                             linked=NON_UMBRELLA_MODULES) + sources_bazel())
         write(os.path.join(directory, f"{PROJECT}.swift"),
               f"// GENERATED by scripts/modules.py.\n//\n// Umbrella: `import {PROJECT}` imports every module.\n\n"
               + "".join(umbrella_import(n) for n in names))

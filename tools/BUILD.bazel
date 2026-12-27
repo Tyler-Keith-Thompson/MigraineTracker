@@ -1,6 +1,7 @@
 # First-party Swift rule wrappers; see swift_rules.bzl.
 
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load(":python_test.bzl", "python_test")
 
@@ -15,6 +16,15 @@ macos_test_runner(
     post_action_determines_exit_code = False,
     tags = ["manual"],
     visibility = ["//visibility:public"],
+)
+
+# Linked into the <Module>TestsBundle of each target in SOURCE_READING_TESTS (scripts/modules.py), so
+# Xcode runs it in the repository's root. `alwayslink`, since nothing calls it.
+cc_library(
+    name = "run_from_workspace",
+    srcs = ["run_from_workspace.c"],
+    visibility = ["//visibility:public"],
+    alwayslink = True,
 )
 
 sh_binary(
