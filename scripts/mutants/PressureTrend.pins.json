@@ -193,7 +193,6 @@
   },
   "risingboundaryexcluded": {
     "//Tests/PressureTrendTests:PressureTrendTests": [
-      "PressureTendencyPropertyTests/anyHistoryMatchesTheReference()",
       "PressureTendencyTests/theTrendChangesAtOneAndTwoHectopascals(change:expected:)"
     ]
   },
@@ -229,6 +228,35 @@
       "PressureTendencyTests/noReadingWithinHalfAnHourOfThreeHoursBeforeTellsNothing()",
       "PressureTendencyTests/noReadingsTellNothing()",
       "PressureTendencyTests/oneReadingTellsNothing()"
+    ]
+  },
+  "fastlooksfalling": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "TrendSymbolTests/aTrendsArrowSlopesTheWayThePressureGoes(trend:symbolName:arrow:phrase:)",
+      "TrendSymbolTests/everyTrendDiffersByItsSymbolItsCharacterAndItsWords()"
+    ]
+  },
+  "steadylooksrising": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "TrendSymbolTests/aTrendsArrowSlopesTheWayThePressureGoes(trend:symbolName:arrow:phrase:)",
+      "TrendSymbolTests/everyTrendDiffersByItsSymbolItsCharacterAndItsWords()"
+    ]
+  },
+  "fastcharacterslants": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "TrendSymbolTests/aTrendsArrowSlopesTheWayThePressureGoes(trend:symbolName:arrow:phrase:)",
+      "TrendSymbolTests/everyTrendDiffersByItsSymbolItsCharacterAndItsWords()"
+    ]
+  },
+  "risingcharacterisemoji": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "TrendSymbolTests/aTrendsArrowSlopesTheWayThePressureGoes(trend:symbolName:arrow:phrase:)"
+    ]
+  },
+  "fastreadsfalling": {
+    "//Tests/PressureTrendTests:PressureTrendTests": [
+      "TrendSymbolTests/aTrendsArrowSlopesTheWayThePressureGoes(trend:symbolName:arrow:phrase:)",
+      "TrendSymbolTests/everyTrendDiffersByItsSymbolItsCharacterAndItsWords()"
     ]
   },
   "supersedednotremoved": {
@@ -372,7 +400,6 @@
   },
   "outlookbandinclusive": {
     "//Tests/PressureTrendTests:PressureTrendTests": [
-      "PressureOutlookPropertyTests/anyForecastMatchesTheReference()",
       "PressureOutlookTests/aChangeOfExactlyTwoHectopascalsIsNotSteady()"
     ]
   },

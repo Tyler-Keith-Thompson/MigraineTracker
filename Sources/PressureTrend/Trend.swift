@@ -1,6 +1,8 @@
+import Foundation
+
 extension PressureTendency {
     /// Whether the pressure is rising, steady or falling over the last three hours.
-    public enum Trend: Hashable, Sendable {
+    public enum Trend: CaseIterable, Hashable, Sendable {
         /// Up by a hectopascal or more.
         case rising
         /// Within a hectopascal of where it was.
@@ -19,6 +21,11 @@ extension PressureTendency {
         // pressure's daily swing don't read as a trend: steady within 1 hPa either way, and falling
         // fast from 2 hPa, about 0.06 inHg, the fall the US National Weather Service's observers
         // note as "falling rapidly" when it comes within an hour.
+        /// The least change over three hours that is a rise or a fall rather than steady: a hectopascal.
+        package static let smallestMove = Measurement(value: 1.0, unit: UnitPressure.hectopascals)
+        /// The least fall over three hours that is a fast one, without its sign: two hectopascals.
+        package static let fastFall = Measurement(value: 2.0, unit: UnitPressure.hectopascals)
+
         /// The trend a three-hour change of `hectopascals` makes, or ``unknown`` when it is `nil`.
         ///
         /// - Parameter hectopascals: The change over three hours, in hectopascals: negative when the
@@ -29,9 +36,9 @@ extension PressureTendency {
                 return
             }
             switch change {
-            case ...(-2.0): self = .fallingFast
-            case ...(-1.0): self = .falling
-            case (1.0)...: self = .rising
+            case ...(-Self.fastFall.value): self = .fallingFast
+            case ...(-Self.smallestMove.value): self = .falling
+            case Self.smallestMove.value...: self = .rising
             default: self = .steady
             }
         }

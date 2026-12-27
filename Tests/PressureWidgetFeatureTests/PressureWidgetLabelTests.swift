@@ -21,7 +21,9 @@ struct PressureWidgetLabelTests {
             riskLevel: nil,
             age: nil,
             faceSymbolName: nil,
+            faceTone: .calm,
             faceCaption: nil,
+            cornerLine: "--",
             line: "--",
             accessibilityLabel: "No pressure from your iPhone yet"
         )
@@ -43,16 +45,18 @@ struct PressureWidgetLabelTests {
         )
         let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
         let expected = PressureWidgetLabel(
-            trendSymbolName: "arrow.down.circle.fill",
+            trendSymbolName: "arrow.down",
             tone: .strong,
-            trend: "Falling fast",
+            trend: "Pressure falling fast",
             change: "-2.4 hPa in 3 h",
             risk: "High risk",
             riskLevel: .high,
             age: nil,
-            faceSymbolName: "arrow.down.circle.fill",
-            faceCaption: "High",
-            line: "Falling fast · High risk",
+            faceSymbolName: "exclamationmark.triangle.fill",
+            faceTone: .strong,
+            faceCaption: "High risk",
+            cornerLine: "High risk",
+            line: "Pressure \u{2193} · High risk",
             accessibilityLabel: "Pressure falling fast. High migraine risk for the next 24 hours"
         )
 
@@ -72,16 +76,18 @@ struct PressureWidgetLabelTests {
         )
         let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
         let expected = PressureWidgetLabel(
-            trendSymbolName: "arrow.up",
+            trendSymbolName: "arrow.up.right",
             tone: .calm,
-            trend: "Rising",
+            trend: "Pressure rising",
             change: "+0.04 inHg in 3 h",
             risk: nil,
             riskLevel: nil,
             age: nil,
-            faceSymbolName: "arrow.up",
-            faceCaption: nil,
-            line: "Rising",
+            faceSymbolName: "arrow.up.right",
+            faceTone: .calm,
+            faceCaption: "Pressure",
+            cornerLine: "Pressure rising",
+            line: "Pressure rising",
             accessibilityLabel: "Pressure rising"
         )
 
@@ -104,14 +110,16 @@ struct PressureWidgetLabelTests {
         let expected = PressureWidgetLabel(
             trendSymbolName: nil,
             tone: .calm,
-            trend: "No trend yet",
+            trend: "No pressure trend yet",
             change: nil,
             risk: "Moderate risk",
             riskLevel: .moderate,
             age: nil,
-            faceSymbolName: nil,
+            faceSymbolName: "exclamationmark.circle",
+            faceTone: .notable,
             faceCaption: "Moderate",
-            line: "No trend yet · Moderate risk",
+            cornerLine: "Moderate risk",
+            line: "Moderate risk",
             accessibilityLabel: "No pressure trend yet. Moderate migraine risk for the next 24 hours"
         )
 
@@ -132,16 +140,18 @@ struct PressureWidgetLabelTests {
         )
         let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
         let expected = PressureWidgetLabel(
-            trendSymbolName: "arrow.down",
+            trendSymbolName: "arrow.down.right",
             tone: .notable,
-            trend: "Falling",
+            trend: "Pressure falling",
             change: "-1.2 hPa in 3 h",
             risk: "Low risk",
             riskLevel: .low,
             age: "4 hours ago",
             faceSymbolName: "clock",
+            faceTone: .calm,
             faceCaption: "4h",
-            line: "Falling, 4 hours ago",
+            cornerLine: "4 hours ago",
+            line: "Pressure \u{2198}\u{FE0E} · 4 hours ago",
             accessibilityLabel: "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         )
 
@@ -160,7 +170,7 @@ struct PressureWidgetLabelTests {
             unit: .hectopascals
         )
         let entry = PressureWidgetEntry(date: Date(timeIntervalSince1970: 1_797_346_800), report: report)
-        let expectedLine = "Steady"
+        let expectedLine = "Pressure steady"
 
         let actual = PressureWidgetLabel(entry, locale: Locale(identifier: "en_US"), calendar: calendar)
 

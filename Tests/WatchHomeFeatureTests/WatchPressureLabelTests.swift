@@ -79,8 +79,8 @@ struct WatchPressureLabelTests {
             caption: "Sea level at 3:00\u{202F}PM",
             accessibilityLabel: "Sea-level pressure 30.06 inches of mercury, at 3:00\u{202F}PM",
             trend: WatchPressureLabel.Trend(
-                symbolName: "arrow.down.circle.fill",
-                title: "Falling fast",
+                symbolName: "arrow.down",
+                title: "Pressure falling fast",
                 change: "-0.07 inHg in 3 hours",
                 accessibilityLabel: "Pressure falling fast, -0.07 inches of mercury in 3 hours"
             ),
@@ -115,8 +115,8 @@ struct WatchPressureLabelTests {
             caption: "Sea level at 3:00\u{202F}PM",
             accessibilityLabel: "Sea-level pressure 1018 hectopascals, at 3:00\u{202F}PM",
             trend: WatchPressureLabel.Trend(
-                symbolName: "arrow.up",
-                title: "Rising",
+                symbolName: "arrow.up.right",
+                title: "Pressure rising",
                 change: "+1.2 hPa in 3 hours",
                 accessibilityLabel: "Pressure rising, +1.2 hectopascals in 3 hours"
             ),
@@ -144,7 +144,7 @@ struct WatchPressureLabelTests {
         )
         let expected = WatchPressureLabel.Trend(
             symbolName: nil,
-            title: "No trend yet",
+            title: "No pressure trend yet",
             change: nil,
             accessibilityLabel: "No pressure trend yet"
         )

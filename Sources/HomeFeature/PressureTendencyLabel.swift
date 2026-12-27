@@ -54,10 +54,10 @@ struct PressureTendencyLabel: Equatable {
         switch tendency.trend {
         case .unknown:
             waiting = Self.unknownDetail
-            accessibilityLabel = (["No pressure trend yet. \(Self.unknownDetail)"] + spoken).joined(separator: " ")
+            accessibilityLabel = (["\(tendency.trend.phrase). \(Self.unknownDetail)"] + spoken).joined(separator: " ")
         case .rising, .steady, .falling, .fallingFast:
             waiting = nil
-            accessibilityLabel = (["Pressure \(tendency.trend.title.lowercased())"] + spoken).joined(separator: ", ")
+            accessibilityLabel = ([tendency.trend.phrase] + spoken).joined(separator: ", ")
         }
     }
 
@@ -68,20 +68,6 @@ struct PressureTendencyLabel: Equatable {
 }
 
 extension PressureTendency.Trend {
-    // Arrows in the direction the pressure goes, and for a fast fall a filled circle around the
-    // arrow, so that it differs from a plain fall by its shape as well as its words. Rejected:
-    // `arrow.down.to.line`, which reads as the pressure bottoming out.
-    /// The SF Symbol drawn for this trend, or `nil` when it is unknown.
-    fileprivate var symbolName: String? {
-        switch self {
-        case .rising: "arrow.up"
-        case .steady: "arrow.right"
-        case .falling: "arrow.down"
-        case .fallingFast: "arrow.down.circle.fill"
-        case .unknown: nil
-        }
-    }
-
     // A fall asks more of a person whose migraines follow one than a rise does, and a fast fall
     // more again.
     /// How much the trend asks of the person's attention.
@@ -93,7 +79,9 @@ extension PressureTendency.Trend {
         }
     }
 
-    /// The trend in words.
+    // Shorter than PressureTrend's `phrase`, which VoiceOver hears: on the screen the pressure's figure
+    // stands over it.
+    /// The trend in words, without naming the pressure.
     fileprivate var title: String {
         switch self {
         case .rising: "Rising"

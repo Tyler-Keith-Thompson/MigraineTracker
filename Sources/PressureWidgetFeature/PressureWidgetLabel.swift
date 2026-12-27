@@ -10,14 +10,14 @@ import WatchTransfer
 /// The words and symbols the complications show and speak for one entry: the pressure trend and its
 /// change, the migraine risk, and how old the report is once it is old.
 struct PressureWidgetLabel: Equatable {
-    /// How much the trend asks of the person's attention, which colors its arrow as the iPhone's home
-    /// screen does.
+    /// How much a trend or a risk asks of the person's attention, which colors its symbol as the
+    /// iPhone's home screen does.
     enum Tone: Equatable {
-        /// Rising or steady, in the front blue.
+        /// Rising or steady, or a low risk, in the front blue.
         case calm
-        /// Falling, in amber.
+        /// Falling, or a moderate risk, in amber.
         case notable
-        /// Falling fast, in the signal red.
+        /// Falling fast, or a high risk, in the signal red.
         case strong
     }
 
@@ -26,7 +26,8 @@ struct PressureWidgetLabel: Equatable {
     let trendSymbolName: String?
     /// How the trend's arrow is colored.
     let tone: Tone
-    /// The trend in words: "Falling fast", "No trend yet", or "--" before any report.
+    /// The trend in words that name the pressure: "Pressure falling fast", "No pressure trend yet", or
+    /// "--" before any report.
     let trend: String
     /// The change over three hours in the report's unit, "-2.4 hPa in 3 h", or `nil` when the report
     /// has none.
@@ -37,13 +38,20 @@ struct PressureWidgetLabel: Equatable {
     let riskLevel: RiskLevel?
     /// How old the report is, "4 hours ago", once it is older than ``staleAge``; `nil` before.
     let age: String?
-    /// The symbol in the middle of the circular and corner faces: a clock once the report is old,
-    /// else the trend's arrow; `nil` when there is neither, and the face shows ``trend`` instead.
+    /// The circular face's symbol, of the one thing it shows: a clock once the report is old, else the
+    /// risk's, else the trend's arrow; `nil` when there is none.
     let faceSymbolName: String?
-    /// The short word under the circular face's symbol: the age, "4h", once the report is old, else
-    /// the risk, "High"; `nil` when there is neither.
+    /// How the circular face's symbol is colored while the report is recent.
+    let faceTone: Tone
+    /// The words under the circular face's symbol, which name what it is of: the age, "4h", once the
+    /// report is old, else "High risk" or "Moderate", else "Pressure" under the arrow or "No trend yet";
+    /// `nil` before any report, when the face shows ``trend``'s "--".
     let faceCaption: String?
-    /// The one line the inline and corner faces show: "Falling · High risk", "Falling, 4 hours ago".
+    /// The line curved beside the corner face, which names its symbol, the circular face's: "4 hours ago",
+    /// "High risk", "Pressure falling", "No trend yet" or "--".
+    let cornerLine: String
+    /// The one line the inline face shows: "Pressure ↘ · High risk", "Pressure ↘ · 4 hours ago",
+    /// "Pressure falling" for a report without a risk.
     let line: String
     /// Everything the faces show, as sentences for VoiceOver.
     let accessibilityLabel: String
@@ -65,41 +73,55 @@ extension PressureWidgetLabel {
         guard let report = entry.report else {
             trendSymbolName = nil
             tone = .calm
-            trend = "--"
+            trend = PressureReport.placeholder
             change = nil
             risk = nil
             riskLevel = nil
             age = nil
             faceSymbolName = nil
+            faceTone = .calm
             faceCaption = nil
-            line = "--"
+            cornerLine = PressureReport.placeholder
+            line = PressureReport.placeholder
             accessibilityLabel = "No pressure from your iPhone yet"
             return
         }
         let age = entry.isStale ? Self.age(of: report, at: entry.date, locale: locale, calendar: calendar) : nil
         trendSymbolName = report.trend.symbolName
         tone = report.trend.tone
-        trend = report.trend.title
+        trend = report.trend.phrase
         change = report.threeHourChange.map { change in
             let written = PressureChangeFormatStyle(unit: report.unit, locale: locale).format(change)
             return "\(written.digits) \(written.symbol) in 3 h"
         }
-        risk = report.risk.map { "\($0.title) risk" }
+        let risk = report.risk.map { "\($0.word) risk" }
+        self.risk = risk
         riskLevel = report.risk
         self.age = age?.full
-        faceSymbolName = age == nil ? report.trend.symbolName : "clock"
-        faceCaption = age?.short ?? report.risk?.title
-        line = if let age {
-            "\(report.trend.title), \(age.full)"
-        } else if let risk = report.risk {
-            "\(report.trend.title) · \(risk.title) risk"
-        } else {
-            report.trend.title
-        }
-        let spokenTrend = report.trend == .unknown ? "No pressure trend yet" : "Pressure \(report.trend.title.lowercased())"
+        // One thing only on the circular and corner faces, as an arrow over the risk's words reads as the
+        // risk going up or down: the risk when there is one, which is what the person looks for first.
+        faceSymbolName = age == nil ? report.risk?.symbolName ?? report.trend.symbolName : PressureReport.staleSymbolName
+        faceTone = report.risk?.tone ?? report.trend.tone
+        faceCaption = age?.short ?? report.risk?.circularPhrase ?? (report.trend == .unknown ? report.trend.cornerPhrase : "Pressure")
+        cornerLine = age?.full ?? risk ?? report.trend.cornerPhrase
+        line = Self.line(trend: report.trend, risk: risk, age: age?.full)
         let spokenAge = age.map { ", from \($0.full)" } ?? ""
-        let spokenRisk = report.risk.map { "\($0.title) migraine risk for the next 24 hours" }
-        accessibilityLabel = ["\(spokenTrend)\(spokenAge)", spokenRisk].compactMap { $0 }.joined(separator: ". ")
+        let spokenRisk = report.risk.map { "\($0.word) migraine risk for the next 24 hours" }
+        accessibilityLabel = ["\(report.trend.phrase)\(spokenAge)", spokenRisk].compactMap { $0 }.joined(separator: ". ")
+    }
+
+    // The watch cuts the line off at about 27 characters where it curves it along the dial (the Utility
+    // face, on a 46 mm watch), which "Pressure falling · Moderate risk" is past, so beside the risk or
+    // the age the trend is its arrow after the word it is about; alone, it is in words.
+    /// The inline face's line for `trend`, with `age` once the report is old, else with `risk`.
+    private static func line(trend: PressureTendency.Trend, risk: String?, age: String?) -> String {
+        if let second = age ?? risk, let arrow = trend.arrow {
+            "Pressure \(arrow) · \(second)"
+        } else if let age {
+            "Pressure from \(age)"
+        } else {
+            risk ?? trend.phrase
+        }
     }
 
     /// How old `report` is at `now`, in full, "4 hours ago", as the watch screen says it, and short,
@@ -123,18 +145,16 @@ extension PressureWidgetLabel {
     }
 }
 
-// The iPhone's home screen's and the watch screen's words and arrows (HomeFeature's
-// PressureTendencyLabel, WatchHomeFeature's WatchPressureLabel), repeated: the person reads the same
-// words everywhere, and a few lines cost less than a module for them.
 extension PressureTendency.Trend {
-    /// The SF Symbol drawn for this trend, or `nil` when it is unknown.
-    fileprivate var symbolName: String? {
+    // The corner's curve holds about 16 characters (a 46 mm watch's Infograph face), which "Pressure
+    // falling fast" is past, so there the arrow's slope alone tells a fast fall.
+    /// The trend in the few words the corner face has room for, and the circular one without a trend.
+    fileprivate var cornerPhrase: String {
         switch self {
-        case .rising: "arrow.up"
-        case .steady: "arrow.right"
-        case .falling: "arrow.down"
-        case .fallingFast: "arrow.down.circle.fill"
-        case .unknown: nil
+        case .rising: "Pressure rising"
+        case .steady: "Pressure steady"
+        case .falling, .fallingFast: "Pressure falling"
+        case .unknown: "No trend yet"
         }
     }
 
@@ -146,26 +166,26 @@ extension PressureTendency.Trend {
         case .fallingFast: .strong
         }
     }
-
-    /// The trend in words.
-    fileprivate var title: String {
-        switch self {
-        case .rising: "Rising"
-        case .steady: "Steady"
-        case .falling: "Falling"
-        case .fallingFast: "Falling fast"
-        case .unknown: "No trend yet"
-        }
-    }
 }
 
 extension RiskLevel {
-    /// The level in one word, as the iPhone's home screen starts its title.
-    fileprivate var title: String {
+    // One line under the symbol holds about nine characters: "Moderate risk" broke within its first word,
+    // or was cut off at the larger text sizes, and "Mod." is harder to read than a whole word. The level's
+    // symbol, the same on every face and in the watch's legend, still says it is the risk.
+    /// The level in the few words the circular face has room for.
+    fileprivate var circularPhrase: String {
         switch self {
-        case .low: "Low"
-        case .moderate: "Moderate"
-        case .high: "High"
+        case .low, .high: "\(word) risk"
+        case .moderate: word
+        }
+    }
+
+    /// How much the level asks of the person's attention, as the iPhone's home screen colors it.
+    var tone: PressureWidgetLabel.Tone {
+        switch self {
+        case .low: .calm
+        case .moderate: .notable
+        case .high: .strong
         }
     }
 }

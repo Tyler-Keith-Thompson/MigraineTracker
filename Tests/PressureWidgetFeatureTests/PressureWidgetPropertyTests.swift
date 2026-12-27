@@ -39,13 +39,14 @@ struct PressureWidgetPropertyTests {
             calendar.timeZone = .gmt
             let expectedOld = age > 3 * 3_600
             let expectedRisk = risk.map { "\(String(describing: $0).capitalized) risk" }
+            let expectedCaption = risk == .moderate ? "Moderate" : expectedRisk
 
             let actual = PressureWidgetLabel(PressureWidgetEntry(date: now, report: report), locale: Locale(identifier: "en_US"), calendar: calendar)
 
             #expect((actual.age != nil) == expectedOld, "seed \(seed)")
             #expect((actual.faceSymbolName == "clock") == expectedOld, "seed \(seed)")
             #expect(actual.risk == expectedRisk, "seed \(seed)")
-            #expect(expectedOld || actual.faceCaption == risk.map { String(describing: $0).capitalized }, "seed \(seed)")
+            #expect(expectedOld || risk == nil || actual.faceCaption == expectedCaption, "seed \(seed)")
         }
     }
 

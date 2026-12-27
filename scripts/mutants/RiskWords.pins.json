@@ -11,11 +11,6 @@
       "MigraineRiskLabelTests/everyCountOfMigrainesStillNeededIsSaidAsItIs()"
     ]
   },
-  "lowlooksmoderate": {
-    "//Tests/RiskWordsTests:RiskWordsTests": [
-      "MigraineRiskLabelTests/aLowRiskShowsACheck()"
-    ]
-  },
   "nothingmatchedmatches": {
     "//Tests/RiskWordsTests:RiskWordsTests": [
       "MigraineMatchSentenceTests/noEpisodeMatchedOverTheForecastSaysNothingInItLooksLikeThem()",

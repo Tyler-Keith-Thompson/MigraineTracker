@@ -396,6 +396,15 @@ struct AppStoreScreenshots {
             given(mainKind).isPicked.willReturn(false)
             Container.mainPainKindPreference.register { mainKind }
             Container.announcementService.useProduction()
+            // What the card of the entries lost saves them again with: there are none here.
+            Container.lostMigraines.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.healthWriteQueue.useProduction()
+            let clock = MockWallClock()
+            given(clock).now.willReturn(Self.now)
+            Container.migraineLogClock.register { clock }
             let config = device.config
             let traits = UITraitCollection { traits in
                 traits.preferredContentSizeCategory = .large

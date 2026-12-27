@@ -737,6 +737,24 @@
       "RiskLevelTests/theLevelIsTheReferences()"
     ]
   },
+  "lowlooksmoderate": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskLevelSymbolTests/aLevelHasASymbolAndAWord(level:symbolName:word:)",
+      "RiskLevelSymbolTests/everyLevelDiffersByItsSymbolAndItsWordAndNoneIsAnArrow()"
+    ]
+  },
+  "highlooksmoderate": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskLevelSymbolTests/aLevelHasASymbolAndAWord(level:symbolName:word:)",
+      "RiskLevelSymbolTests/everyLevelDiffersByItsSymbolAndItsWordAndNoneIsAnArrow()"
+    ]
+  },
+  "moderatereadslow": {
+    "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
+      "RiskLevelSymbolTests/aLevelHasASymbolAndAWord(level:symbolName:word:)",
+      "RiskLevelSymbolTests/everyLevelDiffersByItsSymbolAndItsWordAndNoneIsAnArrow()"
+    ]
+  },
   "strongwider": {
     "//Tests/MigrainePredictionTests:MigrainePredictionTests": [
       "RiskCertaintyTests/aSpreadOfExactlyACutPointIsTheSurerWord(lower:upper:expected:expectedAbove:)",

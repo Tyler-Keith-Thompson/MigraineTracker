@@ -2,8 +2,8 @@ import MigraineLog
 import MigrainePrediction
 import WatchTransfer
 
-// The iPhone's home screen's words and symbols for a level (HomeFeature's MigraineRiskLabel),
-// repeated: that module builds for iOS alone. The person reads the same badge on both.
+// The level's word and symbol are RiskLevel's own, which the iPhone's badge takes too, so the person
+// reads the same one on both.
 /// What the watch's screen shows and speaks for the risk the iPhone's report carries: the level in
 /// words naming the main kind, "High migraine risk", and its symbol.
 struct WatchRiskLabel: Equatable {
@@ -25,25 +25,5 @@ struct WatchRiskLabel: Equatable {
         title = "\(level.word) \(report.mainKind.name) risk"
         symbolName = level.symbolName
         accessibilityLabel = "\(title) for the next 24 hours"
-    }
-}
-
-extension RiskLevel {
-    /// The level in one word, as the iPhone's home screen starts its title.
-    fileprivate var word: String {
-        switch self {
-        case .low: "Low"
-        case .moderate: "Moderate"
-        case .high: "High"
-        }
-    }
-
-    /// The SF Symbol for the level: a check, a circled mark, a warning sign.
-    fileprivate var symbolName: String {
-        switch self {
-        case .low: "checkmark.circle"
-        case .moderate: "exclamationmark.circle"
-        case .high: "exclamationmark.triangle.fill"
-        }
     }
 }

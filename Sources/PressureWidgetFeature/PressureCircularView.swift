@@ -3,8 +3,8 @@
 import SwiftUI
 import WidgetKit
 
-/// The circular face: the trend's arrow, or a clock once the report is old, over the risk, or the
-/// report's age once it is old.
+/// The circular face, which shows one thing under its symbol and names it: the migraine risk, or the
+/// pressure's trend when the report has no risk, or the report's age once it is old.
 struct PressureCircularView: View {
     /// What the face shows.
     let label: PressureWidgetLabel
@@ -16,18 +16,20 @@ struct PressureCircularView: View {
                 if let symbolName = label.faceSymbolName {
                     Image(systemName: symbolName)
                         .font(.widgetSymbol)
-                        .foregroundStyle(label.age == nil ? label.tone.color : .primary)
+                        .foregroundStyle(label.age == nil ? label.faceTone.color : .primary)
                         .widgetAccentable()
                         .accessibilityHidden(true)
-                } else {
-                    Text(label.trend)
-                        .font(.widgetSymbol)
-                        .minimumScaleFactor(0.5)
                 }
                 if let caption = label.faceCaption {
                     Text(caption)
                         .font(.widgetCaption)
+                        .multilineTextAlignment(.center)
+                        // One line under a symbol, or a small text size breaks "Moderate" in two.
+                        .lineLimit(label.faceSymbolName == nil ? nil : 1)
                         .minimumScaleFactor(0.5)
+                } else {
+                    Text(label.trend)
+                        .font(.widgetSymbol)
                 }
             }
             .padding(WidgetSpacing.withinItem)

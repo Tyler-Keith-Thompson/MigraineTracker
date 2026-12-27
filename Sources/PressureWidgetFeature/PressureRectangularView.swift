@@ -1,4 +1,5 @@
 #if os(iOS) || os(watchOS)
+import MigrainePrediction
 import SwiftUI
 import WidgetKit
 
@@ -30,8 +31,8 @@ struct PressureRectangularView: View {
             }
             if let risk = label.risk, let level = label.riskLevel {
                 HStack(spacing: WidgetSpacing.withinItem) {
-                    Image(systemName: level.widgetSymbolName)
-                        .foregroundStyle(level.widgetColor)
+                    Image(systemName: level.symbolName)
+                        .foregroundStyle(level.tone.color)
                         .widgetAccentable()
                         .accessibilityHidden(true)
                     Text(risk)

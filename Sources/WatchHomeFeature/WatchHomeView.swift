@@ -3,6 +3,7 @@ import BarometerService
 import DependencyInjection
 import MigraineLog
 import MigrainePrediction
+import PressureUnits
 import SwiftUI
 import WatchTransfer
 
@@ -12,14 +13,15 @@ import WatchTransfer
 // words WatchPressureLabel's, where the Mac tests reach them.
 
 /// The watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the
-/// person's unit, beside its trend's arrow and over its change, the risk of the person's main kind of
-/// pain as a badge, and the button that logs that kind, with Undo for ten seconds after; a turn of
-/// the Digital Crown below, where the figure came from and when, when the iPhone sent it, and the watch
-/// barometer's reading.
+/// person's unit, beside its trend's arrow and over the trend in words and its change, the risk of the
+/// person's main kind of pain as a badge, and the button that logs that kind, with Undo for ten seconds
+/// after; a turn of the Digital Crown below, where the figure came from and when, when the iPhone sent it, the watch
+/// barometer's reading, and a button that opens what each symbol means.
 ///
 /// The figure is the newest report the iPhone sent: the weather source's sea-level pressure, the
-/// time it was for, and whether it is rising, steady or falling over three hours, in the unit the
-/// person picked on the iPhone, and the risk the iPhone worked out. Once the weather is more than three
+/// time it was for, in the unit the person picked on the iPhone, and the risk the iPhone worked out.
+/// Its trend over three hours is an arrow beside it and words under it, "Pressure falling fast", over
+/// the change. Once the weather is more than three
 /// hours old, the screen says how old the weather is instead of its time. Below, apart from it, is when
 /// the iPhone sent the report, and the watch barometer's newest reading of the pressure right where the
 /// person is. Until a report arrives, the barometer's reading is the figure, in inches of mercury, and
@@ -52,12 +54,15 @@ public struct WatchHomeView: View {
     // The entry another tap probably repeats, while the screen asks whether to log another. Apart from
     // `logState`, whose Undo time runs on under the question.
     @State private var askingToRepeat: MigraineEntry?
+    /// Whether the legend, what each symbol means, covers the screen.
+    @State private var showsLegend = false
     // Whether VoiceOver is on the log button, where it returns once the question is answered.
     @AccessibilityFocusState private var isLogButtonFocused: Bool
     // Where the screen is scrolled to: moved to the answer of each tap, and by the Digital Crown.
     @State private var scrollPosition = ScrollPosition(idType: Part.self)
-    // The 44-point minimum target at the default text size, growing with the text.
-    @ScaledMetric(relativeTo: .title3) private var undoButtonHeight: CGFloat = 44
+    // The 44-point minimum target at the default text size, growing with the text: Undo's and the
+    // legend button's.
+    @ScaledMetric(relativeTo: .title3) private var smallButtonHeight: CGFloat = 44
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
@@ -71,7 +76,7 @@ public struct WatchHomeView: View {
     /// and announcement service.
     public init() {}
 
-    // The glance first, on the first screen: the figure with the trend's arrow and change, the risk
+    // The glance first, on the first screen: the figure with the trend's arrow, words and change, the risk
     // as a badge, the button. Where it came from and when, and the watch's own reading, are a turn of
     // the Digital Crown below, as a person checks them less often than they look.
     public var body: some View {
@@ -85,6 +90,8 @@ public struct WatchHomeView: View {
                 logButton.id(Part.logButton)
                 logAnswer
                 source(label)
+                // Last, as a person reads it once and seldom again.
+                WatchLegendButton(isShowing: $showsLegend, legend: WatchLegend(unit: unit, locale: locale), minHeight: smallButtonHeight)
             }
             .scrollTargetLayout()
             .multilineTextAlignment(.center)
@@ -127,7 +134,7 @@ public struct WatchHomeView: View {
     }
 
     // The arrow beside the figure in the trend's color, its shape saying the direction, so the color
-    // is never alone; the change under it says the same in words.
+    // is never alone; the words under it say what the arrow is of, over the change.
     private func pressure(_ label: WatchPressureLabel) -> some View {
         VStack(spacing: WatchSpacing.withinItem) {
             HStack(alignment: .firstTextBaseline, spacing: WatchSpacing.withinItem) {
@@ -151,12 +158,20 @@ public struct WatchHomeView: View {
             .accessibilityLabel(label.accessibilityLabel)
             .accessibilityIdentifier("pressure")
             if let trend = label.trend {
-                Text(trend.change ?? trend.title)
-                    .font(.watchNote.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel(trend.accessibilityLabel)
-                    .accessibilityIdentifier("pressureTendency")
+                VStack(spacing: 0) {
+                    Text(trend.title)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let change = trend.change {
+                        Text(change)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .font(.watchNote)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(trend.accessibilityLabel)
+                .accessibilityIdentifier("pressureTendency")
             }
         }
     }
@@ -220,11 +235,15 @@ public struct WatchHomeView: View {
     /// falling fast.
     private var trendColor: Color {
         guard case .report(let report, _, _) = state else { return .watchFront }
-        switch report.trend {
-        case .rising, .steady, .unknown: return .watchFront
-        case .falling: return .watchAmber
-        case .fallingFast: return .watchSignal
-        }
+        return report.trend.color
+    }
+
+    // Until the iPhone sends its first report, inches of mercury, as WatchPressureLabel writes the
+    // barometer's reading.
+    /// The unit the iPhone's newest report shows pressures in.
+    private var unit: PressureUnit {
+        guard case .report(let report, _, _) = state else { return .inchesOfMercury }
+        return report.unit
     }
 
     /// The kind the log button logs: the main kind in the iPhone's newest report, a migraine before
@@ -308,7 +327,7 @@ public struct WatchHomeView: View {
             } label: {
                 Text("Undo")
                     .font(.watchAction)
-                    .frame(maxWidth: .infinity, minHeight: undoButtonHeight)
+                    .frame(maxWidth: .infinity, minHeight: smallButtonHeight)
             }
             .buttonStyle(.bordered)
             .disabled(logState.isBusy)
@@ -345,16 +364,5 @@ extension WatchHomeView {
         case logButton
         /// The words under the button.
         case logWords
-    }
-}
-
-extension RiskLevel {
-    /// The badge's color: the front blue low, amber moderate, the signal red high.
-    fileprivate var color: Color {
-        switch self {
-        case .low: .watchFront
-        case .moderate: .watchAmber
-        case .high: .watchSignal
-        }
     }
 }

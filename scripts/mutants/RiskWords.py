@@ -21,7 +21,6 @@ M = "MigraineMatchSentence.swift"
 MUTANTS = [
     Mutant("levellost", L, "level = risk.level", "level = nil", mode="stmt"),
     Mutant("firstnever", L, "remaining == MigrainePredictor.migrainesNeeded", "false"),
-    Mutant("lowlooksmoderate", L, '"checkmark.circle"', '"exclamationmark.circle"'),
     Mutant("nothingmatchedmatches", M, "matched > 0", "true"),
     Mutant("forecastalwaysnamed", M, "comparison.comparesForecast", "true", nth=0),
     Mutant("forecastalwaysopens", M, "comparison.comparesForecast", "true", nth=1),

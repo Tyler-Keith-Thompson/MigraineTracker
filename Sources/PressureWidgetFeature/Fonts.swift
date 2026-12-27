@@ -1,17 +1,17 @@
-import MigrainePrediction
 import SwiftUI
 
 // The complications' type, kept here as the watch screen keeps its own (WatchHomeFeature's
 // Fonts.swift): DesignSystem imports UIKit and builds for iOS alone. Rounded and bold like the app's,
 // each scaled with Dynamic Type from a text style, and the largest each face has room for.
 extension Font {
-    /// The symbol in the middle of the circular and corner faces: the trend's arrow, or a clock.
+    /// The circular and corner faces' symbol: the risk's, the trend's arrow or a clock, or the "--" in
+    /// its place before any report.
     static let widgetSymbol = Font.system(.title2, design: .rounded, weight: .bold)
     /// The trend on the rectangular face, its first and largest line.
     static let widgetTrend = Font.system(.headline, design: .rounded, weight: .bold)
     /// The risk and the age on the rectangular face.
     static let widgetWords = Font.system(.body, design: .rounded, weight: .semibold)
-    /// The short word under the circular face's symbol.
+    /// The words under the circular face's symbol, which name it: "High risk", "Pressure", "4h".
     static let widgetCaption = Font.system(.caption, design: .rounded, weight: .bold)
 }
 
@@ -35,32 +35,12 @@ extension Color {
 }
 
 extension PressureWidgetLabel.Tone {
-    /// The trend arrow's color.
+    /// The color of the trend's arrow or the risk's symbol.
     var color: Color {
         switch self {
         case .calm: .widgetFront
         case .notable: .widgetAmber
         case .strong: .widgetSignal
-        }
-    }
-}
-
-extension RiskLevel {
-    /// The risk's symbol, as the iPhone's home screen draws it: a check, a circled mark, a warning sign.
-    var widgetSymbolName: String {
-        switch self {
-        case .low: "checkmark.circle"
-        case .moderate: "exclamationmark.circle"
-        case .high: "exclamationmark.triangle.fill"
-        }
-    }
-
-    /// The risk's color.
-    var widgetColor: Color {
-        switch self {
-        case .low: .widgetFront
-        case .moderate: .widgetAmber
-        case .high: .widgetSignal
         }
     }
 }

@@ -17,6 +17,7 @@ P = "PressureTendency.swift"
 M = "Moment.swift"
 T = "Trend.swift"
 O = "PressureOutlook.swift"
+S = "Trend+Symbol.swift"
 
 CLOSEST = "($0.distance(to: target), $0.timestamp) < ($1.distance(to: target), $1.timestamp)"
 MEDIAN = "readings.map(\\.hectopascals).sorted().median"
@@ -49,15 +50,21 @@ MUTANTS = [
     Mutant("evenupper", M, "(self[middle - 1] + self[middle]) / 2", "self[middle]"),
     Mutant("evenlower", M, "(self[middle - 1] + self[middle]) / 2", "self[middle - 1]"),
     # The trend's bands.
-    Mutant("fastboundaryexcluded", T, "(-2.0)", "((-2.0).nextDown)"),
-    # The original `(-2.0)`, after the one inside the mutant above.
-    Mutant("fastmovedin", T, "(-2.0)", "(-1.5)", nth=1),
-    Mutant("fallingboundaryexcluded", T, "(-1.0)", "((-1.0).nextDown)"),
-    Mutant("risingboundaryexcluded", T, "(1.0)", "((1.0).nextUp)"),
+    Mutant("fastboundaryexcluded", T, "(-Self.fastFall.value)", "((-Self.fastFall.value).nextDown)"),
+    Mutant("fastmovedin", T, "2.0", "1.5"),
+    Mutant("fallingboundaryexcluded", T, "(-Self.smallestMove.value)", "((-Self.smallestMove.value).nextDown)"),
+    # The rising band's, after the two inside the mutant above.
+    Mutant("risingboundaryexcluded", T, "Self.smallestMove.value", "Self.smallestMove.value.nextUp", nth=2),
     Mutant("fastisfalling", T, ".fallingFast", ".falling"),
     Mutant("risingissteady", T, ".rising", ".steady"),
     Mutant("steadyisrising", T, "self = .steady", "self = .rising", mode="stmt"),
     Mutant("unknownissteady", T, "self = .unknown", "self = .steady", mode="stmt"),
+    # The arrows and the words every screen and face draws the trend with.
+    Mutant("fastlooksfalling", S, '"arrow.down"', '"arrow.down.right"'),
+    Mutant("steadylooksrising", S, '"arrow.right"', '"arrow.up.right"'),
+    Mutant("fastcharacterslants", S, r'"\u{2193}"', r'"\u{2198}\u{FE0E}"'),
+    Mutant("risingcharacterisemoji", S, r'"\u{2197}\u{FE0E}"', r'"\u{2197}"'),
+    Mutant("fastreadsfalling", S, '"Pressure falling fast"', '"Pressure falling"'),
     # An hour's estimate passed over once a reading supersedes it (MT-68).
     Mutant("supersedednotremoved", M, "readings.removingSuperseded()", "Array(readings)"),
     # The forecast's day ahead (MT-69): which readings count. The hour first, while "60 * 60"

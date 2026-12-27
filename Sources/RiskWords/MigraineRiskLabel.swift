@@ -142,23 +142,8 @@ extension PainKind {
 }
 
 extension RiskLevel {
-    // A shape for each level, so they differ by more than their words: a check for low, a circled
-    // mark for moderate, and a filled warning sign for high.
-    /// The SF Symbol drawn for this level.
-    package var symbolName: String {
-        switch self {
-        case .low: "checkmark.circle"
-        case .moderate: "exclamationmark.circle"
-        case .high: "exclamationmark.triangle.fill"
-        }
-    }
-
     /// The level of the risk of `kind` in words: "High migraine risk", "Low joint pain risk".
     package func title(of kind: PainKind) -> String {
-        switch self {
-        case .low: "Low \(kind.name) risk"
-        case .moderate: "Moderate \(kind.name) risk"
-        case .high: "High \(kind.name) risk"
-        }
+        "\(word) \(kind.name) risk"
     }
 }

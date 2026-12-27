@@ -38,6 +38,7 @@ S = "StandardScaler.swift"
 V = "FeatureVector.swift"
 C = "BayesianLogisticRegression+Codable.swift"
 K = "RiskLevel.swift"
+KS = "RiskLevel+Symbol.swift"
 RC = "RiskCertainty.swift"
 M = "MigraineRisk.swift"
 A = "HighRiskAlert.swift"
@@ -221,6 +222,10 @@ MUTANTS = [
     # not a number, and low either way.
     Mutant("usualzerounchecked", K, "usualProbability > 0", "usualProbability >= 0"),
     Mutant("oddsasprobability", K, "(probability / (1 - probability)) / (usualProbability / (1 - usualProbability))", "probability / usualProbability"),
+    # The symbol and the word every screen and face draws the level with.
+    Mutant("lowlooksmoderate", KS, '"checkmark.circle"', '"exclamationmark.circle"'),
+    Mutant("highlooksmoderate", KS, '"exclamationmark.triangle.fill"', '"exclamationmark.circle"'),
+    Mutant("moderatereadslow", KS, '"Moderate"', '"Low"'),
     # Certainty, from the interval's spread of odds.
     Mutant("strongwider", RC, "3.0", "4.0"),
     Mutant("somewider", RC, "6.0", "7.0"),

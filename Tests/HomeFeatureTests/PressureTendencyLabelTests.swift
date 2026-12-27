@@ -20,7 +20,7 @@ struct PressureTendencyLabelTests {
             ],
             at: now
         )
-        let expectedSymbol: String? = "arrow.down"
+        let expectedSymbol: String? = "arrow.down.right"
         let expectedTitle = "Falling"
         let expectedThreeHours: String? = "-1.5 hPa in 3 h"
         let expectedTwentyFourHours: String? = nil
@@ -56,7 +56,7 @@ struct PressureTendencyLabelTests {
             at: now
         )
         // 2.5 hPa is 0.074 inHg, and 6.5 hPa is 0.192 inHg.
-        let expectedSymbol: String? = "arrow.down.circle.fill"
+        let expectedSymbol: String? = "arrow.down"
         let expectedTitle = "Falling fast"
         let expectedThreeHours: String? = "-0.07 inHg in 3 h"
         let expectedTwentyFourHours: String? = "-0.19 inHg in 24 hours"
@@ -73,7 +73,7 @@ struct PressureTendencyLabelTests {
         #expect(actual.accessibilityLabel == expectedAccessibilityLabel)
     }
 
-    @Test(arguments: [(1.5, "arrow.up", "Rising"), (0.5, "arrow.right", "Steady")])
+    @Test(arguments: [(1.5, "arrow.up.right", "Rising"), (0.5, "arrow.right", "Steady")])
     func risingAndSteadyHaveAnArrowOfTheirOwnInTheCalmTone(change: Double, expectedSymbol: String, expectedTitle: String) {
         let now = Date(timeIntervalSince1970: 1_797_349_200)
         let tendency = PressureTendency(

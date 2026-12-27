@@ -1,4 +1,5 @@
 import MigrainePrediction
+import PressureTrend
 import SwiftUI
 
 // DesignSystem's type, colors and gaps, copied: that module imports UIKit and is in IOS_MODULES, so
@@ -29,10 +30,34 @@ extension Color {
     static let watchSignal = Color(red: 0xF0 / 255, green: 0x95 / 255, blue: 0x7F / 255)
 }
 
+extension PressureTendency.Trend {
+    /// The arrow's color: the front blue rising or steady, amber falling, the signal red falling fast.
+    var color: Color {
+        switch self {
+        case .rising, .steady, .unknown: .watchFront
+        case .falling: .watchAmber
+        case .fallingFast: .watchSignal
+        }
+    }
+}
+
+extension RiskLevel {
+    /// The symbol's and badge's color: the front blue low, amber moderate, the signal red high.
+    var color: Color {
+        switch self {
+        case .low: .watchFront
+        case .moderate: .watchAmber
+        case .high: .watchSignal
+        }
+    }
+}
+
 /// The gaps the watch's screen is laid out with, named as DesignSystem's Spacing names them.
 enum WatchSpacing {
     /// Between the parts of one item, such as an arrow and its figure.
     static let withinItem: CGFloat = 2
     /// Between the items of the screen.
     static let betweenItems: CGFloat = 8
+    /// Between groups of items, such as the legend's.
+    static let betweenGroups: CGFloat = 16
 }

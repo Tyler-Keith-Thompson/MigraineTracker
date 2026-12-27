@@ -2,7 +2,7 @@
 // testing draws no images on watchOS, so these tests pin it, and the other faces beside it, in the
 // watch simulator; PressureWidgetFeatureSnapshotTests pins how the others look, in the iOS simulator.
 // The corner's curved line is WidgetKit's `widgetLabel`, whose content ViewInspector can't reach; its
-// words are the label's `line`, which PressureWidgetLabelTests pins.
+// words are the label's `cornerLine`, which PressureWidgetLabelTests pins.
 #if os(watchOS)
 import Foundation
 import MigrainePrediction
@@ -14,53 +14,65 @@ import ViewInspector
 @MainActor
 @Suite
 struct PressureFaceViewTests {
-    @Test func theCornerFaceShowsTheTrendsArrowAndReadsAsOneSentence() throws {
+    @Test func theCornerFaceShowsTheRisksSymbolInItsColorAndReadsBothAsOneSentence() throws {
         let label = PressureWidgetLabel(
-            trendSymbolName: "arrow.down.circle.fill",
-            tone: .strong,
-            trend: "Falling fast",
+            trendSymbolName: "arrow.up.right",
+            tone: .calm,
+            trend: "Pressure rising",
             change: nil,
             risk: "High risk",
             riskLevel: .high,
             age: nil,
-            faceSymbolName: "arrow.down.circle.fill",
-            faceCaption: "High",
-            line: "Falling fast · High risk",
-            accessibilityLabel: "Pressure falling fast. High migraine risk for the next 24 hours"
+            faceSymbolName: "exclamationmark.triangle.fill",
+            faceTone: .strong,
+            faceCaption: "High risk",
+            cornerLine: "High risk",
+            line: "Pressure \u{2197}\u{FE0E} · High risk",
+            accessibilityLabel: "Pressure rising. High migraine risk for the next 24 hours"
         )
-        let expectedSymbol = "arrow.down.circle.fill"
-        let expectedLabel = "Pressure falling fast. High migraine risk for the next 24 hours"
+        let expectedSymbol = "exclamationmark.triangle.fill"
+        let expectedColor = Color.widgetSignal
+        let expectedLabel = "Pressure rising. High migraine risk for the next 24 hours"
         let sut = PressureCornerView(label: label)
 
-        let actualSymbol = try sut.inspect().find(ViewType.Image.self).actualImage().name()
+        let symbol = try sut.inspect().find(ViewType.Image.self)
+        let actualSymbol = try symbol.actualImage().name()
+        let actualColor = try symbol.foregroundStyleShapeStyle(Color.self)
         let actualLabel = try sut.inspect().zStack().accessibilityLabel().string()
 
         #expect(actualSymbol == expectedSymbol)
+        #expect(actualColor == expectedColor)
         #expect(actualLabel == expectedLabel)
     }
 
-    @Test func theCornerFaceShowsAClockOnceTheReportIsOld() throws {
+    @Test func theCornerFaceShowsAClockInThePrimaryColorOnceTheReportIsOld() throws {
         let label = PressureWidgetLabel(
-            trendSymbolName: "arrow.down",
+            trendSymbolName: "arrow.down.right",
             tone: .notable,
-            trend: "Falling",
+            trend: "Pressure falling",
             change: nil,
             risk: "Low risk",
             riskLevel: .low,
             age: "4 hours ago",
             faceSymbolName: "clock",
+            faceTone: .calm,
             faceCaption: "4h",
-            line: "Falling, 4 hours ago",
+            cornerLine: "4 hours ago",
+            line: "Pressure \u{2198}\u{FE0E} · 4 hours ago",
             accessibilityLabel: "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         )
         let expectedSymbol = "clock"
+        let expectedColor = Color.primary
         let expectedLabel = "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         let sut = PressureCornerView(label: label)
 
-        let actualSymbol = try sut.inspect().find(ViewType.Image.self).actualImage().name()
+        let symbol = try sut.inspect().find(ViewType.Image.self)
+        let actualSymbol = try symbol.actualImage().name()
+        let actualColor = try symbol.foregroundStyleShapeStyle(Color.self)
         let actualLabel = try sut.inspect().zStack().accessibilityLabel().string()
 
         #expect(actualSymbol == expectedSymbol)
+        #expect(actualColor == expectedColor)
         #expect(actualLabel == expectedLabel)
     }
 
@@ -74,7 +86,9 @@ struct PressureFaceViewTests {
             riskLevel: nil,
             age: nil,
             faceSymbolName: nil,
+            faceTone: .calm,
             faceCaption: nil,
+            cornerLine: "--",
             line: "--",
             accessibilityLabel: "No pressure from your iPhone yet"
         )
@@ -91,20 +105,22 @@ struct PressureFaceViewTests {
 
     @Test func theRectangularFaceShowsTheTrendItsAgeOnceOldAndTheRisk() throws {
         let label = PressureWidgetLabel(
-            trendSymbolName: "arrow.down",
+            trendSymbolName: "arrow.down.right",
             tone: .notable,
-            trend: "Falling",
+            trend: "Pressure falling",
             change: nil,
             risk: "Low risk",
             riskLevel: .low,
             age: "4 hours ago",
             faceSymbolName: "clock",
+            faceTone: .calm,
             faceCaption: "4h",
-            line: "Falling, 4 hours ago",
+            cornerLine: "4 hours ago",
+            line: "Pressure \u{2198}\u{FE0E} · 4 hours ago",
             accessibilityLabel: "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         )
-        let expectedTexts = ["Falling", "4 hours ago", "Low risk"]
-        let expectedSymbol = "arrow.down"
+        let expectedTexts = ["Pressure falling", "4 hours ago", "Low risk"]
+        let expectedSymbol = "arrow.down.right"
         let expectedLabel = "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         let sut = PressureRectangularView(label: label)
 
@@ -119,20 +135,22 @@ struct PressureFaceViewTests {
 
     @Test func theRectangularFaceShowsTheChangeUnderTheTrendWhileTheReportIsFresh() throws {
         let label = PressureWidgetLabel(
-            trendSymbolName: "arrow.down.circle.fill",
+            trendSymbolName: "arrow.down",
             tone: .strong,
-            trend: "Falling fast",
+            trend: "Pressure falling fast",
             change: "-2.4 hPa in 3 h",
             risk: "High risk",
             riskLevel: .high,
             age: nil,
-            faceSymbolName: "arrow.down.circle.fill",
-            faceCaption: "High",
-            line: "Falling fast · High risk",
+            faceSymbolName: "exclamationmark.triangle.fill",
+            faceTone: .strong,
+            faceCaption: "High risk",
+            cornerLine: "High risk",
+            line: "Pressure \u{2193} · High risk",
             accessibilityLabel: "Pressure falling fast. High migraine risk for the next 24 hours"
         )
-        let expectedTexts = ["Falling fast", "-2.4 hPa in 3 h", "High risk"]
-        let expectedSymbols = ["arrow.down.circle.fill", "exclamationmark.triangle.fill"]
+        let expectedTexts = ["Pressure falling fast", "-2.4 hPa in 3 h", "High risk"]
+        let expectedSymbols = ["arrow.down", "exclamationmark.triangle.fill"]
         let sut = PressureRectangularView(label: label)
 
         let actualTexts = try sut.inspect().findAll(ViewType.Text.self).map { try $0.string() }
@@ -142,22 +160,24 @@ struct PressureFaceViewTests {
         #expect(actualSymbols == expectedSymbols)
     }
 
-    @Test func theCircularFaceShowsTheArrowOverTheRisk() throws {
+    @Test func theCircularFaceShowsTheRiskAloneWhenThereIsOne() throws {
         let label = PressureWidgetLabel(
-            trendSymbolName: "arrow.up",
+            trendSymbolName: "arrow.up.right",
             tone: .calm,
-            trend: "Rising",
+            trend: "Pressure rising",
             change: nil,
             risk: "Moderate risk",
             riskLevel: .moderate,
             age: nil,
-            faceSymbolName: "arrow.up",
+            faceSymbolName: "exclamationmark.circle",
+            faceTone: .notable,
             faceCaption: "Moderate",
-            line: "Rising · Moderate risk",
+            cornerLine: "Moderate risk",
+            line: "Pressure \u{2197}\u{FE0E} · Moderate risk",
             accessibilityLabel: "Pressure rising. Moderate migraine risk for the next 24 hours"
         )
         let expectedTexts = ["Moderate"]
-        let expectedSymbol = "arrow.up"
+        let expectedSymbol = "exclamationmark.circle"
         let expectedLabel = "Pressure rising. Moderate migraine risk for the next 24 hours"
         let sut = PressureCircularView(label: label)
 
@@ -170,26 +190,83 @@ struct PressureFaceViewTests {
         #expect(actualLabel == expectedLabel)
     }
 
+    @Test func theCircularFaceShowsTheArrowOverThePressureWithoutARisk() throws {
+        let label = PressureWidgetLabel(
+            trendSymbolName: "arrow.up.right",
+            tone: .calm,
+            trend: "Pressure rising",
+            change: nil,
+            risk: nil,
+            riskLevel: nil,
+            age: nil,
+            faceSymbolName: "arrow.up.right",
+            faceTone: .calm,
+            faceCaption: "Pressure",
+            cornerLine: "Pressure rising",
+            line: "Pressure rising",
+            accessibilityLabel: "Pressure rising"
+        )
+        let expectedTexts = ["Pressure"]
+        let expectedSymbols = ["arrow.up.right"]
+        let sut = PressureCircularView(label: label)
+
+        let actualTexts = try sut.inspect().findAll(ViewType.Text.self).map { try $0.string() }
+        let actualSymbols = try sut.inspect().findAll(ViewType.Image.self).map { try $0.actualImage().name() }
+
+        #expect(actualTexts == expectedTexts)
+        #expect(actualSymbols == expectedSymbols)
+    }
+
+    @Test func theCircularFaceShowsAPlaceholderBeforeAnyReport() throws {
+        let label = PressureWidgetLabel(
+            trendSymbolName: nil,
+            tone: .calm,
+            trend: "--",
+            change: nil,
+            risk: nil,
+            riskLevel: nil,
+            age: nil,
+            faceSymbolName: nil,
+            faceTone: .calm,
+            faceCaption: nil,
+            cornerLine: "--",
+            line: "--",
+            accessibilityLabel: "No pressure from your iPhone yet"
+        )
+        let expectedTexts = ["--"]
+        let expectedLabel = "No pressure from your iPhone yet"
+        let sut = PressureCircularView(label: label)
+
+        let actualTexts = try sut.inspect().findAll(ViewType.Text.self).map { try $0.string() }
+        let actualLabel = try sut.inspect().zStack().accessibilityLabel().string()
+
+        #expect(throws: (any Error).self) { try sut.inspect().find(ViewType.Image.self) }
+        #expect(actualTexts == expectedTexts)
+        #expect(actualLabel == expectedLabel)
+    }
+
     @Test func theInlineFaceShowsOneLine() throws {
         let label = PressureWidgetLabel(
             trendSymbolName: "arrow.right",
             tone: .calm,
-            trend: "Steady",
+            trend: "Pressure steady",
             change: nil,
             risk: "High risk",
             riskLevel: .high,
             age: nil,
-            faceSymbolName: "arrow.right",
-            faceCaption: "High",
-            line: "Steady · High risk",
+            faceSymbolName: "exclamationmark.triangle.fill",
+            faceTone: .strong,
+            faceCaption: "High risk",
+            cornerLine: "High risk",
+            line: "Pressure \u{2192} · High risk",
             accessibilityLabel: "Pressure steady. High migraine risk for the next 24 hours"
         )
-        let expectedTexts = ["Steady · High risk"]
+        let expectedTexts = ["Pressure \u{2192} · High risk"]
         let expectedLabel = "Pressure steady. High migraine risk for the next 24 hours"
         let sut = PressureInlineView(label: label)
 
         let actualTexts = try sut.inspect().findAll(ViewType.Text.self).map { try $0.string() }
-        let actualLabel = try sut.inspect().hStack().accessibilityLabel().string()
+        let actualLabel = try sut.inspect().text().accessibilityLabel().string()
 
         #expect(actualTexts == expectedTexts)
         #expect(actualLabel == expectedLabel)

@@ -33,6 +33,12 @@ extension PressureReport {
     /// three hours.
     package static let staleAge: TimeInterval = 3 * 60 * 60
 
+    /// The SF Symbol the complications draw once a report's weather is older than ``staleAge``.
+    package static let staleSymbolName = "clock"
+
+    /// What the watch's screen and complications show in a figure's place before any report.
+    package static let placeholder = "--"
+
     /// Whether the complications would show something else for this report than they do for `shown` at
     /// `now`: another trend, change, unit or risk, or newer weather where they say how old it is.
     ///

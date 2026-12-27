@@ -28,9 +28,10 @@ struct WatchPressureLabel: Equatable {
 
     /// The trend's arrow, words and change, and the same as one sentence for VoiceOver.
     struct Trend: Equatable {
-        /// The SF Symbol drawn beside the words, or nil when the trend is unknown. It only decorates.
+        /// The SF Symbol drawn beside the figure, always an arrow, or nil when the trend is unknown. It
+        /// only decorates.
         let symbolName: String?
-        /// The trend in words: "Falling fast", "No trend yet".
+        /// The trend in words that name the pressure: "Pressure falling fast", "No pressure trend yet".
         let title: String
         /// The change over three hours, "-2.4 hPa in 3 hours", or nil when it isn't known.
         let change: String?
@@ -69,7 +70,7 @@ extension WatchPressureLabel {
     init(_ state: WatchHomeView.ViewState, locale: Locale, calendar: Calendar, timeZone: TimeZone) {
         switch state {
         case .waiting:
-            figure = "--"
+            figure = PressureReport.placeholder
             unit = nil
             caption = "Not read yet"
             accessibilityLabel = "Pressure not read yet"
@@ -145,38 +146,9 @@ extension WatchPressureLabel.Trend {
     /// The trend `report` gives, its change written in the report's unit for `locale`.
     fileprivate init(_ report: PressureReport, locale: Locale) {
         let change = report.threeHourChange.map { PressureChangeFormatStyle(unit: report.unit, locale: locale).format($0) }
-        let spokenTrend = report.trend == .unknown ? "No pressure trend yet" : "Pressure \(report.trend.title.lowercased())"
         symbolName = report.trend.symbolName
-        title = report.trend.title
+        title = report.trend.phrase
         self.change = change.map { "\($0.digits) \($0.symbol) in 3 hours" }
-        accessibilityLabel = ([spokenTrend] + [change.map { "\($0.spoken) in 3 hours" }].compactMap { $0 }).joined(separator: ", ")
-    }
-}
-
-// The iPhone's home screen's words and arrows (HomeFeature's PressureTendencyLabel), repeated: that
-// module builds for iOS alone, and a few lines cost less than a module for them. The person reads the
-// same words on both.
-extension PressureTendency.Trend {
-    /// The SF Symbol drawn for this trend, as the iPhone's home screen draws it, or nil when it is
-    /// unknown.
-    fileprivate var symbolName: String? {
-        switch self {
-        case .rising: "arrow.up"
-        case .steady: "arrow.right"
-        case .falling: "arrow.down"
-        case .fallingFast: "arrow.down.circle.fill"
-        case .unknown: nil
-        }
-    }
-
-    /// The trend in words, as the iPhone's home screen says it.
-    fileprivate var title: String {
-        switch self {
-        case .rising: "Rising"
-        case .steady: "Steady"
-        case .falling: "Falling"
-        case .fallingFast: "Falling fast"
-        case .unknown: "No trend yet"
-        }
+        accessibilityLabel = ([title] + [change.map { "\($0.spoken) in 3 hours" }].compactMap { $0 }).joined(separator: ", ")
     }
 }

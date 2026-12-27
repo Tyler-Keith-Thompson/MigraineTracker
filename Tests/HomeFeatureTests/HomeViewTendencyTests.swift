@@ -82,7 +82,7 @@ struct HomeViewTendencyTests {
                 Container.hunchStore.useProduction()
                 Container.storedWeatherReadings.useProduction()
                 let expectedChange = "-1.5 hPa in 3 h"
-                let expectedSymbol = "arrow.down"
+                let expectedSymbol = "arrow.down.right"
 
                 let unitPreference = MockPressureUnitPreference()
                 given(unitPreference).unit.willReturn(.hectopascals)
