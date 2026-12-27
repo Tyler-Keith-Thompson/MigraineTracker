@@ -9,7 +9,7 @@ import UIKit
 @testable import SettingsFeature
 
 // The medication section alone, as its page shows it, under the page's title on the surface: with no medication
-// shared, two shared, after HealthKit couldn't ask and on a device without Health data, each in
+// shared, as the page opens and once a tap ended so, two shared, after HealthKit couldn't ask and on a device without Health data, each in
 // light and dark at the smallest and largest text sizes. Each step is one the section asks nothing
 // in, so the mock is never called. The window is tall enough at both text sizes to hold the section.
 @MainActor
@@ -135,6 +135,44 @@ struct SettingsViewMedicationSnapshotTests {
 
             MedicationSection(
                 step: .constant(.unavailable),
+                healthService: healthService,
+                use: DataUseSwitch(isOn: true, showsRemoval: .constant(false), opensRemoval: true, flip: {}, openRemoval: {})
+            )
+
+        }
+        let controller = UIHostingController(rootView: sut.transaction { $0.disablesAnimations = true })
+        // tools/test_host runs every simulator test inside an app, so a scene is connected.
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        assertBazelSnapshot(
+            of: controller,
+            as: .image(
+                on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
+                perceptualPrecision: 0.98,
+                traits: UITraitCollection { traits in
+                    traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                    traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                }
+            ),
+            named: "\(colorScheme)-\(dynamicTypeSize)"
+        )
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark])
+    func medicationSectionNoneSharedAfterTap(colorScheme: ColorScheme) throws {
+        let healthService = MockHealthService()
+        let dynamicTypeSize = DynamicTypeSize.large
+        let height: CGFloat = 560
+
+        let sut = SettingsPageLayout(title: SettingsPage.dataAndPermissions.title) {
+
+            MedicationSection(
+                step: .constant(.noneSharedAfterTap),
                 healthService: healthService,
                 use: DataUseSwitch(isOn: true, showsRemoval: .constant(false), opensRemoval: true, flip: {}, openRemoval: {})
             )

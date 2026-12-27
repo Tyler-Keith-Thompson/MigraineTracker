@@ -12,7 +12,8 @@ import SwiftUI
 /// It is off until the person turns it on. Turning it on asks the system to let Headfront send
 /// notifications, the first time with the system's question; once allowed, a notification goes out
 /// at most once a day for each kind of pain the person logs, when the weather comes to look like the
-/// days of that kind's episodes.
+/// days of that kind's episodes. Once the person has answered, VoiceOver says where it stands in the
+/// same words, where to allow notifications when they are refused among them.
 struct MatchNotificationSection: View {
     /// Where the switch stands, the settings' own.
     @Binding var step: MatchNotificationStep
@@ -63,7 +64,7 @@ struct MatchNotificationSection: View {
 }
 
 /// Where the forecast notification's switch stands.
-enum MatchNotificationStep: Hashable {
+enum MatchNotificationStep: SettingsStep {
     private static let logger = Logger(subsystem: "SettingsFeature", category: "MatchNotificationStep")
 
     /// Off: no notification goes out.
@@ -107,6 +108,11 @@ enum MatchNotificationStep: Hashable {
         }
         guard !Task.isCancelled else { return nil }
         return permission == .allowed ? .on : .refused
+    }
+
+    /// Only the person's tap asks for notifications; the other steps wait on nothing.
+    func announces(_ next: MatchNotificationStep) -> Bool {
+        self == .asking
     }
 
     /// Where it stands in words, naming the device whose Settings allow notifications.

@@ -39,6 +39,9 @@ enum SharingRecordWords {
         new one isn't linked to this one.
         """
 
+    /// What the page says once the person started a new ID.
+    static let newAnonymousID = "New anonymous ID started"
+
     /// What the page says while sharing is off, with no ID.
     static let noAnonymousID = "None while sharing is off. A new one is drawn at random when you turn it on."
 
@@ -46,6 +49,9 @@ enum SharingRecordWords {
     static let deleteQuestion = """
         Delete this record from this device? What was already sent stays with PostHog and Axiom.
         """
+
+    /// What the list says once the person deleted the record.
+    static let deleted = "Record deleted"
 
     /// What a deletion that failed says.
     static let deleteFailed = "That wasn't deleted. Try again."

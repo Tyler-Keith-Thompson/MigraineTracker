@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import DependencyInjection
 import Hunches
 import KeySharing
@@ -74,18 +75,23 @@ final class StartOverModel {
     ///   - current: The state the task was started for.
     ///   - services: The key sharing, which may still bring the missing key, and the stores
     ///     starting over clears.
-    func advance(from current: StartOverState, with services: StartOverServices) async {
+    /// - Returns: Where starting over ended, which answers the person's tap; nil for a check, which
+    ///   no tap asked for, and for a wait that was cancelled.
+    func advance(from current: StartOverState, with services: StartOverServices) async -> StartOverState? {
         switch current {
         case .checking:
             let offered = await Self.missingKeyIsNotComing(services)
-            guard !Task.isCancelled, let offered else { return }
+            guard !Task.isCancelled, let offered else { return nil }
             state = offered ? .offered : .unneeded
+            return nil
         case .startingOver:
             let started = await Self.startOver(services).value
-            guard !Task.isCancelled else { return }
-            state = started ? .started : .failed
+            guard !Task.isCancelled else { return nil }
+            let answer = started ? StartOverState.started : .failed
+            state = answer
+            return answer
         case .unneeded, .offered, .confirming, .failed, .started:
-            return
+            return nil
         }
     }
 }
@@ -172,21 +178,27 @@ struct StartOverServices: Sendable {
 }
 
 extension View {
-    /// Keeps `model` going: its check once a store has failed, and starting over once confirmed.
+    /// Keeps `model` going: its check once a store has failed, and starting over once confirmed, when
+    /// VoiceOver says how it went in the panel's words.
     ///
     /// - Parameters:
     ///   - model: The model to keep going.
     ///   - services: The key sharing, which may still bring the missing key, and the stores
     ///     starting over clears.
+    ///   - announcements: Has VoiceOver say how starting over went.
+    ///   - deviceName: What the words call this device, "iPhone" or "iPad".
     ///   - started: Called once a new history has started.
     /// - Returns: The view, with the task that does it.
     func followingStartOver(
         _ model: StartOverModel,
         with services: StartOverServices,
+        announcements: AnnouncementService,
+        deviceName: String,
         started: @escaping () -> Void
     ) -> some View {
         task(id: model.state) {
-            await model.advance(from: model.state, with: services)
+            guard let answer = await model.advance(from: model.state, with: services) else { return }
+            announcements.announce(answer.copy(deviceName: deviceName).spoken)
         }
         .onChange(of: model.state) {
             if model.state == .started { started() }

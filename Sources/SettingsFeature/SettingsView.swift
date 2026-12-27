@@ -55,7 +55,10 @@ import UsageAnalytics
 /// About and sources holds two buttons, one that shows the onboarding again and one that lists the
 /// studies it cites, each in the screen's place, and the credit for the weather and air quality data.
 ///
-/// What each page asks runs on the screen, so going back to the list mid-way doesn't stop it.
+/// What each page asks runs on the screen, so going back to the list mid-way doesn't stop it. Once the
+/// person has answered, or a switch they flipped or a deletion they confirmed has ended, VoiceOver says
+/// what the page shows of it, but for a data switch that stays on, which says so itself; what a page
+/// reads as it opens, or a pass changes on its own, it doesn't.
 public struct SettingsView: View {
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
@@ -210,35 +213,32 @@ public struct SettingsView: View {
         // the stack rather than its page, so the list's rows say where each stands and going back to
         // the list doesn't stop a question; leaving the settings, for the onboarding or the sources
         // too, does, and coming back starts it again.
-        .task(id: calendarStep) {
-            if calendarStep == .asking { useAsked(.calendar) }
-            guard let next = await calendarStep.outcome(calendarService: calendarService) else { return }
-            calendarStep = next
-        }
-        .task(id: healthStep) {
-            if healthStep == .asking { useAsked(.health) }
-            guard let next = await healthStep.outcome(healthService: healthService) else { return }
-            healthStep = next
-        }
-        .task(id: medicationStep) {
-            if medicationStep == .asking { useAsked(.medications) }
-            guard let next = await medicationStep.outcome(healthService: healthService) else { return }
-            medicationStep = next
-        }
+        // Each says what a tap ended in, never what the page read as it opened (SettingsStep).
+        .following($calendarStep, announcements: announcements) { step in
+            if step == .asking { useAsked(.calendar) }
+            return await step.outcome(calendarService: calendarService)
+        } words: { $0.words(deviceName: deviceName, isOn: inUse.contains(.calendar)) }
+        .following($healthStep, announcements: announcements) { step in
+            if step == .asking { useAsked(.health) }
+            return await step.outcome(healthService: healthService)
+        } words: { $0.words(isOn: inUse.contains(.health)) }
+        .following($medicationStep, announcements: announcements) { step in
+            if step == .asking { useAsked(.medications) }
+            return await step.outcome(healthService: healthService)
+        } words: { $0.words(isOn: inUse.contains(.medications)) }
         // A switch flipped elsewhere shows here too.
         .task { for await isOn in calendarUsePreference.updates() { inUse.set(.calendar, included: isOn) } }
         .task { for await isOn in healthUsePreference.updates() { inUse.set(.health, included: isOn) } }
         .task { for await isOn in medicationUsePreference.updates() { inUse.set(.medications, included: isOn) } }
         .task { for await turnedOn in featurePreference.updates() { featuresOn = turnedOn } }
-        .task(id: matchStep) {
-            guard let next = await matchStep.outcome(preference: matchNotification) else { return }
-            matchStep = next
+        .following($matchStep, announcements: announcements) { await $0.outcome(preference: matchNotification) }
+            words: { $0.words(deviceName: deviceName) }
+        .following($syncStep, announcements: announcements) { await $0.outcome(deviceSync: deviceSync) }
+            words: { $0.words(deviceName: deviceName) }
+        .task(id: sharingRecord.deletion) {
+            if let words = await sharingRecord.finishDeletion() { announcements.announce(words) }
         }
-        .task(id: syncStep) {
-            guard let next = await syncStep.outcome(deviceSync: deviceSync) else { return }
-            syncStep = next
-        }
-        // A pass the app runs meanwhile, as it comes to the front, says where syncing stands too.
+        // A pass the app runs meanwhile, as it comes to the front, shows where syncing stands too.
         .task {
             for await status in deviceSync.statusUpdates() where syncStep.takesUpdates {
                 syncStep = .settled(status)
@@ -291,7 +291,7 @@ public struct SettingsView: View {
             }
         case .analytics:
             AnalyticsPage(title: page.title, granted: $analyticsGranted, analytics: analytics, record: sharingRecord,
-                          deviceName: deviceName, locale: locale)
+                          deviceName: deviceName, locale: locale, announcements: announcements)
         case .newFeatures:
             NewFeaturesPage(turnedOn: $featuresOn, preference: featurePreference)
         case .about:
@@ -299,12 +299,14 @@ public struct SettingsView: View {
         }
     }
 
-    /// Whether a page shows over the list; going back lets go of it.
+    /// Whether a page shows over the list; going back lets go of it and of what a tap there ended in.
     private var showsPage: Binding<Bool> {
         Binding(
             get: { page != nil },
             set: { shows in
-                if !shows { (page, lastPick) = (nil, nil) }
+                guard !shows else { return }
+                (page, lastPick) = (nil, nil)
+                if medicationStep == .noneSharedAfterTap { medicationStep = .noneShared }
             }
         )
     }
@@ -343,13 +345,15 @@ extension SettingsView {
     // person's answer meanwhile, and then the section offers to ask rather than the switch showing
     // on over data the app can't read. Never asked here, so turning it back on shows nothing.
     /// Turns the app's use of `source` on or off as the person flipped its switch, and, turned back
-    /// on, finds out again whether the person was asked.
+    /// on, finds out again whether the person was asked; VoiceOver says so when the switch doesn't stay.
     private func switchUse(of source: DataUseSwitched.Source, on isOn: Bool) {
         setUse(of: source, on: isOn)
         guard isOn else { return }
         switch source {
         case .calendar:
-            calendarStep = CalendarStep(calendarService.access)
+            let next = CalendarStep(calendarService.access)
+            calendarStep = next
+            if !next.isInUse, let words = next.words(deviceName: deviceName, isOn: true) { announcements.announce(words) }
         case .health:
             if healthStep == .inUse { healthStep = .confirming }
         case .medications:

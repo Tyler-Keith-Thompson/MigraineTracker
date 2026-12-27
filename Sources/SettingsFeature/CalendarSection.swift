@@ -12,7 +12,8 @@ import UsageAnalytics
 /// shows a switch of the app's own, on until they turn it off, with whether the app uses the
 /// calendar and where to remove its access for good in the Settings app, as iOS gives an app no way
 /// to give it up; once they refuse, where to turn it on; when a restriction on the device forbids
-/// it, that a restriction turned it off. The app works the same either way.
+/// it, that a restriction turned it off. VoiceOver says the answer in the same words, and again when the
+/// switch turned back on finds the access gone. The app works the same either way.
 struct CalendarSection: View {
     /// Where the person's answer stands, the settings' own.
     @Binding var step: CalendarStep
@@ -60,16 +61,16 @@ struct CalendarSection: View {
             .accessibilityIdentifier("useCalendar")
         case .allowed:
             DataUseControls(source: .calendar, use: use) {
-                InlineNote(use.isOn ? "Headfront uses how busy each day of your calendar is." : "Off. Headfront doesn't read your calendar.")
-                    .leadingReadableWidth()
-                    .accessibilityIdentifier("calendarAnswer")
+                words
             }
-        case .refused:
-            InlineNote("Calendar access is off. You can turn it on in the Settings app, under Headfront.")
-                .leadingReadableWidth()
-                .accessibilityIdentifier("calendarAnswer")
-        case .restricted:
-            InlineNote("Calendar access is turned off by a restriction on this \(deviceName), such as Screen Time.")
+        case .refused, .restricted:
+            words
+        }
+    }
+
+    @ViewBuilder private var words: some View {
+        if let words = step.words(deviceName: deviceName, isOn: use.isOn) {
+            InlineNote(words)
                 .leadingReadableWidth()
                 .accessibilityIdentifier("calendarAnswer")
         }
@@ -77,7 +78,7 @@ struct CalendarSection: View {
 }
 
 /// Where the calendar section stands: what the person has answered, or that the question is up.
-enum CalendarStep: Hashable {
+enum CalendarStep: SettingsStep {
     private static let logger = Logger(subsystem: "SettingsFeature", category: "CalendarStep")
 
     /// The person hasn't been asked: the section offers to ask.
@@ -121,6 +122,25 @@ enum CalendarStep: Hashable {
         }
         guard !Task.isCancelled else { return nil }
         return CalendarStep(access)
+    }
+
+    /// Only the person's tap asks for the calendar; the other steps wait on nothing.
+    func announces(_ next: CalendarStep) -> Bool {
+        self == .asking
+    }
+
+    /// What the section says of the answer, or nil while it offers to ask or asks.
+    ///
+    /// - Parameters:
+    ///   - deviceName: What the words call this device, "iPhone" or "iPad".
+    ///   - isOn: Whether the app's own switch for the calendar is on.
+    func words(deviceName: String, isOn: Bool) -> String? {
+        switch self {
+        case .undecided, .asking: nil
+        case .allowed: isOn ? "Headfront uses how busy each day of your calendar is." : "Off. Headfront doesn't read your calendar."
+        case .refused: "Calendar access is off. You can turn it on in the Settings app, under Headfront."
+        case .restricted: "Calendar access is turned off by a restriction on this \(deviceName), such as Screen Time."
+        }
     }
 
     /// Whether the person lets the app read their calendar.

@@ -1,3 +1,4 @@
+import Announcements
 import DesignSystem
 import SharingRecord
 import SwiftUI
@@ -20,6 +21,9 @@ struct AnalyticsPage: View {
     // outside SwiftUI, where an @Environment locale can read neither the host's nor the system's.
     /// The locale the record's days and times are written in.
     let locale: Locale
+    // The settings' own: SwiftUI builds this page from their `body`, outside any container.
+    /// Has VoiceOver say that a new anonymous ID was started.
+    let announcements: AnnouncementService
 
     var body: some View {
         SettingsPageLayout(title: title) {
@@ -37,7 +41,10 @@ struct AnalyticsPage: View {
         .task { await record.read(analytics: analytics) }
         // A flag rather than an item, as SettingsView's own pages, so ViewInspector follows it.
         .navigationDestination(isPresented: $record.showsRecord) {
-            SharingRecordPage(granted: $granted, analytics: analytics, record: record, deviceName: deviceName, locale: locale)
+            SharingRecordPage(
+                granted: $granted, analytics: analytics, record: record,
+                deviceName: deviceName, locale: locale, announcements: announcements
+            )
         }
     }
 }

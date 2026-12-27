@@ -12,7 +12,8 @@ import UsageAnalytics
 /// person allowed, so once they have answered the section says only that Headfront uses what they
 /// share, and where to change it, under a switch of the app's own, on until they turn it off, and
 /// where to remove the app's access for good in the Health app, as iOS gives an app no way to give it
-/// up. On a device without Health data it says so. The app works the same whatever they answer.
+/// up. On a device without Health data it says so. What asking ended in, or a switch turned back on that
+/// didn't stay, VoiceOver says in the same words. The app works the same whatever they answer.
 struct HealthSection: View {
     /// Where the person's answer stands, the settings' own.
     @Binding var step: HealthStep
@@ -51,18 +52,14 @@ struct HealthSection: View {
         case .checking, .undecided, .asking:
             askButton
         case .failed:
-            words("Health couldn't ask just now. Try again.")
+            words
             askButton
         case .inUse, .confirming:
             DataUseControls(source: .health, use: use) {
-                words(
-                    use.isOn
-                        ? "Headfront uses the Health data you share. Health decides which kinds you share; change them in the Health app."
-                        : "Off. Headfront reads none of your Health data for its predictions."
-                )
+                words
             }
         case .unavailable:
-            words("This device keeps no Health data.")
+            words
         }
     }
 
@@ -80,15 +77,17 @@ struct HealthSection: View {
         .accessibilityIdentifier("useHealth")
     }
 
-    private func words(_ text: String) -> some View {
-        InlineNote(text)
-            .leadingReadableWidth()
-            .accessibilityIdentifier("healthAnswer")
+    @ViewBuilder private var words: some View {
+        if let words = step.words(isOn: use.isOn) {
+            InlineNote(words)
+                .leadingReadableWidth()
+                .accessibilityIdentifier("healthAnswer")
+        }
     }
 }
 
 /// Where the Health section stands: whether the person was asked, or that the question is up.
-enum HealthStep: Hashable {
+enum HealthStep: SettingsStep {
     private static let logger = Logger(subsystem: "SettingsFeature", category: "HealthStep")
 
     /// The section is finding out whether the person was asked.
@@ -160,6 +159,31 @@ enum HealthStep: Hashable {
             return next
         case .undecided, .inUse, .unavailable, .failed:
             return nil
+        }
+    }
+
+    // A switch turned back on that stays in use says so itself, with its own value.
+    /// Whether the person was asked, or the switch they turned back on goes away.
+    func announces(_ next: HealthStep) -> Bool {
+        switch self {
+        case .asking: true
+        case .confirming: !next.isInUse
+        case .checking, .undecided, .inUse, .unavailable, .failed: false
+        }
+    }
+
+    /// What the section says of where it stands, or nil while it only offers to ask or asks.
+    ///
+    /// - Parameter isOn: Whether the app's own switch for the Health data is on.
+    func words(isOn: Bool) -> String? {
+        switch self {
+        case .checking, .undecided, .asking: nil
+        case .inUse, .confirming:
+            isOn
+                ? "Headfront uses the Health data you share. Health decides which kinds you share; change them in the Health app."
+                : "Off. Headfront reads none of your Health data for its predictions."
+        case .unavailable: "This device keeps no Health data."
+        case .failed: "Health couldn't ask just now. Try again."
         }
     }
 

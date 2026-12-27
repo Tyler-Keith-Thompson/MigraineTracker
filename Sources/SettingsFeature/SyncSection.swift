@@ -15,7 +15,8 @@ import UsageAnalytics
 /// with the iCloud account the device is signed in to now. Where syncing stands follows each pass
 /// that ends while the settings show. When syncing can't run (no iCloud
 /// account, iCloud full or out of reach, another account), the words say why, and that everything
-/// still works on this device.
+/// still works on this device. Once a flip of the switch has ended, VoiceOver says where it left
+/// syncing in the same words; a pass that ends with no tap is only shown.
 struct SyncSection: View {
     /// Where the switch stands, the settings' own.
     @Binding var step: SyncStep
@@ -61,7 +62,7 @@ struct SyncSection: View {
 }
 
 /// Where the sync section stands: checking, changing, or where syncing stands.
-enum SyncStep: Hashable {
+enum SyncStep: SettingsStep {
     private static let logger = Logger(subsystem: "SettingsFeature", category: "SyncStep")
 
     /// No pass has ended this launch: one runs.
@@ -88,6 +89,11 @@ enum SyncStep: Hashable {
     /// Whether nothing runs, so the switch can be flipped.
     var isSettled: Bool {
         if case .settled = self { true } else { false }
+    }
+
+    /// Whether the person flipped the switch; a pass runs on its own.
+    func announces(_ next: SyncStep) -> Bool {
+        if case .changing = self { true } else { false }
     }
 
     // Not while changing: a pass that ended before the change says nothing of it, and the change

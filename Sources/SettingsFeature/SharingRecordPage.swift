@@ -1,3 +1,4 @@
+import Announcements
 import DesignSystem
 import SharingRecord
 import SwiftUI
@@ -6,6 +7,9 @@ import UsageAnalytics
 /// What Headfront has shared: what is and never is sent, the switch, the anonymous ID events go
 /// under, then every item sent in the last 30 days, newest first and grouped by day, each pushing
 /// its detail; under them the record's export as JSON and its deletion, after asking.
+///
+/// A record deleted or a new ID started is said where the person did it (``SharingRecordChange``), and
+/// by VoiceOver, until their next action here or until they leave.
 ///
 /// While sharing is off the page says nothing new is sent, and still lists what went before.
 struct SharingRecordPage: View {
@@ -22,6 +26,8 @@ struct SharingRecordPage: View {
     let deviceName: String
     /// The locale the days and times are written in.
     let locale: Locale
+    /// Has VoiceOver say that a new anonymous ID was started.
+    let announcements: AnnouncementService
     @ScaledSpacing(.betweenItems) private var rowSpacing
     @ScaledSpacing(.betweenSections) private var sectionSpacing
 
@@ -42,7 +48,7 @@ struct SharingRecordPage: View {
                         .leadingReadableWidth()
                         .accessibilityIdentifier("sharedRecordStatus")
                 }
-                AnonymousIDSection(record: record, analytics: analytics)
+                AnonymousIDSection(record: record, analytics: analytics, announcements: announcements)
                 SharedItemList(record: record, locale: locale)
             }
         }
@@ -72,6 +78,7 @@ struct SharingRecordPage: View {
 struct AnonymousIDSection: View {
     @Bindable var record: SharingRecordModel
     let analytics: AnalyticsClient
+    let announcements: AnnouncementService
     @ScaledSpacing(.betweenItems) private var rowSpacing
 
     var body: some View {
@@ -89,9 +96,14 @@ struct AnonymousIDSection: View {
                     .leadingReadableWidth()
                 Button("Start a new anonymous ID") {
                     record.startNewAnonymousID(analytics: analytics)
+                    announcements.announce(SharingRecordWords.newAnonymousID)
                 }
                 .buttonStyle(.compact)
                 .accessibilityIdentifier("sharedNewAnonymousID")
+                if record.lastChange == .newAnonymousID {
+                    SavedNote(SharingRecordWords.newAnonymousID)
+                        .accessibilityIdentifier("sharedNewAnonymousIDStarted")
+                }
             } else {
                 InlineNote(SharingRecordWords.noAnonymousID)
                     .leadingReadableWidth()

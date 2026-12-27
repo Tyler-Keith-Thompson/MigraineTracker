@@ -16,8 +16,9 @@ import UsageAnalytics
 /// Once the person shares some, the section shows a switch of the app's own, on until they turn it
 /// off, says how many and the button changes which, and says where to remove the app's access for
 /// good in the Health app, as iOS gives an app no way to give it up. On a device without Health data
-/// it says so. The app only reads doses and never writes one, and works the same
-/// whatever the person picks.
+/// it says so; that none is shared, only once the person's tap ended so. What asking ended in, or a
+/// switch turned back on that didn't stay, VoiceOver says in the same words. The app only reads doses
+/// and never writes one, and works the same whatever the person picks.
 struct MedicationSection: View {
     /// Where the person's answer stands, the settings' own.
     @Binding var step: MedicationStep
@@ -46,22 +47,20 @@ struct MedicationSection: View {
 
     @ViewBuilder private var answer: some View {
         switch step {
-        case .checking, .noneShared, .asking:
+        case .checking, .noneShared, .asking, .answered:
             askButton("Use your medications for predictions", identifier: "useMedications")
-        case .shared(let count), .confirming(let count):
+        case .shared, .confirming:
             DataUseControls(source: .medications, use: use) {
+                words
                 if use.isOn {
-                    words("Headfront reads the doses of \(count) \(count == 1 ? "medication" : "medications") you share.")
                     askButton("Change which medications", identifier: "changeMedications")
-                } else {
-                    words("Off. Headfront reads none of your medications.")
                 }
             }
-        case .failed:
-            words("Health couldn't ask just now. Try again.")
+        case .noneSharedAfterTap, .failed:
+            words
             askButton("Use your medications for predictions", identifier: "useMedications")
         case .unavailable:
-            words("This device keeps no Health data.")
+            words
         }
     }
 
@@ -73,27 +72,34 @@ struct MedicationSection: View {
         .tint(Color.front)
         // While the section finds out what the person shares, and once asked, until they answer
         // HealthKit's sheet.
-        .disabled(step == .checking || step == .asking)
+        .disabled(step == .checking || step == .asking || step == .answered)
         .accessibilityLabel(title)
         .accessibilityHint("Shows the Health app's list of your medications to pick from.")
         .accessibilityIdentifier(identifier)
     }
 
-    private func words(_ text: String) -> some View {
-        InlineNote(text)
-            .leadingReadableWidth()
-            .accessibilityIdentifier("medicationsAnswer")
+    @ViewBuilder private var words: some View {
+        if let words = step.words(isOn: use.isOn) {
+            InlineNote(words)
+                .leadingReadableWidth()
+                .accessibilityIdentifier("medicationsAnswer")
+        }
     }
 }
 
 /// Where the medication section stands: what the person shares, or that the question is up.
-enum MedicationStep: Hashable {
+enum MedicationStep: SettingsStep {
     private static let logger = Logger(subsystem: "SettingsFeature", category: "MedicationStep")
 
     /// The section is finding out which medications the person shares.
     case checking
     /// The person shares none, or wasn't asked: the section offers to ask.
     case noneShared
+    // Apart from noneShared, which the page opens on and says nothing of: here the person did something
+    // and is told what it came to.
+    /// The person shares none, as they left HealthKit's sheet or turned the switch back on: the section
+    /// says so, until they leave the page, and offers to ask.
+    case noneSharedAfterTap
     /// The person shares `count` medications: the section offers to change which, and the app reads
     /// their doses while its switch is on.
     case shared(count: Int)
@@ -104,6 +110,10 @@ enum MedicationStep: Hashable {
     case confirming(count: Int)
     /// HealthKit's sheet is showing.
     case asking
+    // Apart from checking, which the page starts as it opens: what this one ends in answers the
+    // person's tap.
+    /// The person answered HealthKit's sheet: the section finds out what they share now.
+    case answered
     /// The device keeps no Health data.
     case unavailable
     /// HealthKit couldn't ask; the section offers to ask again.
@@ -121,16 +131,16 @@ enum MedicationStep: Hashable {
     // SettingsView runs it from the step, on the whole screen rather than the page, so the list says
     // whether medications are read, the button is drawn as pressed before HealthKit's sheet shows,
     // and leaving the settings mid-question stops waiting for the answer.
-    /// Finds out which medications the person shares when checking, asks when they tapped, and
-    /// returns where the section stands after; nil when there is nothing to do or the wait was
-    /// cancelled.
+    /// Finds out which medications the person shares when checking or once they answered, asks when
+    /// they tapped, and returns where the section stands after; nil when there is nothing to do or the
+    /// wait was cancelled.
     ///
     /// - Parameter healthService: The service that asks.
     /// - Returns: The step after this one, or nil.
     func outcome(healthService: HealthService) async -> MedicationStep? {
         switch self {
-        case .checking, .confirming:
-            let access: MedicationAccess
+        case .checking, .confirming, .answered:
+            let access: MedicationAccess?
             do {
                 access = try await healthService.medicationAccess().execute()
             } catch is CancellationError {
@@ -139,16 +149,16 @@ enum MedicationStep: Hashable {
             } catch {
                 // HealthKit couldn't say: offer to ask, which shows the person what they share.
                 Self.logger.notice("Checking the medications failed: \(String(describing: error), privacy: .public)")
-                access = .noneShared
+                access = nil
             }
             guard !Task.isCancelled else { return nil }
-            return MedicationStep(access)
+            return step(reading: access)
         case .asking:
             let next: MedicationStep
             do {
                 try await healthService.requestMedicationAuthorization().execute()
-                // HealthKit doesn't say what the person picked; the check reads it.
-                next = .checking
+                // HealthKit doesn't say what the person picked; the next step reads it.
+                next = .answered
             } catch is CancellationError {
                 Self.logger.debug("Asking for the medications was cancelled")
                 return nil
@@ -160,8 +170,42 @@ enum MedicationStep: Hashable {
             }
             guard !Task.isCancelled else { return nil }
             return next
-        case .noneShared, .shared, .unavailable, .failed:
+        case .noneShared, .noneSharedAfterTap, .shared, .unavailable, .failed:
             return nil
+        }
+    }
+
+    /// Where the section stands once it read `access`, nil when HealthKit couldn't say: that none is
+    /// shared is said only when read, and only to a person whose tap led here.
+    private func step(reading access: MedicationAccess?) -> MedicationStep {
+        guard let access else { return .noneShared }
+        return access == .noneShared && self != .checking ? .noneSharedAfterTap : MedicationStep(access)
+    }
+
+    // A switch turned back on that stays in use says so itself, with its own value.
+    /// Whether the person was asked, or picked in HealthKit's sheet, or the switch they turned back on
+    /// goes away.
+    func announces(_ next: MedicationStep) -> Bool {
+        switch self {
+        case .asking, .answered: true
+        case .confirming: !next.isInUse
+        case .checking, .noneShared, .noneSharedAfterTap, .shared, .unavailable, .failed: false
+        }
+    }
+
+    /// What the section says of where it stands, or nil while it only offers to ask, asks or finds out.
+    ///
+    /// - Parameter isOn: Whether the app's own switch for the medications is on.
+    func words(isOn: Bool) -> String? {
+        switch self {
+        case .checking, .noneShared, .asking, .answered: nil
+        case .noneSharedAfterTap: "No medications shared."
+        case .shared(let count), .confirming(let count):
+            isOn
+                ? "Headfront reads the doses of \(count) \(count == 1 ? "medication" : "medications") you share."
+                : "Off. Headfront reads none of your medications."
+        case .unavailable: "This device keeps no Health data."
+        case .failed: "Health couldn't ask just now. Try again."
         }
     }
 
@@ -170,7 +214,7 @@ enum MedicationStep: Hashable {
     var isInUse: Bool {
         switch self {
         case .shared, .confirming: true
-        case .checking, .noneShared, .asking, .unavailable, .failed: false
+        case .checking, .noneShared, .noneSharedAfterTap, .asking, .answered, .unavailable, .failed: false
         }
     }
 }

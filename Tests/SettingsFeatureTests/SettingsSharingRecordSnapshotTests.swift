@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import BazelSnapshotTesting
 import DependencyInjection
 import Foundation
@@ -14,8 +15,9 @@ import UsageAnalytics
 // The record of what Headfront shared, each page rendered alone in a navigation stack as its push
 // shows it, in light and dark at the smallest and largest text sizes, over a mocked record and
 // analytics client: the list of five items of every kind over two days, the detail of a usage
-// event and of an export of performance data, each with its raw JSON open, an empty record, and the
-// list while sharing is off. Days and times are in UTC and en_US.
+// event and of an export of performance data, each with its raw JSON open, an empty record, the
+// list while sharing is off, and what the page says once the record is deleted, once a new anonymous ID
+// is started and once a deletion failed. Days and times are in UTC and en_US.
 // Each window is tall enough to hold the whole page.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
@@ -149,7 +151,8 @@ struct SettingsSharingRecordSnapshotTests {
                 analytics: analytics,
                 record: record,
                 deviceName: "iPhone",
-                locale: Locale(identifier: "en_US")
+                locale: Locale(identifier: "en_US"),
+                announcements: MockAnnouncementService()
             )
             }
             let controller = UIHostingController(
@@ -350,7 +353,8 @@ struct SettingsSharingRecordSnapshotTests {
                 analytics: analytics,
                 record: record,
                 deviceName: "iPhone",
-                locale: Locale(identifier: "en_US")
+                locale: Locale(identifier: "en_US"),
+                announcements: MockAnnouncementService()
             )
             }
             let controller = UIHostingController(
@@ -472,8 +476,232 @@ struct SettingsSharingRecordSnapshotTests {
                 analytics: analytics,
                 record: record,
                 deviceName: "iPhone",
-                locale: Locale(identifier: "en_US")
+                locale: Locale(identifier: "en_US"),
+                announcements: MockAnnouncementService()
             )
+            }
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as a stack on screen takes its colors and
+                // text size from the environment rather than the snapshot's traits.
+                rootView: sut
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .tint(Color.front)
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [
+        (ColorScheme.light, DynamicTypeSize.xSmall), (.light, .accessibility5), (.dark, .xSmall), (.dark, .accessibility5), (.light, .large)
+    ])
+    func recordJustDeleted(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) async throws {
+        try await withTestContainer {
+            let store = MockSharingRecordStore()
+            given(store)
+                .items().willProduce { DeferredTask { [SharedItem]() }.eraseToAnyUnitOfWork() }
+                .removeAll().willProduce { DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.sharingRecordStore.register { store }
+            let anonymousID = UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F")
+            let analytics = MockAnalyticsClient()
+            given(analytics)
+                .isGranted.willReturn(true)
+                .anonymousID.willReturn(anonymousID)
+                .startNewAnonymousID().willReturn()
+            Container.analyticsClient.register { analytics }
+            // The read the page starts as it shows answers the same, so the image is the same
+            // whichever comes first.
+            let record = SharingRecordModel()
+            record.load = .read([SharedItem]())
+            record.anonymousID = anonymousID
+            record.deletion = .confirming
+            record.delete()
+            _ = await record.finishDeletion()
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 5000 : 1000
+
+            let sut = NavigationStack {
+                SharingRecordPage(
+                    granted: .constant(true),
+                    analytics: analytics,
+                    record: record,
+                    deviceName: "iPhone",
+                    locale: Locale(identifier: "en_US"),
+                    announcements: MockAnnouncementService()
+                )
+            }
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as a stack on screen takes its colors and
+                // text size from the environment rather than the snapshot's traits.
+                rootView: sut
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .tint(Color.front)
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [
+        (ColorScheme.light, DynamicTypeSize.xSmall), (.light, .accessibility5), (.dark, .xSmall), (.dark, .accessibility5), (.light, .large)
+    ])
+    func newAnonymousIDJustStarted(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
+        try withTestContainer {
+            // 2026-12-18 06:00 UTC.
+            let event = SharedItem(
+                id: try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000001")),
+                destination: .postHog,
+                kind: .usageEvent,
+                sentAt: Date(timeIntervalSince1970: 1_797_573_600),
+                json: Data(#"{"event":"sync_switched"}"#.utf8)
+            )
+            let store = MockSharingRecordStore()
+            given(store)
+                .items().willProduce { DeferredTask { [event] }.eraseToAnyUnitOfWork() }
+                .removeAll().willProduce { DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.sharingRecordStore.register { store }
+            let anonymousID = UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F")
+            let analytics = MockAnalyticsClient()
+            given(analytics)
+                .isGranted.willReturn(true)
+                .anonymousID.willReturn(anonymousID)
+                .startNewAnonymousID().willReturn()
+            Container.analyticsClient.register { analytics }
+            // The read the page starts as it shows answers the same, so the image is the same
+            // whichever comes first.
+            let record = SharingRecordModel()
+            record.load = .read([event])
+            record.anonymousID = anonymousID
+            record.startNewAnonymousID(analytics: analytics)
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 6000 : 1200
+
+            let sut = NavigationStack {
+                SharingRecordPage(
+                    granted: .constant(true),
+                    analytics: analytics,
+                    record: record,
+                    deviceName: "iPhone",
+                    locale: Locale(identifier: "en_US"),
+                    announcements: MockAnnouncementService()
+                )
+            }
+            let controller = UIHostingController(
+                // In the environment as well as the traits, as a stack on screen takes its colors and
+                // text size from the environment rather than the snapshot's traits.
+                rootView: sut
+                    .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                    .environment(\.colorScheme, colorScheme)
+                    .environment(\.dynamicTypeSize, dynamicTypeSize)
+                    .tint(Color.front)
+                    .transaction { $0.disablesAnimations = true }
+            )
+            // tools/test_host runs every simulator test inside an app, so a scene is connected.
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+
+            assertBazelSnapshot(
+                of: controller,
+                as: .image(
+                    on: ViewImageConfig(safeArea: ViewImageConfig.iPhone13.safeArea, size: CGSize(width: 390, height: height), traits: .init()),
+                    perceptualPrecision: 0.98,
+                    traits: UITraitCollection { traits in
+                        traits.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                        traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
+                    }
+                ),
+                named: "\(colorScheme)-\(dynamicTypeSize)"
+            )
+        }
+    }
+
+    @Test(arguments: [ColorScheme.light, .dark])
+    func deletionFailed(colorScheme: ColorScheme) async throws {
+        try await withTestContainer {
+            let dynamicTypeSize = DynamicTypeSize.large
+            // 2026-12-18 06:00 UTC.
+            let event = SharedItem(
+                id: try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000001")),
+                destination: .postHog,
+                kind: .usageEvent,
+                sentAt: Date(timeIntervalSince1970: 1_797_573_600),
+                json: Data(#"{"event":"sync_switched"}"#.utf8)
+            )
+            let store = MockSharingRecordStore()
+            given(store)
+                .items().willProduce { DeferredTask { [event] }.eraseToAnyUnitOfWork() }
+                .removeAll().willProduce { DeferredTask { () throws in throw SharingRecordError.cannotSave }.eraseToAnyUnitOfWork() }
+            Container.sharingRecordStore.register { store }
+            let anonymousID = UUID(uuidString: "8B1E2D44-5F3A-4C6B-9D7E-0A1B2C3D4E5F")
+            let analytics = MockAnalyticsClient()
+            given(analytics)
+                .isGranted.willReturn(true)
+                .anonymousID.willReturn(anonymousID)
+                .startNewAnonymousID().willReturn()
+            Container.analyticsClient.register { analytics }
+            // The read the page starts as it shows answers the same, so the image is the same
+            // whichever comes first.
+            let record = SharingRecordModel()
+            record.load = .read([event])
+            record.anonymousID = anonymousID
+            record.deletion = .confirming
+            record.delete()
+            _ = await record.finishDeletion()
+            let height: CGFloat = 1200
+
+            let sut = NavigationStack {
+                SharingRecordPage(
+                    granted: .constant(true),
+                    analytics: analytics,
+                    record: record,
+                    deviceName: "iPhone",
+                    locale: Locale(identifier: "en_US"),
+                    announcements: MockAnnouncementService()
+                )
             }
             let controller = UIHostingController(
                 // In the environment as well as the traits, as a stack on screen takes its colors and

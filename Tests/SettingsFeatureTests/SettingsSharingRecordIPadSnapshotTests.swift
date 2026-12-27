@@ -1,4 +1,5 @@
 import Afluent
+import Announcements
 import BazelSnapshotTesting
 import DependencyInjection
 import Foundation
@@ -148,7 +149,8 @@ struct SettingsSharingRecordIPadSnapshotTests {
                 analytics: analytics,
                 record: record,
                 deviceName: "iPad",
-                locale: Locale(identifier: "en_US")
+                locale: Locale(identifier: "en_US"),
+                announcements: MockAnnouncementService()
             )
             }
             let controller = UIHostingController(

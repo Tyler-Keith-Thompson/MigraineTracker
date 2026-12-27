@@ -16,6 +16,11 @@ struct SharedItemList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: groupSpacing) {
             SectionHeading("Sent in the last 30 days")
+            // At the top of the list, as the button that deleted it goes with the items.
+            if record.lastChange == .recordDeleted {
+                SavedNote(SharingRecordWords.deleted)
+                    .accessibilityIdentifier("sharedRecordDeleted")
+            }
             switch record.load {
             case .checking:
                 InlineNote(SharingRecordWords.checking)

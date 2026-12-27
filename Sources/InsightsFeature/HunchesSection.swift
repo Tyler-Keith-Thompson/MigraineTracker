@@ -16,8 +16,8 @@ import SwiftUI
 /// tells the person when one holds.
 ///
 /// A hunch kept is said so in its card, or over the button while no card shows it, and one deleted
-/// where its card was, until the person's next action here; VoiceOver says those words too, and that
-/// a hunch wasn't kept or deleted.
+/// where its card was, until the person's next action here; VoiceOver says those words too, that a
+/// hunch wasn't kept or deleted, and where turning the switch on left it.
 struct HunchesSection: View {
     // RemoteLogging never sends the category "OnDevice", at any level: the switch this logs about
     // shows only once the person keeps a hunch.
@@ -35,7 +35,7 @@ struct HunchesSection: View {
     /// The language the screen writes in, which the refresh after a change is for.
     let locale: Locale
     // The screen's own: SwiftUI builds this section from its `body`, outside any container.
-    /// Has VoiceOver say what keeping or deleting a hunch ended in.
+    /// Has VoiceOver say what keeping or deleting a hunch, or turning the switch on, ended in.
     let announcements: AnnouncementService
     /// Where the builder stands, the screen's.
     @Binding var editing: HunchEditing
@@ -185,13 +185,15 @@ struct HunchesSection: View {
         announcements.announce(removed ? InsightsCopy.hunchRemoved : InsightsCopy.hunchNotRemoved)
     }
 
-    /// Asks to allow notifications once the switch is turned on.
+    /// Asks to allow notifications once the switch is turned on, and says where that left it.
     private func askWhenTurnedOn() async {
         guard alertStep == .asking else { return }
         do {
             let permission = try await model.turnOnHunchNotification().execute()
             guard !Task.isCancelled else { return }
-            alertStep = permission == .allowed ? .on : .refused
+            let answered = permission == .allowed ? HunchAlertStep.on : .refused
+            alertStep = answered
+            announcements.announce(InsightsCopy.hunchAlertWords(answered, deviceName: deviceName))
         } catch {
             // Only cancellation is thrown: the screen went away meanwhile, and the pick is kept.
             Self.logger.debug("HunchesSection: asking for notifications was cancelled")

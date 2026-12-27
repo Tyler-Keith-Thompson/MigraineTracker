@@ -33,9 +33,7 @@ struct SharingRecordActions: View {
                 .buttonStyle(.destructive)
                 .accessibilityIdentifier("sharedDelete")
         case .confirming, .failed:
-            InlineNote(record.deletion == .failed ? SharingRecordWords.deleteFailed : SharingRecordWords.deleteQuestion)
-                .leadingReadableWidth()
-                .accessibilityIdentifier("sharedDeleteQuestion")
+            question
             HStack(spacing: spacing) {
                 Button("Delete") { record.delete() }
                     .buttonStyle(.destructive)
@@ -46,6 +44,23 @@ struct SharingRecordActions: View {
             }
         case .deleting:
             InlineNote("Deleting…")
+                .accessibilityIdentifier("sharedDeleteQuestion")
+        }
+    }
+
+    /// What is asked, or that the deletion failed.
+    @ViewBuilder private var question: some View {
+        if record.deletion == .failed {
+            // An InlineNote but for its color, which marks a failure.
+            Text(SharingRecordWords.deleteFailed)
+                .font(.footnoteRegular)
+                .foregroundStyle(Color.signal)
+                .fixedSize(horizontal: false, vertical: true)
+                .leadingReadableWidth()
+                .accessibilityIdentifier("sharedDeleteQuestion")
+        } else {
+            InlineNote(SharingRecordWords.deleteQuestion)
+                .leadingReadableWidth()
                 .accessibilityIdentifier("sharedDeleteQuestion")
         }
     }

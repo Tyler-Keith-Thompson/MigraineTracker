@@ -98,7 +98,7 @@ import WeatherHistory
 ///
 /// When the history, the log or the hunches hold records under a key this device lacks and key
 /// sharing doesn't bring it, the top of the screen offers to start a new history (StartOverPanel),
-/// asking once more before it removes them from this device, to the end even if the person leaves.
+/// asking once more before it removes them, to the end even if the person leaves, and VoiceOver says how it went.
 public struct HomeView: View {
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
@@ -252,7 +252,7 @@ public struct HomeView: View {
         }
         .followingMigraineRisk(model.risk, from: riskService, dismissal: NotificationOfferDismissal(defaults: homeDefaults), clock: homeClock)
         // A new history holds no entry, so the risks are worked out again.
-        .followingStartOver(startOver, with: startOverServices) { model.risk.logChanged() }
+        .followingStartOver(startOver, with: startOverServices, announcements: announcements, deviceName: deviceName) { model.risk.logChanged() }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
 

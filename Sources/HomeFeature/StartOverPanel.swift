@@ -6,7 +6,7 @@ import SwiftUI
 // the question asks once before anything is removed, as nothing removed comes back on this device.
 /// The home screen's panel for an earlier history this device can't open: what happened in plain
 /// words and the large button that starts a new history, then the question that confirms it, and how
-/// it went.
+/// it went, which VoiceOver says too, in the same words.
 struct StartOverPanel: View {
     /// Where starting over stands, which each button moves on; the panel shows only while
     /// ``StartOverState/isShown``.
@@ -31,7 +31,7 @@ struct StartOverPanel: View {
     private var state: StartOverState { model.state }
 
     private var words: some View {
-        let shown = copy(deviceName: deviceName)
+        let shown = state.copy(deviceName: deviceName)
         return VStack(alignment: .leading, spacing: lineSpacing) {
             Text(shown.title)
                 .font(.sectionHeading)
@@ -80,19 +80,25 @@ struct StartOverPanel: View {
     }
 }
 
-extension StartOverPanel {
+// The state's rather than the panel's, as VoiceOver says the same words.
+extension StartOverState {
     /// The words the panel shows: a title and the lines under it.
     struct Copy {
         let title: String
         let details: [String]
+
+        /// The words as one text, the title a sentence before the lines under it.
+        var spoken: String {
+            ([title] + details).joined(separator: ". ")
+        }
     }
 
-    /// The words for ``state``.
+    /// The words for this state.
     ///
     /// - Parameter deviceName: What the words call this device, "iPhone" or "iPad".
     /// - Returns: The panel's title and the lines under it.
     func copy(deviceName: String) -> Copy {
-        switch state {
+        switch self {
         case .offered:
             Copy(
                 title: "Your earlier history can't be opened on this \(deviceName)",
