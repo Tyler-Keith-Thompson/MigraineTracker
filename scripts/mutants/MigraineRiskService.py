@@ -34,6 +34,7 @@ LIMIT = 600
 R = "MigraineRiskService.swift"
 RN = "_MigraineRiskService+Notifications.swift"
 RD = "_MigraineRiskService+Reads.swift"
+FO = "_MigraineRiskService+Following.swift"
 H = "HistoryReads.swift"
 HF = "HistoryReads+Forecast.swift"
 HH = "HistoryReads+Health.swift"
@@ -70,8 +71,8 @@ TRAINING_SET = """        return try TrainingSet(
 MUTANTS = [
     # Working out the risks. Each mutant keeps its `old` beside its `new`, so a later one on the same
     # text picks the original copy with `nth=`.
-    Mutant("noassessatrun", R, "await assess()", "", mode="stmt", nth=0),
-    Mutant("noassessafterfill", R, "await assess()", "", mode="stmt", nth=1),
+    Mutant("noassessatrun", FO, "await assess()", "", mode="stmt", nth=0),
+    Mutant("noassessafterfill", FO, "await assess()", "", mode="stmt", nth=1),
     Mutant("noassessforrisks", R, "_ = await service.assessAndTell()", "", mode="stmt"),
     Mutant("assessmentnottold", R, "self.assessments.send(assessments)", "", mode="stmt"),
     Mutant("queuebypassed", R, "try await queue.enqueue { await job() }", "await job()"),
@@ -321,6 +322,9 @@ MUTANTS = [
     # The keep's catch, after the notification's own guard.
     Mutant("failedkeepsettles", RN, "            return false", "            return true", mode="stmt", nth=1),
     Mutant("lastcomparesnothing", "LastAssessment.swift", "$0.inputs == inputs", "true"),
+    # The last risk of each kind, kept apart from those: whichever was worked out, and past a failure.
+    Mutant("lastriskneverkept", R, "lastRisks.record(outcome.assessments, at: now)", "", mode="stmt"),
+    Mutant("failureforgetslastrisk", "LastRisks.swift", "earlier[assessed.key]", "Optional<WorkedOutRisk>.none"),
     Mutant("unsettledbyrecentreads", R, "!reads.recentLeftOutAFailedRead", "true"),
     Mutant("recenthealthfailuresettles", H, "recentWithoutHealth = leavesOut(health)", "recentWithoutHealth = false"),
     Mutant("traininghealthfailuresettles", H, "trainingWithoutHealth = leavesOut(health)", "trainingWithoutHealth = false"),

@@ -17,7 +17,7 @@ extension BayesianLogisticRegression: Codable {
     /// The model `decoder` holds.
     ///
     /// - Throws: ``FeatureCountMismatch`` when it doesn't
-    ///   hold a mean and a deviation for each of a ``FeatureVector``'s features, whether each scaled number
+    ///   hold a mean and a deviation for each of a `FeatureVector`'s features, whether each scaled number
     ///   varied, a weight for each that did and the intercept, and the precision's factor of as many,
     ///   as a model fitted to another version's features doesn't; `DecodingError.dataCorrupted` when
     ///   a mean, a weight, the factor or the usual chance isn't finite, a deviation or one of the

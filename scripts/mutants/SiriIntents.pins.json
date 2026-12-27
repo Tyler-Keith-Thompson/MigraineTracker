@@ -1,0 +1,259 @@
+{
+  "repeatunasked": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/aDeviceLockedWhileTheQuestionWaitsIsNotToldTheMainKind()",
+      "PainLoggerTests/aProbableRepeatIsLoggedOnlyOnceThePersonSaysSo()",
+      "PainLoggerTests/aQuestionNoOneAnswersHoldsUpNoOtherEntry()",
+      "PainLoggerTests/ofTwoRequestsAtOnceTheSecondIsAskedAbout()"
+    ]
+  },
+  "notcopiedtohealth": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/aMigraineIsCopiedToHealthOnceWithoutAskingForAccess()",
+      "PainLoggerTests/anIntentCancelledDuringTheSaveStillSaysItIsLoggedAndCopiesItToHealthOnce()"
+    ]
+  },
+  "cancellationlosestheanswer": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/aDeviceLockedWhileTheQuestionWaitsIsNotToldTheMainKind()",
+      "PainLoggerTests/anIntentCancelledDuringTheSaveStillSaysItIsLoggedAndCopiesItToHealthOnce()",
+      "PainLoggerTests/onALockedDeviceARepeatIsLoggedUnaskedInTheWordsOfAnyOtherEntry(kind:expected:)",
+      "PainLoggerTests/theKindSaidIsLoggedFromTheStartGiven(expected:)",
+      "PainLoggerTests/theStartIsWhenItWasAskedForThoughTheAnswerComesLater()",
+      "PainLoggerTests/withNoKindSaidTheMainKindIsLoggedNowAndTheAnswerSaysSo()"
+    ]
+  },
+  "askedwhilelocked": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/onALockedDeviceARepeatIsLoggedUnaskedInTheWordsOfAnyOtherEntry(kind:expected:)"
+    ]
+  },
+  "neverasked": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/aDeviceLockedWhileTheQuestionWaitsIsNotToldTheMainKind()",
+      "PainLoggerTests/aProbableRepeatIsLoggedOnlyOnceThePersonSaysSo()",
+      "PainLoggerTests/aQuestionNoOneAnswersHoldsUpNoOtherEntry()",
+      "PainLoggerTests/ofTwoRequestsAtOnceTheSecondIsAskedAbout()"
+    ]
+  },
+  "kindnamedwhilelocked": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/aDeviceLockedWhileTheQuestionWaitsIsNotToldTheMainKind()",
+      "PainLoggerTests/onALockedDeviceARepeatIsLoggedUnaskedInTheWordsOfAnyOtherEntry(kind:expected:)"
+    ]
+  },
+  "saidkindunnamed": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/aQuestionNoOneAnswersHoldsUpNoOtherEntry()",
+      "PainLoggerTests/anIntentCancelledDuringTheSaveStillSaysItIsLoggedAndCopiesItToHealthOnce()",
+      "PainLoggerTests/nothingIsSaidUntilTheSaveHasEnded()",
+      "PainLoggerTests/onALockedDeviceARepeatIsLoggedUnaskedInTheWordsOfAnyOtherEntry(kind:expected:)",
+      "PainLoggerTests/theKindSaidIsLoggedFromTheStartGiven(expected:)",
+      "PainLoggerTests/theStartIsWhenItWasAskedForThoughTheAnswerComesLater()",
+      "PainLoggerTests/withNoKindSaidTheMainKindIsLoggedNowAndTheAnswerSaysSo()"
+    ]
+  },
+  "lockinverted": {
+    "//Tests/SiriIntentsTests:SiriIntentsTestsSimulator": [
+      "DeviceLockTests/aDeviceWithoutAPasscodeIsUnlockedAndOneThatCannotTellIsLocked()"
+    ]
+  },
+  "queuenotshared": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/ofTwoRequestsAtOnceTheSecondIsAskedAbout()"
+    ]
+  },
+  "startmoves": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/theStartIsWhenItWasAskedForThoughTheAnswerComesLater()"
+    ]
+  },
+  "todayneverso": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/aDeviceLockedWhileTheQuestionWaitsIsNotToldTheMainKind()",
+      "PainLoggerTests/aQuestionNoOneAnswersHoldsUpNoOtherEntry()",
+      "PainLoggerTests/anIntentCancelledDuringTheSaveStillSaysItIsLoggedAndCopiesItToHealthOnce()",
+      "PainLoggerTests/nothingIsSaidUntilTheSaveHasEnded()",
+      "PainLoggerTests/onALockedDeviceARepeatIsLoggedUnaskedInTheWordsOfAnyOtherEntry(kind:expected:)",
+      "PainLoggerTests/theKindSaidIsLoggedFromTheStartGiven(expected:)",
+      "PainLoggerTests/theStartIsWhenItWasAskedForThoughTheAnswerComesLater()",
+      "PainLoggerTests/withNoKindSaidTheMainKindIsLoggedNowAndTheAnswerSaysSo()",
+      "PressureAnswerTests/weatherOlderThanADayCountsAsNone(hasBarometer:result:expected:)",
+      "PressureWordsTests/withNoWeatherTheBarometerIsToldOrThatThereIsNothing()",
+      "SpokenTimeTests/theDayIsToldFromToday(ago:locale:expected:)"
+    ]
+  },
+  "yesterdayneverso": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/theKindSaidIsLoggedFromTheStartGiven(expected:)",
+      "PressureWordsTests/withNoWeatherTheBarometerIsToldOrThatThereIsNothing()",
+      "SpokenTimeTests/theDayIsToldFromToday(ago:locale:expected:)"
+    ]
+  },
+  "yearalwayssaid": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/theKindSaidIsLoggedFromTheStartGiven(expected:)",
+      "SpokenTimeTests/theDayIsToldFromToday(ago:locale:expected:)"
+    ]
+  },
+  "yearneversaid": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PainLoggerTests/theKindSaidIsLoggedFromTheStartGiven(expected:)",
+      "SpokenTimeTests/theDayIsToldFromToday(ago:locale:expected:)"
+    ]
+  },
+  "everynamelost": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "NamedPainTests/eachNameLoggedIsOfferedOnceHoweverItWasSpelled()"
+    ]
+  },
+  "unreadablelogoffersnone": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "NamedPainTests/aLogThatCannotBeReadIsThrownRatherThanOfferingNoNames()"
+    ]
+  },
+  "riskneverfills": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/withoutThisHoursWeatherItIsFilledBeforeTheRiskIsWorkedOut()"
+    ]
+  },
+  "lastriskneverused": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/aRiskThatTakesTooLongIsTheLastOneWorkedOutWhileRecent(now:ago:expected:)"
+    ]
+  },
+  "lastriskofanyage": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/aRiskThatTakesTooLongIsTheLastOneWorkedOutWhileRecent(now:ago:expected:)"
+    ]
+  },
+  "ageneversaid": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/aRiskThatTakesTooLongIsTheLastOneWorkedOutWhileRecent(now:ago:expected:)"
+    ]
+  },
+  "agealwayssaid": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/aRiskThatTakesTooLongIsTheLastOneWorkedOutWhileRecent(now:ago:expected:)"
+    ]
+  },
+  "zerominutes": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/aRiskThatTakesTooLongIsTheLastOneWorkedOutWhileRecent(now:ago:expected:)"
+    ]
+  },
+  "ageroundedup": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/aRiskThatTakesTooLongIsTheLastOneWorkedOutWhileRecent(now:ago:expected:)"
+    ]
+  },
+  "levelsentencealways": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/aHistoryThatCannotBeReadIsNotFilled()",
+      "RiskAnswerTests/theMainKindsRiskIsSaidOrWhatItWaitsFor(expected:)"
+    ]
+  },
+  "levelsentencenever": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/aRiskThatTakesTooLongIsTheLastOneWorkedOutWhileRecent(now:ago:expected:)",
+      "RiskAnswerTests/theMainKindsRiskIsSaidOrWhatItWaitsFor(expected:)",
+      "RiskAnswerTests/withoutThisHoursWeatherItIsFilledBeforeTheRiskIsWorkedOut()"
+    ]
+  },
+  "reasondropped": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "RiskAnswerTests/aRiskThatTakesTooLongIsTheLastOneWorkedOutWhileRecent(now:ago:expected:)",
+      "RiskAnswerTests/theMainKindsRiskIsSaidOrWhatItWaitsFor(expected:)",
+      "RiskAnswerTests/withoutThisHoursWeatherItIsFilledBeforeTheRiskIsWorkedOut()"
+    ]
+  },
+  "barometerholdsthehour": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/weatherOlderThanADayCountsAsNone(hasBarometer:result:expected:)"
+    ]
+  },
+  "anyhourholds": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/aFillAndAForecastThatTakeTooLongAreLeftOutAndTheFillGoesOn()",
+      "PressureAnswerTests/weatherOlderThanADayCountsAsNone(hasBarometer:result:expected:)",
+      "PressureAnswerTests/withoutThisHoursWeatherItIsFilledFirst()"
+    ]
+  },
+  "notreadagain": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/withoutThisHoursWeatherItIsFilledFirst()"
+    ]
+  },
+  "anyagetold": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/weatherOlderThanADayCountsAsNone(hasBarometer:result:expected:)"
+    ]
+  },
+  "oldesttold": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/withThisHoursWeatherNothingIsFilledAndTheForecastIsReadAtItsPlace()",
+      "PressureAnswerTests/withoutThisHoursWeatherItIsFilledFirst()"
+    ]
+  },
+  "staleatthree": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureWordsTests/aReadingOverThreeHoursOldIsToldWithItsAge()"
+    ]
+  },
+  "directionflipped": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/withThisHoursWeatherNothingIsFilledAndTheForecastIsReadAtItsPlace()",
+      "PressureWordsTests/thePressureItsTrendAndTheDayAhead(expected:)"
+    ]
+  },
+  "nochangenever": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureWordsTests/thePressureItsTrendAndTheDayAhead(expected:)"
+    ]
+  },
+  "sizesigned": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/withThisHoursWeatherNothingIsFilledAndTheForecastIsReadAtItsPlace()",
+      "PressureWordsTests/thePressureItsTrendAndTheDayAhead(expected:)"
+    ]
+  },
+  "alwaystoday": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/withThisHoursWeatherNothingIsFilledAndTheForecastIsReadAtItsPlace()",
+      "PressureWordsTests/thePressureItsTrendAndTheDayAhead(expected:)"
+    ]
+  },
+  "alwaystomorrow": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureWordsTests/theDayAheadSaysTodayOrThatItIsSteady(outlook:expected:)"
+    ]
+  },
+  "agenevergiven": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/aFillThatFailsLeavesTheAnswerToWhatIsHeldWithItsAgeAndNoForecast()",
+      "PressureWordsTests/aReadingOverThreeHoursOldIsToldWithItsAge()"
+    ]
+  },
+  "waswhilenew": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/aFillAndAForecastThatTakeTooLongAreLeftOutAndTheFillGoesOn()",
+      "PressureAnswerTests/withThisHoursWeatherNothingIsFilledAndTheForecastIsReadAtItsPlace()",
+      "PressureAnswerTests/withoutThisHoursWeatherItIsFilledFirst()",
+      "PressureWordsTests/aReadingOverThreeHoursOldIsToldWithItsAge()",
+      "PressureWordsTests/theDayAheadSaysTodayOrThatItIsSteady(outlook:expected:)",
+      "PressureWordsTests/thePressureItsTrendAndTheDayAhead(expected:)"
+    ]
+  },
+  "locationunsaid": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/weatherOlderThanADayCountsAsNone(hasBarometer:result:expected:)",
+      "PressureWordsTests/withNoWeatherTheBarometerIsToldOrThatThereIsNothing()"
+    ]
+  },
+  "locationunsaidwithabarometer": {
+    "//Tests/SiriIntentsTests:SiriIntentsTests": [
+      "PressureAnswerTests/weatherOlderThanADayCountsAsNone(hasBarometer:result:expected:)",
+      "PressureWordsTests/withNoWeatherTheBarometerIsToldOrThatThereIsNothing()"
+    ]
+  }
+}

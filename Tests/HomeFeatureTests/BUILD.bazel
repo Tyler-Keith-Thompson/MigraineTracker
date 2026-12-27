@@ -27,6 +27,7 @@ swift_library(
         "//Sources/MigraineLog",
         "//Sources/MigraineLogging",
         "//Sources/MigrainePrediction",
+        "//Sources/RiskWords",
         "//Sources/MigraineRiskService",
         "//Sources/HealthService",
         "//Sources/LocationService",

@@ -30,6 +30,7 @@ H = "HealthSync.swift"
 U = "UnkeptMigraines.swift"
 T = "TriggerSelection.swift"
 G = "MigraineLogState+Triggers.swift"
+R = "RepeatLookup.swift"
 
 # The branch values of each computed property, by occurrence in MigraineLogState.swift: a case
 # label isn't an expression, so each mutant flips what a whole set of cases gives. The new values
@@ -150,4 +151,12 @@ MUTANTS = [
     Mutant("replacewritesunasked", H, "needsAuthorization ? nothing() : health.save(changed).eraseToAnyUnitOfWork()", "health.save(changed).eraseToAnyUnitOfWork()"),
     # The mutant before this one writes the save into its new text, so this one's is the second.
     Mutant("replacewritesoriginal", H, "health.save(changed)", "health.save(original)", nth=1),
+    # The look through the log for a probable repeat.
+    Mutant("repeatneverfound", R, "$0.isProbablyRepeated(by: entry.kind, at: entry.start)", "false"),
+    Mutant("anyentryrepeats", R, "$0.isProbablyRepeated(by: entry.kind, at: entry.start)", "true"),
+    Mutant("limitignored", R, "log.entries(in: window).eraseToAnyUnitOfWork().toAsyncSequence().timeout(limit, clock: clock)",
+           "log.entries(in: window).eraseToAnyUnitOfWork().toAsyncSequence().timeout(.seconds(1), clock: clock)"),
+    Mutant("oldestrepeatgiven", R, "$0.start < $1.start", "$0.start > $1.start"),
+    Mutant("repeatbeforemissed", R, "-MigraineEntry.repeatWindow", "0"),
+    Mutant("repeataftermissed", R, "entry.start.addingTimeInterval(MigraineEntry.repeatWindow)", "entry.start"),
 ]

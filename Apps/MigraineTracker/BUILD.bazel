@@ -43,6 +43,9 @@ swift_library(
         # The sync of the history and the log with the person's other devices, run after key sharing
         # and its state file registered (MigraineTrackerApp.swift).
         "//Sources/CloudSync",
+        # The gate its intents wait at, opened once the stores on disk are registered, and its App
+        # Shortcuts, whose named kinds of pain are refreshed (MigraineTrackerApp.swift).
+        "//Sources/SiriIntents",
         # Usage analytics: the client whose tracker every view tracks through, its record store on
         # disk and PostHog, the server it sends to (MigraineTrackerApp.swift).
         "//Sources/UsageAnalytics",
@@ -144,6 +147,10 @@ ios_application(
     # Composer bundle of three layers, each shown in its own appearance alone (`hidden-specializations`
     # in its icon.json), as rules_apple refuses an .appiconset once the app's minimum is iOS 26.
     app_icons = [":app_icon"],
+    # Siri's phrases and the intents behind them: read out of the module's sources into the app's
+    # Metadata.appintents, which is all Siri, Shortcuts and Spotlight know of them
+    # (app_intents_test). rules_apple reads one module alone, so every intent lives in it.
+    app_intents = ["//Sources/SiriIntents"],
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker",
     # HealthKit, to write migraines to Health as headaches and read other apps' back
     # (Sources/HealthService), and CloudKit in the app's iCloud container, where the person's devices
@@ -264,6 +271,15 @@ python_test(
         ":optimized": ["--absent"],
         "//conditions:default": ["--present"],
     }),
+    data = [":MigraineTracker"],
+)
+
+# The intents, phrases and App Shortcuts in the built app's Metadata.appintents, without which Siri
+# knows nothing of the app and nothing else fails.
+python_test(
+    name = "app_intents_test",
+    size = "medium",
+    src = "app_intents_test.py",
     data = [":MigraineTracker"],
 )
 

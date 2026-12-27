@@ -20,6 +20,7 @@ import PressureHistory
 import RiskQuestionModule
 import RootFeature
 import SharingRecord
+import SiriIntents
 import SwiftUI
 import SwiftUITracking
 import Trackers
@@ -91,6 +92,13 @@ struct MigraineTrackerApp: App {
         // Runs before anything resolves the stores, so keep them out of this struct's injected
         // properties: they initialize first.
         Self.registerFilesOnDisk()
+
+        // Siri and Shortcuts can run an intent in a process started in the background for it, while
+        // this runs. Each waits at the gate until here, so none can resolve the stores in memory.
+        Container.intentGate().open()
+        // Tells Siri the kinds of pain the person named, read from the log just registered; again as
+        // the app goes to the background, once more may have been logged.
+        HeadfrontShortcuts.updateAppShortcutParameters()
 
         // Made after the stores on disk and the state file are registered, as it resolves them.
         let deviceSync = DeviceSyncTrigger()
@@ -364,6 +372,7 @@ struct MigraineTrackerApp: App {
                         await shared
                     case .background:
                         weatherFillSchedule.scheduleBackgroundFill(identifier: Self.weatherFillTask)
+                        HeadfrontShortcuts.updateAppShortcutParameters()
                         // The usage events tracked so far written and flushed to the disk, as the
                         // system may stop the app from here on.
                         await analytics.client.synchronize()

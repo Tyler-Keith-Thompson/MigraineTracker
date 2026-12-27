@@ -1,5 +1,6 @@
 import MigraineLog
 import MigrainePrediction
+import RiskWords
 
 // One line rather than the main risk's title and details: the main kind's risk is the one the
 // screen is for, and a line for each other kind keeps them under it without pushing it off the

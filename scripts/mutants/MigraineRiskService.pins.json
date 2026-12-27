@@ -890,6 +890,16 @@
       "MigraineRiskServiceTests/runningWorksOutTheRiskAtOnceAndAfterEachFill()"
     ]
   },
+  "lastriskneverkept": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "MigraineRiskServiceLastRiskTests/aRiskWorkedOutWithoutTheForecastIsTheLastOneYetIsWorkedOutAgain()"
+    ]
+  },
+  "failureforgetslastrisk": {
+    "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
+      "LastRisksTests/aRiskThatCouldNotBeWorkedOutLeavesTheOneBefore(assessments:)"
+    ]
+  },
   "unsettledbyrecentreads": {
     "//Tests/MigraineRiskServiceTests:MigraineRiskServiceTests": [
       "MigraineRiskServiceLeftOutReadsTests/aRiskWorkedOutWithoutAForecastThatFailedIsWorkedOutAgain()",

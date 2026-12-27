@@ -49,6 +49,7 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/MigrainePrediction``
 - ``/LocalNotificationsModule``
 - ``/RiskQuestionModule``
+- ``/RiskWords``
 - ``/MigraineRiskService``
 - ``/LocationService``
 - ``/WeatherHistory``
@@ -68,3 +69,4 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/SampleData``
 - ``/UsageAnalyticsDrawer``
 - ``/CrashReportingDrawer``
+- ``/SiriIntents``

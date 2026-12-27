@@ -4,6 +4,7 @@ import MigrainePrediction
 import MigraineRiskService
 import Observation
 import PressureUnits
+import RiskWords
 import SwiftUI
 
 // A class the home screen's model holds rather than state of the screen's own: ViewInspector reads a

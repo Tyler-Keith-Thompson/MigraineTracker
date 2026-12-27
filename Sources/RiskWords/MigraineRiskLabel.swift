@@ -7,27 +7,27 @@ import PressureUnits
 // episodes the weather around now looks like, is the reason a person can check against their own
 // days. Rejected: the match in the title's place, which would let a few episodes' resemblance speak
 // louder than the model fitted to every hour.
-/// What the home screen shows and speaks for the risk of the person's main kind of pain: the level in
+/// What the app shows and speaks for the risk of the person's main kind of pain: the level in
 /// words, then how the weather around now compares with their episodes' and how sure the risk is,
 /// and all of it as one sentence for VoiceOver; or, before there is a risk, what it waits for. Each
 /// names the kind: "High migraine risk", "High joint pain risk".
-struct MigraineRiskLabel: Equatable {
+public struct MigraineRiskLabel: Equatable {
     /// The level of the risk, or `nil` when there's no level to show.
-    let level: RiskLevel?
+    public let level: RiskLevel?
 
     /// The SF Symbol drawn beside the level, or `nil` when there's no level to show. It only
     /// decorates: the words say the same.
-    var symbolName: String? { level?.symbolName }
+    public var symbolName: String? { level?.symbolName }
     /// The level in words, "High migraine risk", or what the section is when there's none.
-    let title: String
+    public let title: String
     /// The line under the title at a glance: how the weather compares with the episodes' in a few
     /// words, or why there's no risk to show.
-    let summary: [String]
+    public let summary: [String]
     /// The lines the screen's details hold: the span the risk is for, how the weather compares with
     /// the episodes' in full and how sure the risk is; none when there's no risk to show.
-    let details: [String]
+    public let details: [String]
     /// The title and the details as one sentence for VoiceOver.
-    let accessibilityLabel: String
+    public let accessibilityLabel: String
 
     /// The label for the risk of `kind`, its pressures in `unit`, written for `locale`.
     ///
@@ -36,7 +36,7 @@ struct MigraineRiskLabel: Equatable {
     ///   - kind: The kind of pain it is the risk of.
     ///   - unit: The unit pressures show in.
     ///   - locale: The language and region the numbers are written for.
-    init(_ risk: MigraineRisk, of kind: PainKind, unit: PressureUnit, locale: Locale) {
+    public init(_ risk: MigraineRisk, of kind: PainKind, unit: PressureUnit, locale: Locale) {
         let title = risk.level.title(of: kind)
         let match = MigraineMatchSentence(risk.match, of: kind, unit: unit, locale: locale)
         let certainty = Self.certainty(risk.certainty, from: risk.migrainesLogged, of: kind)
@@ -70,7 +70,7 @@ struct MigraineRiskLabel: Equatable {
     /// - Parameters:
     ///   - missing: What the history lacks.
     ///   - kind: The kind of pain the model is of.
-    init(_ missing: InsufficientData, of kind: PainKind) {
+    public init(_ missing: InsufficientData, of kind: PainKind) {
         switch missing {
         case .migraines(let remaining):
             let sentence = "Log \(kind.toLog(remaining: remaining)) and Headfront will start estimating your risk."
@@ -91,7 +91,7 @@ struct MigraineRiskLabel: Equatable {
     /// from.
     ///
     /// - Parameter kind: The kind of pain it is the risk of.
-    static func noRecentWeather(of kind: PainKind) -> MigraineRiskLabel {
+    public static func noRecentWeather(of kind: PainKind) -> MigraineRiskLabel {
         let detail = "It shows once weather data for the last 3 hours is in."
         return MigraineRiskLabel(level: nil, title: "\(kind.title) risk", summary: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
     }
@@ -99,7 +99,7 @@ struct MigraineRiskLabel: Equatable {
     /// The label when the history or the log couldn't be read for the risk of `kind`.
     ///
     /// - Parameter kind: The kind of pain it is the risk of.
-    static func unavailable(of kind: PainKind) -> MigraineRiskLabel {
+    public static func unavailable(of kind: PainKind) -> MigraineRiskLabel {
         let detail = "The risk couldn't be worked out. It tries again when new weather data comes in."
         return MigraineRiskLabel(level: nil, title: "\(kind.title) risk", summary: [detail], accessibilityLabel: "\(kind.title) risk. \(detail)")
     }
@@ -111,7 +111,7 @@ struct MigraineRiskLabel: Equatable {
     ///   - kind: The kind of pain it is the risk of.
     ///   - unit: The unit pressures show in.
     ///   - locale: The language and region the numbers are written for.
-    init(_ assessment: RiskAssessment, of kind: PainKind, unit: PressureUnit, locale: Locale) {
+    public init(_ assessment: RiskAssessment, of kind: PainKind, unit: PressureUnit, locale: Locale) {
         switch assessment {
         case .risk(let risk): self.init(risk, of: kind, unit: unit, locale: locale)
         case .insufficientData(let missing): self.init(missing, of: kind)
@@ -136,7 +136,7 @@ struct MigraineRiskLabel: Equatable {
 extension PainKind {
     /// The entries of the kind still to log, after "Log": "your first migraine" when none is logged
     /// yet, "3 more migraines" otherwise.
-    func toLog(remaining: Int) -> String {
+    package func toLog(remaining: Int) -> String {
         remaining == MigrainePredictor.migrainesNeeded ? "your \(first)" : counted(more: remaining)
     }
 }
@@ -145,7 +145,7 @@ extension RiskLevel {
     // A shape for each level, so they differ by more than their words: a check for low, a circled
     // mark for moderate, and a filled warning sign for high.
     /// The SF Symbol drawn for this level.
-    var symbolName: String {
+    package var symbolName: String {
         switch self {
         case .low: "checkmark.circle"
         case .moderate: "exclamationmark.circle"
@@ -154,7 +154,7 @@ extension RiskLevel {
     }
 
     /// The level of the risk of `kind` in words: "High migraine risk", "Low joint pain risk".
-    func title(of kind: PainKind) -> String {
+    package func title(of kind: PainKind) -> String {
         switch self {
         case .low: "Low \(kind.name) risk"
         case .moderate: "Moderate \(kind.name) risk"

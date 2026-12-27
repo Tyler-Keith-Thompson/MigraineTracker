@@ -7,7 +7,7 @@ import PressureUnits
 // room for one or two numbers, and the pressure is the one the screen already shows in that unit.
 // Rejected: every driver's size, the temperature's in the person's temperature unit too, which made
 // a paragraph of the explanation of one level.
-/// What the home screen says under the risk of the person's main kind of pain to explain it: whether
+/// What the app says under the risk of the person's main kind of pain to explain it: whether
 /// the weather around now looks like the weather around their episodes of the kind, and how.
 ///
 /// "The forecast looks like the days of your 2 migraines: pressure falling 0.21 inHg over the next 12

@@ -120,6 +120,18 @@ public protocol MigraineRiskService: Sendable {
     /// - Returns: Work that yields the risks worked out, and never throws but `CancellationError`.
     func assessment() -> any AsynchronousUnitOfWork<RiskAssessments<PainKind.Category>>
 
+    /// The risk last worked out for `kind` since the app launched and when, given at once, while another
+    /// is being worked out too.
+    ///
+    /// It may be out of date, or have been worked out without a forecast that couldn't be read, so it is
+    /// only for a caller that can't wait for ``assessment()``, which says how old it is. Neither
+    /// ``assessment()`` nor ``risks()`` gives it for that reason.
+    ///
+    /// - Parameter kind: The kind of pain.
+    /// - Returns: The risk and when it was worked out, or `nil` when none was, or when the log no longer
+    ///   holds what a risk of the kind needs.
+    func lastRisk(of kind: PainKind.Category) -> WorkedOutRisk?
+
     /// Works out the risks now, then again each time `stored` gives the readings a fill stored,
     /// until `stored` ends or the task is cancelled.
     ///
@@ -182,6 +194,7 @@ struct _MigraineRiskService: MigraineRiskService {
     let lastAlerts = LastAlertRecords()
     let lastHunchAlerts = LastHunchAlerts()
     private let lastAssessment = LastAssessment()
+    let lastRisks = LastRisks()
     let lastHealthReadGaps = LastHealthReadGaps()
 
     // A year: enough hours of each season to learn from, at a cost that stops growing with the
@@ -225,24 +238,6 @@ struct _MigraineRiskService: MigraineRiskService {
         return DeferredTask { try await service.serially { await service.assessAndTell() } }
     }
 
-    func run(after stored: SubjectSubscription<[PressureReading]>) async {
-        await assess()
-        do {
-            for try await _ in AsyncIteratorSequence(stored) {
-                await assess()
-            }
-        } catch {
-            Self.logger.debug("Working out the risk after each fill was cancelled")
-        }
-    }
-
-    /// Works out the risks after every one asked for before them, and tells every subscriber.
-    private func assess() async {
-        let service = self
-        // Only a queue cancelled as a whole throws here, which none is.
-        _ = try? await serially { await service.assessAndTell() }
-    }
-
     // Every risk goes through the one queue, so two can't both read the alert record before either
     // writes it and both notify. The queue's job runs to the end even when the caller is cancelled,
     // so the record is never left half written.
@@ -261,7 +256,7 @@ struct _MigraineRiskService: MigraineRiskService {
     // or reading would wait it out), and comparing what the stores hold (reading them is the cost).
     /// Works out the risks now, or gives those worked out last when nothing they were worked out
     /// from has changed since, and tells every subscriber; called in a job of the queue.
-    private func assessAndTell() async -> RiskAssessments<PainKind.Category> {
+    func assessAndTell() async -> RiskAssessments<PainKind.Category> {
         let now = clock.now
         let inputs = await inputs(at: now)
         let assessments: RiskAssessments<PainKind.Category>
@@ -277,6 +272,7 @@ struct _MigraineRiskService: MigraineRiskService {
             if outcome.isSettled {
                 lastAssessment.keep(outcome.assessments, from: inputs)
             }
+            lastRisks.record(outcome.assessments, at: now)
             assessments = outcome.assessments
         }
         self.assessments.send(assessments)

@@ -1,0 +1,65 @@
+{
+  "levellost": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineRiskLabelTests/aLowRiskShowsACheck()",
+      "MigraineRiskLabelTests/aRiskTheModelDecidesSaysWhatItComparedAndHowSureItIs()"
+    ]
+  },
+  "firstnever": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineRiskLabelTests/beforeTheFirstMigraineTheLabelSaysToLogIt()",
+      "MigraineRiskLabelTests/everyCountOfMigrainesStillNeededIsSaidAsItIs()"
+    ]
+  },
+  "lowlooksmoderate": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineRiskLabelTests/aLowRiskShowsACheck()"
+    ]
+  },
+  "nothingmatchedmatches": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineMatchSentenceTests/noEpisodeMatchedOverTheForecastSaysNothingInItLooksLikeThem()",
+      "MigraineMatchSentenceTests/noEpisodeMatchedOverTheLastDaySaysNothingInItLooksLikeThem()"
+    ]
+  },
+  "forecastalwaysnamed": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineMatchSentenceTests/noEpisodeMatchedOverTheLastDaySaysNothingInItLooksLikeThem()"
+    ]
+  },
+  "forecastalwaysopens": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineMatchSentenceTests/aMatchOverTheLastDayAloneSaysTheLastDayLooksLikeIt()",
+      "MigraineMatchSentenceTests/aMatchWithNoFeatureStandingOutNamesTheDaysAlone()",
+      "MigraineMatchSentenceTests/oneOfTwoEpisodesMatchedSaysWhichShareOfThem()",
+      "MigraineMatchSentenceTests/twoOfThreeEpisodesMatchedSaysWhichShareOfThem()"
+    ]
+  },
+  "driversalwayslisted": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineMatchSentenceTests/aMatchWithNoFeatureStandingOutNamesTheDaysAlone()",
+      "MigraineMatchSentenceTests/everyDriverIsSaidOnceInOrderAndNothingNamesACause()",
+      "MigraineMatchSentenceTests/oneOfTwoEpisodesMatchedSaysWhichShareOfThem()",
+      "MigraineMatchSentenceTests/twoOfThreeEpisodesMatchedSaysWhichShareOfThem()"
+    ]
+  },
+  "firstdriverofany": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineMatchSentenceTests/aMatchOverTheLastDayAloneSaysTheLastDayLooksLikeIt()",
+      "MigraineMatchSentenceTests/everyDriverIsSaidOnceInOrderAndNothingNamesACause()",
+      "MigraineMatchSentenceTests/risesAndTheLowsLevelAreSaidAsTheyAre()",
+      "MigraineMatchSentenceTests/thePressureIsWrittenInThePersonsUnit()",
+      "MigraineMatchSentenceTests/twoMigrainesAndAFrontAheadNameTheDaysAndWhatTheyShare()"
+    ]
+  },
+  "pressuredirection": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineMatchSentenceTests/risesAndTheLowsLevelAreSaidAsTheyAre()"
+    ]
+  },
+  "wordsdirection": {
+    "//Tests/RiskWordsTests:RiskWordsTests": [
+      "MigraineMatchSentenceTests/risesAndTheLowsLevelAreSaidAsTheyAre()"
+    ]
+  }
+}

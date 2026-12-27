@@ -6,7 +6,7 @@ import PressureUnits
 import PropertyBased
 import Sampling
 import Testing
-@testable import HomeFeature
+@testable import RiskWords
 @testable import MigrainePrediction
 
 // Each match is built from windows given by hand: an episode's, now's, and four ordinary days', each

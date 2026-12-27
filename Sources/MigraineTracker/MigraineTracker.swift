@@ -22,6 +22,7 @@
 @_exported import CloudSync
 @_exported import LocalNotificationsModule
 @_exported import RiskQuestionModule
+@_exported import RiskWords
 @_exported import MigraineRiskService
 @_exported import HealthService
 @_exported import MigraineLogging

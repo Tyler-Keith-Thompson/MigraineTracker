@@ -3,7 +3,7 @@ import MigraineLog
 import MigrainePrediction
 import PressureUnits
 import Testing
-@testable import HomeFeature
+@testable import RiskWords
 
 @Suite
 struct MigraineRiskLabelTests {

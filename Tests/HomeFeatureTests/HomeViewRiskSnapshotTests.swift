@@ -19,6 +19,7 @@ import MigraineRiskService
 import Mockable
 import PressureHistory
 import PressureUnits
+import RiskWords
 import SnapshotTesting
 import SwiftUI
 import Testing

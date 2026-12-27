@@ -2,6 +2,7 @@ import DesignSystem
 import MigraineLog
 import MigrainePrediction
 import PressureUnits
+import RiskWords
 import SwiftUI
 
 // What a person reads when they want more than the glance: closed until they open it, so the screen's

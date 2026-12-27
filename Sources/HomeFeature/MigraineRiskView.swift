@@ -1,6 +1,7 @@
 import DesignSystem
 import MigraineLog
 import MigrainePrediction
+import RiskWords
 import SwiftUI
 
 // The level and a line of why, as a glance needs; the span, the full match, how sure and the other
