@@ -9,11 +9,13 @@ import SwiftUI
 struct LoggedEntryActions<Content: View>: View {
     @ViewBuilder let content: Content
     @ScaledSpacing(.betweenGroups) private var spacing
+    // So two actions whose words wrap don't read as one.
+    @ScaledSpacing(.betweenItems) private var stackedSpacing
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: stackedSpacing))
             : AnyLayout(HStackLayout(alignment: .center, spacing: spacing))
         layout {
             content

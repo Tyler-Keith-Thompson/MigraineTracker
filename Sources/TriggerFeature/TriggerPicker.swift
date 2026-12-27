@@ -142,8 +142,13 @@ public struct TriggerPicker: View {
     }
 
     private func chip(_ title: String, isOn: Bool, hint: String = "", action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: symbolSpacing) {
+        // Over the words at the accessibility sizes, where beside them it leaves too little width for
+        // the longest word, which then breaks inside.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: symbolSpacing))
+            : AnyLayout(HStackLayout(spacing: symbolSpacing))
+        return Button(action: action) {
+            layout {
                 // Decoration: the "selected" trait says it to VoiceOver.
                 if isOn {
                     Image(systemName: "checkmark")
