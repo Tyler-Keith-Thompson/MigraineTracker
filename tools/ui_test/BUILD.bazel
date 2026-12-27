@@ -31,3 +31,14 @@ ios_xctestrun_runner(
     tags = ["manual"],
     visibility = ["//visibility:public"],
 )
+
+# The same, on an iPhone no other test uses, for `MigraineTrackerSpotlightTests`: it goes to the home
+# screen and searches there, which would take the app out from under a test running beside it.
+ios_xctestrun_runner(
+    name = "spotlight_runner",
+    device_type = "iPhone Air",
+    os_version = "27.2",
+    pre_action = ":uninstall_apps",
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)

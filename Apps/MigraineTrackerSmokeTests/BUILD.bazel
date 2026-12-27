@@ -4,7 +4,7 @@ load("//tools:swift_rules.bzl", "swift_library")
 swift_library(
     name = "MigraineTrackerSmokeTestsLibrary",
     testonly = True,
-    srcs = glob(["**/*.swift"]),
+    srcs = ["SmokeTests.swift"],
     module_name = "MigraineTrackerSmokeTests",
     target_compatible_with = ["@platforms//os:ios"],
 )
@@ -36,4 +36,28 @@ ios_ui_test(
     ],
     test_host = "//Apps/MigraineTracker",
     deps = [":MigraineTrackerSmokeTestsLibrary"],
+)
+
+swift_library(
+    name = "MigraineTrackerSpotlightTestsLibrary",
+    testonly = True,
+    srcs = ["SpotlightTests.swift"],
+    module_name = "MigraineTrackerSpotlightTests",
+    target_compatible_with = ["@platforms//os:ios"],
+)
+
+# The phrases for Siri, typed into Spotlight, which `just smoke` runs with the other two.
+ios_ui_test(
+    name = "MigraineTrackerSpotlightTests",
+    minimum_os_version = "26.0",
+    # Minutes longer the first time, while a simulator just made indexes the app's shortcuts.
+    timeout = "long",
+    # A simulator of its own, as the test leaves the app for the home screen (tools/ui_test).
+    runner = "//tools/ui_test:spotlight_runner",
+    tags = [
+        "external",
+        "manual",
+    ],
+    test_host = "//Apps/MigraineTracker",
+    deps = [":MigraineTrackerSpotlightTestsLibrary"],
 )

@@ -17,7 +17,7 @@ later.
 ```sh
 just run          # the app, in the simulator .bazelrc names
 just test         # lint, then every test, the view and snapshot tests in the simulator
-just smoke        # the XCUITest smoke test against the built app
+just smoke        # the XCUITest smoke tests against the built app
 just run-watch    # the Apple Watch app, in the watch simulator
 just watch-smoke  # checks the watch app launches
 just generate     # an Xcode project in xcode/, for the debugger and previews
@@ -235,7 +235,7 @@ Bazel is the only build. Its `BUILD.bazel` files are generated from `scripts/mod
 | `just docs` | The DocC site into `.build/docs` |
 | `just run` | The app in the simulator |
 | `just lint` | SwiftLint and a11y-check over every first-party target |
-| `just smoke` | The XCUITest smoke test against the built app |
+| `just smoke` | The XCUITest smoke tests against the built app |
 | `just phone-provision`, `just phone-install`, `just phone-install-release` | The connected iPhone, registered for signing; a debug or optimized build, installed on it once it is unlocked |
 | `just record-snapshots` | Every snapshot reference, re-recorded into the workspace |
 | `just generate` | An Xcode project from the Bazel graph, in `xcode/` |

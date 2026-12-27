@@ -45,9 +45,9 @@ app-header:
     mkdir -p fastlane/header
     xcrun swift tools/app_icon/draw-app-header.swift fastlane/header/AppStoreHeader.png
 
-[doc('The XCUITest smoke test: the built app, driven in the iPhone and iPad simulators (never cached)')]
+[doc("The XCUITest smoke tests: the built app in the iPhone and iPad simulators, and Siri's phrases in Spotlight (never cached)")]
 smoke:
-    {{BAZEL}} test //Apps/MigraineTrackerSmokeTests //Apps/MigraineTrackerSmokeTests:MigraineTrackerSmokeTestsIPad
+    {{BAZEL}} test //Apps/MigraineTrackerSmokeTests //Apps/MigraineTrackerSmokeTests:MigraineTrackerSmokeTestsIPad //Apps/MigraineTrackerSmokeTests:MigraineTrackerSpotlightTests
 
 [doc('Launch the Apple Watch app in the watch simulator, without the iPhone app')]
 run-watch:

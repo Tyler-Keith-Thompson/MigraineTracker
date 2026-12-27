@@ -46,7 +46,11 @@ final class SmokeTests: XCTestCase {
             "Your main kind of pain"
         ]
         for title in laterPages where app.staticTexts[title].waitForExistence(timeout: 5) {
-            app.buttons["Not now"].tap()
+            // A page shows its title and Skip alone until the system has said what was answered
+            // before, which a busy Mac makes slow.
+            let notNow = app.buttons["Not now"]
+            XCTAssertTrue(notNow.waitForExistence(timeout: 30), title)
+            notNow.tap()
         }
         let pressure = app.descendants(matching: .any)["pressure"]
         XCTAssertTrue(pressure.waitForExistence(timeout: 30))
