@@ -22,6 +22,9 @@ import SwiftUI
 /// buttons take a touch: a tap or a drag anywhere else on it reaches the chart under it, so the
 /// moment moves.
 ///
+/// Under the bands of all the weather it is compact too and has no "All readings", as the header and
+/// each band's label say the moment's time and values.
+///
 /// Its buttons are VoiceOver's, Voice Control's and Full Keyboard Access's to reach: "Clear", "All
 /// readings" with whether they're shown, and the add, by its words. Its words are hidden from
 /// VoiceOver, which hears the moment as the chart's value.
@@ -61,7 +64,7 @@ struct MomentCallout: View {
         VStack(alignment: .leading, spacing: lineSpacing) {
             // The chart's header over it says the time and the value, so where the callout is narrow
             // it keeps to what only it says, and stays shorter than the chart.
-            if (isCompact || dynamicTypeSize.isAccessibilitySize) && change == nil {
+            if keepsToWhatStarted && change == nil && !putsClearOverWords {
                 // A condition's chart has no change to head the callout, so what started then
                 // takes the line beside × rather than leaving it empty. × stands on the line's
                 // baseline and takes no height of its own: its 44-point target, taller than a
@@ -76,7 +79,7 @@ struct MomentCallout: View {
                 }
                 // Over "All readings" under it, whose target the overflowing × reaches into.
                 .zIndex(1)
-            } else if isCompact || dynamicTypeSize.isAccessibilitySize {
+            } else if keepsToWhatStarted {
                 compactHeading
                 started
             } else {
@@ -85,13 +88,17 @@ struct MomentCallout: View {
                 started
             }
             if isHeld {
-                if showsAll {
+                // Opened on another chart, it stays open for that one; here every value is over it, and
+                // no button would close it.
+                if showsAll, series != .allWeather {
                     others
                 }
                 // "All readings" and adding a migraine on one line while they fit, so the callout
                 // stays short; one over the other where they don't.
                 RowOrColumnLayout(spacing: rowSpacing, columnSpacing: 0) {
-                    allReadings
+                    if series != .allWeather {
+                        allReadings
+                    }
                     addButton
                 }
             }
@@ -105,6 +112,19 @@ struct MomentCallout: View {
         // Its buttons alone, so each is reached on its own; the words are the chart's value's.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("momentCallout")
+    }
+
+    /// Whether it leaves out the time and the chart's value, which are read off what is over it.
+    private var keepsToWhatStarted: Bool {
+        isCompact || dynamicTypeSize.isAccessibilitySize || series == .allWeather
+    }
+
+    // Under all the weather's bands the callout may be as tall as it needs, while over a chart a row
+    // for × alone would cover more of the line.
+    /// Whether × takes a row over the words at the accessibility sizes, where beside them it breaks
+    /// them mid-word.
+    private var putsClearOverWords: Bool {
+        dynamicTypeSize.isAccessibilitySize && series == .allWeather
     }
 
     // The time beside ×, which takes the corner a dismissal is looked for in, the time wrapping
@@ -151,12 +171,12 @@ struct MomentCallout: View {
         }
     }
 
-    /// The moment's pressure change over 3 hours on a pressure's chart, or nil on a condition's.
+    /// The moment's pressure change over 3 hours on a pressure's chart, or nil on any other.
     private var change: String? {
         switch series {
         case .pressure, .barometer:
             reading(of: series == .pressure ? .weather : .barometer).map(formatter.compactChange(of:)) ?? "— in 3 h"
-        case .temperature, .humidity, .airQuality:
+        case .allWeather, .temperature, .humidity, .airQuality:
             nil
         }
     }
@@ -186,6 +206,9 @@ struct MomentCallout: View {
 
     @ViewBuilder private var value: some View {
         switch series {
+        case .allWeather:
+            // Each band's label says its own.
+            EmptyView()
         case .pressure, .barometer:
             let reading = reading(of: series == .pressure ? .weather : .barometer)
             RowOrColumnLayout(spacing: rowSpacing) {
@@ -344,10 +367,11 @@ extension View {
 }
 
 extension HistorySeries {
-    /// Whether the series' chart draws `source`: the pressure the weather's, the barometer its own.
+    /// Whether the series' chart draws `source`: the pressure and all the weather the weather's, the
+    /// barometer its own.
     fileprivate func charts(_ source: PressureSource) -> Bool {
         switch (self, source) {
-        case (.pressure, .weather), (.barometer, .barometer): true
+        case (.allWeather, .weather), (.pressure, .weather), (.barometer, .barometer): true
         default: false
         }
     }
@@ -355,7 +379,7 @@ extension HistorySeries {
     /// Whether the series' chart draws `condition`.
     fileprivate func charts(_ condition: ConditionTimeline.Condition) -> Bool {
         switch (self, condition) {
-        case (.temperature, .temperature), (.humidity, .relativeHumidity), (.airQuality, .usAirQualityIndex): true
+        case (.allWeather, _), (.temperature, .temperature), (.humidity, .relativeHumidity), (.airQuality, .usAirQualityIndex): true
         default: false
         }
     }

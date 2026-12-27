@@ -9,6 +9,7 @@ import MigraineLog
 import MigrainePrediction
 import MigraineRiskService
 import Mockable
+import OptionalFeatures
 import PressureUnits
 import SharingRecord
 import SwiftUI
@@ -40,6 +41,8 @@ struct SettingsViewListTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -90,7 +93,8 @@ struct SettingsViewListTests {
                     "settingsData": "Off",
                     "settingsNotifications": "Off",
                     "settingsSync": "On",
-                    "settingsAnalytics": "Off"
+                    "settingsAnalytics": "Off",
+                    "settingsNewFeatures": "Off"
                 ]
                 var actual: [String: String] = [:]
                 var aboutValues: Int?
@@ -128,6 +132,8 @@ struct SettingsViewListTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -178,7 +184,8 @@ struct SettingsViewListTests {
                     "settingsData": "Calendar, Health and Medications on",
                     "settingsNotifications": "On",
                     "settingsSync": "Off",
-                    "settingsAnalytics": "On"
+                    "settingsAnalytics": "On",
+                    "settingsNewFeatures": "Off"
                 ]
                 var actual: [String: String] = [:]
 
@@ -232,6 +239,8 @@ struct SettingsViewListTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -337,6 +346,8 @@ struct SettingsViewListTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -383,9 +394,9 @@ struct SettingsViewListTests {
                 Container.temperatureUnitPreference.register { temperaturePreference }
                 let expectedLabels = [
                     "Units", "Your main kind of pain", "Data and permissions", "Notifications", "Sync", "Help improve Headfront",
-                    "About and sources"
+                    "Try new features", "About and sources"
                 ]
-                let expectedValues = ["Inches of mercury, Fahrenheit", "Migraine", "Off", "Off", "On", "Off", ""]
+                let expectedValues = ["Inches of mercury, Fahrenheit", "Migraine", "Off", "Off", "On", "Off", "Off", ""]
                 var actualLabels: [String] = []
                 var actualValues: [String] = []
 
@@ -423,6 +434,8 @@ struct SettingsViewListTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -475,6 +488,7 @@ struct SettingsViewListTests {
                     .notifications: "Off. No notification goes out.",
                     .sync: "Syncing with your other devices.",
                     .analytics: "Off. Nothing is noted.",
+                    .newFeatures: "Off. History shows one chart at a time.",
                     .about: "Data sources"
                 ]
                 var headersBefore: Int?

@@ -1,4 +1,5 @@
 import MigraineLog
+import OptionalFeatures
 import PressureUnits
 import UsageAnalytics
 
@@ -21,6 +22,8 @@ struct SettingsRowValues {
     let sync: SyncStep
     /// Whether usage analytics is on.
     let analyticsGranted: Bool
+    /// The optional features turned on.
+    let featuresOn: Set<OptionalFeature>
 
     /// What `page`'s row shows of its setting now, or nil for a page that holds none.
     func value(of page: SettingsPage) -> String? {
@@ -32,6 +35,7 @@ struct SettingsRowValues {
         case .notifications: notificationsOn ? "On" : "Off"
         case .sync: sync.value
         case .analytics: analyticsGranted ? "On" : "Off"
+        case .newFeatures: featuresOn.isEmpty ? "Off" : "\(featuresOn.count) on"
         case .about: nil
         }
     }

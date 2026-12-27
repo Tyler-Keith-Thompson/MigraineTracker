@@ -12,4 +12,17 @@ extension PressureMoment {
         let source: PressureSource = isForecast ? .forecast : .weather
         return conditions.first { $0.condition == condition && $0.source == source }
     }
+
+    /// The sea-level pressure the screen shows at the moment: the forecast's in a moment still to
+    /// come, the weather's otherwise; nil when the moment holds no line of it.
+    var shownPressure: Reading? {
+        let source: PressureSource = isForecast ? .forecast : .weather
+        return readings.first { $0.source == source }
+    }
+
+    /// The value of the condition a band of all the weather draws, as ``shownReading(of:)-(ConditionTimeline.Condition)``
+    /// gives it; nil for the pressure's.
+    func shownReading(of quantity: WeatherBand.Quantity) -> ConditionReading? {
+        conditions.first { quantity.draws($0.condition) }.flatMap { shownReading(of: $0.condition) }
+    }
 }

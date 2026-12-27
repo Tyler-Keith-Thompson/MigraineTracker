@@ -2,7 +2,7 @@ import DesignSystem
 import SwiftUI
 
 /// The chips that pick the one chart the history screen draws: "Pressure", "Barometer",
-/// "Temperature", "Humidity", "Air", in one row that scrolls sideways where they don't fit.
+/// "Temperature", "Humidity", "Air", with "All weather" first while the person tries it, in one row that scrolls sideways where they don't fit.
 ///
 /// The chosen one differs by more than its color: a fill and a thicker outline, and VoiceOver's
 /// "selected".

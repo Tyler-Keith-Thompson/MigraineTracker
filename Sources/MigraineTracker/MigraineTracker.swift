@@ -5,6 +5,7 @@
 @_exported import BarometerService
 @_exported import PressureUnits
 @_exported import Onboarding
+@_exported import OptionalFeatures
 @_exported import EnvelopeEncryption
 @_exported import KeySharing
 @_exported import PressureHistory

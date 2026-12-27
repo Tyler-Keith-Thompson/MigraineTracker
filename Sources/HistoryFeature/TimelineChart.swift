@@ -74,51 +74,12 @@ struct TimelineChart: View {
             if let start = forecast.first?.time {
                 forecastSpan(from: start)
             }
-            ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
-                // Under the line, from the plot's floor up to it, fading to clear, as Home's sparkline
-                // is filled; from the floor rather than from zero, which would pull every pressure
-                // chart's scale down to zero.
-                ForEach(segment, id: \.time) { point in
-                    AreaMark(
-                        x: .value("Time", point.time),
-                        yStart: .value(valueTitle, yDomain.lowerBound),
-                        yEnd: .value(valueTitle, point.value),
-                        series: .value("Stretch", index)
-                    )
-                    .foregroundStyle(areaFill)
-                }
-                // A series per segment, so the line stops at each gap rather than crossing it.
-                ForEach(segment, id: \.time) { point in
-                    LineMark(
-                        x: .value("Time", point.time),
-                        y: .value(valueTitle, point.value),
-                        series: .value("Stretch", index)
-                    )
-                    .foregroundStyle(Color.front)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
-                }
-                // A line of one point draws nothing, so a lone point shows as a dot.
-                if segment.count == 1, let point = segment.first {
-                    PointMark(x: .value("Time", point.time), y: .value(valueTitle, point.value))
-                        .foregroundStyle(Color.front)
-                }
-            }
-            // A series of its own after the line's, dashed in the line's color, so it reads as the same
-            // pressure going on, and apart from what was recorded by more than the shade.
-            ForEach(forecast, id: \.time) { point in
-                LineMark(
-                    x: .value("Time", point.time),
-                    y: .value(valueTitle, point.value),
-                    series: .value("Stretch", segments.count)
-                )
-                .foregroundStyle(Color.front)
-                .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
-            }
+            TimelineLine(segments: segments, forecast: forecast, valueTitle: valueTitle, floor: yDomain.lowerBound)
             // Keyed by each entry's identifier rather than its place in the list: the segments'
-            // ForEach above is keyed by offset too, and keys two ForEach share give Swift Charts no
+            // ForEach (TimelineLine) is keyed by offset too, and keys two ForEach share give Swift Charts no
             // way to tell their marks apart as the content changes around them (the moment's rule
             // going, MT-124). An entry appended twice is one mark, as it is one start.
-            ForEach(uniqueMarked, id: \.id) { entry in
+            ForEach(marks.uniqueMarked, id: \.id) { entry in
                 let style = PainMarkStyle(entry.kind.category)
                 // The symbol only once the kinds need telling apart, so a log of migraines alone
                 // keeps its plain dashed lines.
@@ -205,7 +166,10 @@ struct TimelineChart: View {
                 }
             }
         }
-        .accessibilityChartDescriptor(self)
+        .accessibilityChartDescriptor(TimelineAudioGraph(
+            segments: segments, forecast: forecast, valueTitle: valueTitle, spokenValue: spokenValue,
+            name: name, summary: summary, timeStyle: span.timeStyle, period: period
+        ))
         .accessibilityIdentifier(identifier)
         // After the chart's own accessibility, which ignores its children, so the callout's buttons
         // are elements of their own; before the room for the symbols, so it lays out in the chart's
@@ -227,25 +191,9 @@ struct TimelineChart: View {
         selected.map(\.interval.start).flatMap { $0 <= span.domain.upperBound ? $0 : nil }
     }
 
-    /// The entries marked, the first of each identifier alone.
-    private var uniqueMarked: [MigraineEntry] {
-        var seen = Set<UUID>()
-        return marks.marked.filter { seen.insert($0.id).inserted }
-    }
-
-    // The line's own range with a tenth of it either side, so the line never touches the plot's top
-    // or its floor, where the fill starts; a flat line gets a unit either side.
     /// The values the chart's vertical axis spans.
     private var yDomain: ClosedRange<Double> {
-        let values = (segments.flatMap(\.self) + forecast).map(\.value).filter(\.isFinite)
-        guard let low = values.min(), let high = values.max() else { return 0 ... 1 }
-        let margin = high > low ? (high - low) / 10 : 1
-        return (low - margin) ... (high + margin)
-    }
-
-    /// The fill under the line: the front blue fading to clear from the top of the plot down.
-    private var areaFill: LinearGradient {
-        LinearGradient(colors: [Color.front.opacity(0.28), Color.front.opacity(0)], startPoint: .top, endPoint: .bottom)
+        (segments.flatMap(\.self) + forecast).paddedRange
     }
 
     // Labelled in the shade's top corner but at the accessibility sizes, where the word would be wider
@@ -281,10 +229,15 @@ struct TimelineChart: View {
         }
     }
 
-    // The chart reports the time under the finger while it's down and nil once it lifts, which
-    // keeps the moment rather than dropping it; the moment's start is what it reads back.
     /// The time the chart's selection stands at, which a drag moves.
     private var selection: Binding<Date?> {
+        Self.selection(of: selected, scrub: scrub)
+    }
+
+    // The chart reports the time under the finger while it's down and nil once it lifts, which
+    // keeps the moment rather than dropping it; the moment's start is what it reads back.
+    /// The time a chart's selection stands at, `selected`'s start, which a drag moves through `scrub`.
+    static func selection(of selected: PressureMoment?, scrub: @escaping (TimelineScrub.Action) -> Void) -> Binding<Date?> {
         Binding {
             selected?.interval.start
         } set: { date in
@@ -298,47 +251,6 @@ extension TimelineChart {
     struct Point {
         let time: Date
         let value: Double
-    }
-}
-
-extension TimelineChart: @MainActor AXChartDescriptorRepresentable {
-    /// The chart as an Audio Graph: time across, the value up, and the line's points as one series.
-    func makeChartDescriptor() -> AXChartDescriptor {
-        let points = segments.flatMap(\.self)
-        let times = (points + forecast).map(\.time.timeIntervalSinceReferenceDate)
-        let values = (points + forecast).map(\.value)
-        let timeStyle = span.timeStyle
-        let xAxis = AXNumericDataAxisDescriptor(
-            title: "Time",
-            range: (times.min() ?? 0) ... (times.max() ?? 0),
-            gridlinePositions: []
-        ) { time in
-            Date(timeIntervalSinceReferenceDate: time).formatted(timeStyle)
-        }
-        let yAxis = AXNumericDataAxisDescriptor(
-            title: valueTitle,
-            range: (values.min() ?? 0) ... (values.max() ?? 0),
-            gridlinePositions: [],
-            valueDescriptionProvider: spokenValue
-        )
-        let series = AXDataSeriesDescriptor(
-            name: name,
-            isContinuous: true,
-            dataPoints: points.map { AXDataPoint(x: $0.time.timeIntervalSinceReferenceDate, y: $0.value) }
-        )
-        let forecastSeries = AXDataSeriesDescriptor(
-            name: "Forecast",
-            isContinuous: true,
-            dataPoints: forecast.map { AXDataPoint(x: $0.time.timeIntervalSinceReferenceDate, y: $0.value) }
-        )
-        return AXChartDescriptor(
-            title: "\(name) over time, \(period.span)",
-            summary: summary,
-            xAxis: xAxis,
-            yAxis: yAxis,
-            additionalAxes: [],
-            series: forecast.isEmpty ? [series] : [series, forecastSeries]
-        )
     }
 }
 

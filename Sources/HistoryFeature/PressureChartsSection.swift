@@ -1,6 +1,7 @@
 import DesignSystem
 import Foundation
 import MigraineLog
+import OptionalFeatures
 import PressureTimelineModule
 import SwiftUI
 
@@ -16,6 +17,9 @@ import SwiftUI
 /// that adds a migraine at the moment. Once that button is tapped, the callout that says the
 /// migraine was added stands in its place while the rule stays at the moment, and the toggles for
 /// what came before it follow the chart.
+///
+/// While the person tries it, a chip before the others, "All weather", draws the weather's four in bands
+/// one above the other (``AllWeatherPanel``), whose callouts stand under them.
 ///
 /// A series with no readings in the period says so in place of its line and has no histogram; the
 /// barometer's chip shows only on a device with a barometer or while the period holds its readings
@@ -73,6 +77,8 @@ struct PressureChartsSection<Adding: View>: View {
     let barometerIsOnThisDevice: Bool
     /// What the words call this device, "iPhone" or "iPad", whose barometer they name.
     let deviceName: String
+    /// The features the person turned on, which offer all the weather's chart or don't.
+    let optionalFeatures: Set<OptionalFeature>
     /// What the screen shows under the chart for the migraine added: the toggles for what came
     /// before it.
     @ViewBuilder let adding: Adding
@@ -126,7 +132,9 @@ struct PressureChartsSection<Adding: View>: View {
                 firstEntry: loggedStarts?.filter { charts.interval.contains($0) }.min(),
                 formatter: formatter
             )
-            let offered = HistorySeries.offered(in: charts, barometerIsOnThisDevice: barometerIsOnThisDevice)
+            let offered = HistorySeries.offered(
+                in: charts, barometerIsOnThisDevice: barometerIsOnThisDevice, optionalFeatures: optionalFeatures
+            )
             // One stack of the charts' group and the histograms, rather than the two as siblings in
             // the screen's, so the group's zIndex ranks it over the histograms alone: on the section
             // as a whole it would land on both, which then tie, and the later would be drawn over the
@@ -206,12 +214,18 @@ struct PressureChartsSection<Adding: View>: View {
         )
     }
 
-    /// The chart of `series`, with the callout of the moment selected over it.
+    /// The chart of `series`, with the callout of the moment selected over it, or under all the
+    /// weather's bands.
     @ViewBuilder private func chart(_ series: HistorySeries, _ lines: Lines, isHeld: Bool) -> some View {
         let callout = showsCallout
             ? lines.moment.map { ChartCallout.moment(self.callout($0, series: series, lines: lines, isHeld: isHeld)) }
             : dynamicTypeSize.isAccessibilitySize ? nil : added.map(ChartCallout.added)
         switch series {
+        case .allWeather:
+            AllWeatherPanel(
+                charts: lines.charts, marks: lines.marks, firstEntry: lines.firstEntry, selected: lines.moment, pulse: lines.pulse,
+                formatter: lines.formatter, scrub: scrub, addMigraine: addMigraine, callout: callout
+            )
         case .pressure: timeline(lines.charts.weatherTimeline, forecast: lines.charts.forecastTimeline, lines, callout: callout)
         case .barometer: timeline(lines.charts.barometerTimeline, forecast: nil, lines, callout: callout)
         case .temperature: condition(lines.charts.temperatureTimeline, lines, callout: callout)

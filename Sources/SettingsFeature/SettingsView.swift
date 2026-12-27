@@ -8,6 +8,7 @@ import MigraineLog
 import MigrainePrediction
 import MigraineRiskService
 import OnboardingFeature
+import OptionalFeatures
 import PressureUnits
 import SwiftUI
 import SwiftUITracking
@@ -17,7 +18,7 @@ import UsageAnalytics
 /// The settings screen: a short list of rows under its title, each the name of a page, the setting's
 /// value now in muted words trailing it ("inHg · °F", "Migraine", "Health on", "Off") and a chevron,
 /// parted by hairlines, each pushing its page: Units, Your main kind of pain, Data and permissions,
-/// Notifications, Sync, Help improve Headfront, and About and sources.
+/// Notifications, Sync, Help improve Headfront, Try new features, and About and sources.
 ///
 /// Units holds the unit every pressure in the app shows in and the unit every temperature shows in,
 /// each picked from two large choices and kept for later launches. Until the person picks a
@@ -48,6 +49,9 @@ import UsageAnalytics
 /// until the person turns it on. Each unit picked and each flip of the sync switch and of the data
 /// switches is tracked through the environment's tracker, which records it only while that switch is on.
 ///
+/// "Try new features" holds a switch for each optional feature (``NewFeaturesPage``), off until the
+/// person turns it on, whose flips are never tracked.
+///
 /// About and sources holds two buttons, one that shows the onboarding again and one that lists the
 /// studies it cites, each in the screen's place, and the credit for the weather and air quality data.
 ///
@@ -66,6 +70,7 @@ public struct SettingsView: View {
     @ConstructorInjected(Container.medicationUsePreference) private var medicationUsePreference: MedicationUsePreference
     @ConstructorInjected(Container.settingsURLOpener) private var urlOpener: URLOpener
     @ConstructorInjected(Container.quietHoursPreference) private var quietHoursPreference: QuietHoursPreference
+    @ConstructorInjected(Container.optionalFeaturePreference) private var featurePreference: OptionalFeaturePreference
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
     @ConstructorInjected(Container.announcementService) private var announcements: AnnouncementService
     // SwiftUI builds the onboarding from `body`, outside any container, so it resolves its
@@ -92,6 +97,7 @@ public struct SettingsView: View {
     @State private var medicationStep = MedicationStep.checking
     @State private var syncStep: SyncStep
     @State private var analyticsGranted: Bool
+    @State private var featuresOn: Set<OptionalFeature>
     @State var sharingRecord = SharingRecordModel() // Internal, so tests read where the record stands.
     @State private var matchStep: MatchNotificationStep
     @State private var precisionStep = DayAheadPrecisionStep.checking
@@ -131,6 +137,7 @@ public struct SettingsView: View {
         _calendarStep = State(initialValue: CalendarStep(_calendarService.wrappedValue.access))
         _syncStep = State(initialValue: SyncStep(_deviceSync.wrappedValue.status))
         _analyticsGranted = State(initialValue: _analytics.wrappedValue.isGranted)
+        _featuresOn = State(initialValue: _featurePreference.wrappedValue.turnedOn)
         _matchStep = State(initialValue: MatchNotificationStep(isOn: _matchNotification.wrappedValue.isOn))
         _quietHours = State(initialValue: _quietHoursPreference.wrappedValue.quietHours)
         _inUse = State(initialValue: DataUsePreferences(
@@ -176,7 +183,7 @@ public struct SettingsView: View {
                         .font(.screenTitle)
                         .foregroundStyle(Color.ink)
                         .accessibilityAddTraits(.isHeader)
-                    rows
+                    SettingsRows(values: rowValues) { page = $0 }
                 }
                 // The rows span the width between the margins in a regular width too, so each value
                 // and chevron ends at the trailing margin; the pages hold their sentences to the
@@ -222,6 +229,7 @@ public struct SettingsView: View {
         .task { for await isOn in calendarUsePreference.updates() { inUse.set(.calendar, included: isOn) } }
         .task { for await isOn in healthUsePreference.updates() { inUse.set(.health, included: isOn) } }
         .task { for await isOn in medicationUsePreference.updates() { inUse.set(.medications, included: isOn) } }
+        .task { for await turnedOn in featurePreference.updates() { featuresOn = turnedOn } }
         .task(id: matchStep) {
             guard let next = await matchStep.outcome(preference: matchNotification) else { return }
             matchStep = next
@@ -238,32 +246,12 @@ public struct SettingsView: View {
         }
     }
 
-    // A row a page, each with where its setting stands, so the list answers most questions without
-    // opening one.
-    private var rows: some View {
-        let values = rowValues
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(SettingsPage.allCases.enumerated()), id: \.element) { index, page in
-                if index > 0 {
-                    Hairline()
-                }
-                SettingsRow(page, value: values.value(of: page), spokenValue: values.spokenValue(of: page)) {
-                    self.page = page
-                }
-            }
-        }
-    }
-
     @ViewBuilder private func pageView(_ page: SettingsPage) -> some View {
         switch page {
         case .units:
             UnitsPage(
-                unit: $unit,
-                temperatureUnit: $temperatureUnit,
-                lastPick: $lastPick,
-                unitPreference: unitPreference,
-                temperaturePreference: temperaturePreference,
-                announcements: announcements
+                unit: $unit, temperatureUnit: $temperatureUnit, lastPick: $lastPick,
+                unitPreference: unitPreference, temperaturePreference: temperaturePreference, announcements: announcements
             )
         case .mainKind:
             MainKindPage(
@@ -304,6 +292,8 @@ public struct SettingsView: View {
         case .analytics:
             AnalyticsPage(title: page.title, granted: $analyticsGranted, analytics: analytics, record: sharingRecord,
                           deviceName: deviceName, locale: locale)
+        case .newFeatures:
+            NewFeaturesPage(turnedOn: $featuresOn, preference: featurePreference)
         case .about:
             AboutPage(showOnboarding: { state = .onboarding }, showSources: { state = .sources })
         }
@@ -326,7 +316,7 @@ public struct SettingsView: View {
         SettingsRowValues(
             unit: unit, temperatureUnit: temperatureUnit, mainKind: mainKind,
             dataInUse: inUse.granted(calendar: calendarStep, health: healthStep, medications: medicationStep),
-            notificationsOn: matchStep.isOn, sync: syncStep, analyticsGranted: analyticsGranted
+            notificationsOn: matchStep.isOn, sync: syncStep, analyticsGranted: analyticsGranted, featuresOn: featuresOn
         )
     }
 }

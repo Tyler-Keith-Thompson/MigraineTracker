@@ -20,6 +20,7 @@ import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import Onboarding
+import OptionalFeatures
 import PressureHistory
 import PressureUnits
 import SettingsFeature
@@ -163,6 +164,8 @@ struct AppStoreScreenshots {
             let onboardingRecord = MockOnboardingRecord()
             given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
             Container.onboardingRecord.register { onboardingRecord }
+            Container.optionalFeatureDefaults.useProduction()
+            Container.optionalFeaturePreference.useProduction()
             // No place, so Home's barometer reading is kept without one; the forecast is read at the
             // newest weather reading's.
             let locationService = MockLocationService()
@@ -368,6 +371,8 @@ struct AppStoreScreenshots {
             given(onboardingRecord).seenPages.willReturn([])
             given(onboardingRecord).markSeen(.any).willReturn()
             Container.onboardingRecord.register { onboardingRecord }
+            Container.optionalFeatureDefaults.useProduction()
+            Container.optionalFeaturePreference.useProduction()
             // The onboarding finds which unseen pages were decided elsewhere before it shows: none
             // here, so it starts at its first page.
             let riskService = MockMigraineRiskService()

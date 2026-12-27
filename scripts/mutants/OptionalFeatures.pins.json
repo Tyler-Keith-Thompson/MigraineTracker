@@ -1,0 +1,81 @@
+{
+  "readsnothing": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeaturePreferencePropertyTests/turnedOnFollowsEveryChange()",
+      "OptionalFeaturePreferenceTests/aChangeThroughOneResolutionReachesTheUpdatesOfAnother()",
+      "OptionalFeaturePreferenceTests/aFeatureTurnedOnIsOn()",
+      "OptionalFeaturePreferenceTests/aFreshPreferenceOnTheSameDefaultsReadsTheFeatureTurnedOn()",
+      "OptionalFeaturePreferenceTests/aPickKeptUnderTheFeaturesOwnKeyIsRead()",
+      "OptionalFeaturePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()"
+    ]
+  },
+  "readseverything": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeaturePreferencePropertyTests/turnedOnFollowsEveryChange()",
+      "OptionalFeaturePreferenceTests/aChangeMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "OptionalFeaturePreferenceTests/aFeatureTurnedBackOffIsOff()",
+      "OptionalFeaturePreferenceTests/aPickOfAFeatureThisVersionDoesNotHaveTurnsNothingOn()",
+      "OptionalFeaturePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()",
+      "OptionalFeaturePreferenceTests/everyFeatureIsOffUntilThePersonTurnsItOn()"
+    ]
+  },
+  "readinverted": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeaturePreferencePropertyTests/turnedOnFollowsEveryChange()",
+      "OptionalFeaturePreferenceTests/aChangeMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "OptionalFeaturePreferenceTests/aChangeThroughOneResolutionReachesTheUpdatesOfAnother()",
+      "OptionalFeaturePreferenceTests/aFeatureTurnedBackOffIsOff()",
+      "OptionalFeaturePreferenceTests/aFeatureTurnedOnIsOn()",
+      "OptionalFeaturePreferenceTests/aFreshPreferenceOnTheSameDefaultsReadsTheFeatureTurnedOn()",
+      "OptionalFeaturePreferenceTests/aPickKeptUnderTheFeaturesOwnKeyIsRead()",
+      "OptionalFeaturePreferenceTests/aPickOfAFeatureThisVersionDoesNotHaveTurnsNothingOn()",
+      "OptionalFeaturePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()",
+      "OptionalFeaturePreferenceTests/everyFeatureIsOffUntilThePersonTurnsItOn()"
+    ]
+  },
+  "keyrenamed": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeaturePreferenceTests/aPickKeptUnderTheFeaturesOwnKeyIsRead()"
+    ]
+  },
+  "keyshared": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeaturePreferenceTests/aPickKeptUnderTheFeaturesOwnKeyIsRead()",
+      "OptionalFeaturePreferenceTests/aPickOfAFeatureThisVersionDoesNotHaveTurnsNothingOn()"
+    ]
+  },
+  "onnotkept": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeaturePreferencePropertyTests/turnedOnFollowsEveryChange()",
+      "OptionalFeaturePreferenceTests/aChangeThroughOneResolutionReachesTheUpdatesOfAnother()",
+      "OptionalFeaturePreferenceTests/aFeatureTurnedOnIsOn()",
+      "OptionalFeaturePreferenceTests/aFreshPreferenceOnTheSameDefaultsReadsTheFeatureTurnedOn()",
+      "OptionalFeaturePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()"
+    ]
+  },
+  "offnotkept": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeaturePreferencePropertyTests/turnedOnFollowsEveryChange()",
+      "OptionalFeaturePreferenceTests/aChangeMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "OptionalFeaturePreferenceTests/aFeatureTurnedBackOffIsOff()",
+      "OptionalFeaturePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()"
+    ]
+  },
+  "onnottold": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeaturePreferenceTests/aChangeThroughOneResolutionReachesTheUpdatesOfAnother()",
+      "OptionalFeaturePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()"
+    ]
+  },
+  "offnottold": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeaturePreferenceTests/aChangeMadeBeforeTheUpdatesWereAskedForDoesNotArrive()",
+      "OptionalFeaturePreferenceTests/eachChangeReachesAReaderOfTheUpdatesInOrder()"
+    ]
+  },
+  "standinginverted": {
+    "//Tests/OptionalFeaturesTests:OptionalFeaturesTests": [
+      "OptionalFeatureTests/theAllWeatherChartSaysItsNameWhatItDoesAndWhereItStands()"
+    ]
+  }
+}

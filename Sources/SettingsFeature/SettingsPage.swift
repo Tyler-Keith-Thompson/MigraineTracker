@@ -12,6 +12,8 @@ enum SettingsPage: Hashable, CaseIterable {
     case sync
     /// Usage analytics.
     case analytics
+    /// The features the person can try before they are for everyone.
+    case newFeatures
     /// The onboarding again, the studies it cites, and the credit for the weather and air data.
     case about
 
@@ -24,6 +26,7 @@ enum SettingsPage: Hashable, CaseIterable {
         case .notifications: "Notifications"
         case .sync: "Sync"
         case .analytics: "Help improve Headfront"
+        case .newFeatures: "Try new features"
         case .about: "About and sources"
         }
     }
@@ -37,6 +40,7 @@ enum SettingsPage: Hashable, CaseIterable {
         case .notifications: "Shows the forecast notification."
         case .sync: "Shows syncing with your other devices."
         case .analytics: "Shows whether you share how you use Headfront."
+        case .newFeatures: "Shows features you can try early."
         case .about: "Shows the introduction, its sources and the data's sources."
         }
     }
@@ -50,6 +54,7 @@ enum SettingsPage: Hashable, CaseIterable {
         case .notifications: "settingsNotifications"
         case .sync: "settingsSync"
         case .analytics: "settingsAnalytics"
+        case .newFeatures: "settingsNewFeatures"
         case .about: "settingsAbout"
         }
     }

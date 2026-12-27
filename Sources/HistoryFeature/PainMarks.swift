@@ -25,6 +25,12 @@ struct PainMarks: Equatable {
         isShown ? entries ?? [] : []
     }
 
+    /// The entries marked, the first of each identifier alone, as a chart draws them.
+    var uniqueMarked: [MigraineEntry] {
+        var seen = Set<UUID>()
+        return marked.filter { seen.insert($0.id).inserted }
+    }
+
     /// Whether the marks tell their kinds apart, by a symbol on each and a key under the charts:
     /// only while an entry marked isn't a migraine.
     var distinguishesKinds: Bool {

@@ -19,6 +19,7 @@ import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import Onboarding
+import OptionalFeatures
 import PressureHistory
 import PressureUnits
 import SnapshotTesting
@@ -57,6 +58,8 @@ struct RootViewIPadSnapshotTests {
             let onboardingRecord = MockOnboardingRecord()
             given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
             Container.onboardingRecord.register { onboardingRecord }
+            Container.optionalFeatureDefaults.useProduction()
+            Container.optionalFeaturePreference.useProduction()
             let locationService = MockLocationService()
             Container.barometerService.register { barometerService }
             Container.pressureHistoryStore.register {

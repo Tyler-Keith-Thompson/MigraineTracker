@@ -89,7 +89,7 @@ struct ConditionTimelinePanel: View {
         let condition = timeline.condition
         let locale = locale
         return TimelineChart(
-            segments: timeline.segments.map { $0.points.map { TimelineChart.Point(time: $0.time, value: $0.value) } },
+            segments: timeline.chartPoints,
             forecast: forecastPoints,
             valueTitle: condition.spokenName,
             axisLabel: { condition.digits($0, locale: locale) },
@@ -128,16 +128,10 @@ struct ConditionTimelinePanel: View {
         TimelineChart.adjust(direction, scrub: scrub)
     }
 
-    // Joined to the line's last point when the forecast's first hour follows it, as the pressure's
-    // is, so the dashes go on from where the line stops rather than a gap after it.
     /// The forecast's points as the chart draws them, from this line's last point when the forecast
     /// follows on from it; none without a forecast.
     private var forecastPoints: [TimelineChart.Point] {
-        let points = (forecast?.segments ?? []).flatMap(\.points)
-        guard let first = points.first else { return [] }
-        let last = timeline.segments.last?.points.last
-        let joined = last.flatMap { $0.time.addingTimeInterval(timeline.bucketWidth) == first.time ? [$0] : nil } ?? []
-        return (joined + points).map { TimelineChart.Point(time: $0.time, value: $0.value) }
+        (forecast?.chartPoints.flatMap(\.self) ?? []).going(onFrom: timeline.chartPoints.last?.last, every: timeline.bucketWidth)
     }
 
     /// What the chart draws, in words under its title: the unit, the forecast while it shows, and
@@ -190,5 +184,12 @@ struct ConditionTimelinePanel: View {
         return lowest == highest
             ? "at \(condition.spoken(range.lowerBound, locale: locale))"
             : "from \(lowest) to \(condition.spoken(range.upperBound, locale: locale))"
+    }
+}
+
+extension ConditionTimeline {
+    /// The line's runs as a chart draws them.
+    var chartPoints: [[TimelineChart.Point]] {
+        segments.map { $0.points.map { TimelineChart.Point(time: $0.time, value: $0.value) } }
     }
 }

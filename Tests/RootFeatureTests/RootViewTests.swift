@@ -21,6 +21,7 @@ import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import Onboarding
+import OptionalFeatures
 import PressureHistory
 import PressureUnits
 import SettingsFeature
@@ -66,6 +67,8 @@ struct RootViewTests {
                 given(onboardingRecord).seenPages.willReturn([])
                 given(onboardingRecord).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { onboardingRecord }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register {
                     let history = MockPressureHistoryStore()
@@ -178,6 +181,8 @@ struct RootViewTests {
                 let onboardingRecord = MockOnboardingRecord()
                 given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
                 Container.onboardingRecord.register { onboardingRecord }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let locationService = MockLocationService()
                 Container.barometerService.register { barometerService }
                 Container.pressureHistoryStore.register {
@@ -286,6 +291,8 @@ struct RootViewTests {
                 given(onboardingRecord).seenPages.willReturn([])
                 given(onboardingRecord).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { onboardingRecord }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()
                 given(historyStore).revision.willReturn(0)
@@ -395,6 +402,8 @@ struct RootViewTests {
                 let onboardingRecord = MockOnboardingRecord()
                 given(onboardingRecord).seenPages.willReturn(Set(OnboardingPage.allCases))
                 Container.onboardingRecord.register { onboardingRecord }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let locationService = MockLocationService()
                 Container.barometerService.register { barometerService }
                 let historyStore = MockPressureHistoryStore()

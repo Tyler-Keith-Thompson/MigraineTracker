@@ -12,6 +12,7 @@ import MigrainePrediction
 import MigraineRiskService
 import Mockable
 import SharingRecord
+import OptionalFeatures
 import SwiftUI
 import Synchronization
 import Testing
@@ -90,6 +91,8 @@ struct SettingsViewSharingRecordTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -243,6 +246,8 @@ struct SettingsViewSharingRecordTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -350,6 +355,8 @@ struct SettingsViewSharingRecordTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -452,6 +459,8 @@ struct SettingsViewSharingRecordTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -589,6 +598,8 @@ struct SettingsViewSharingRecordTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -745,6 +756,8 @@ struct SettingsViewSharingRecordTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()
@@ -874,6 +887,8 @@ struct SettingsViewSharingRecordTests {
                 let quietHours = MockQuietHoursPreference()
                 given(quietHours).quietHours.willReturn(.standard)
                 Container.quietHoursPreference.register { quietHours }
+                Container.optionalFeatureDefaults.useProduction()
+                Container.optionalFeaturePreference.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).dayAheadPrecision().willProduce {
                     DeferredTask { [PainKind.Category: DayAheadPrecision]() }.eraseToAnyUnitOfWork()

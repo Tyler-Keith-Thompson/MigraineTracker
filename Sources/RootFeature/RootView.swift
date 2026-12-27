@@ -5,6 +5,7 @@ import HomeFeature
 import InsightsFeature
 import Onboarding
 import OnboardingFeature
+import OptionalFeatures
 import SettingsFeature
 import SwiftUI
 import SwiftUITracking
@@ -20,7 +21,7 @@ import UsageAnalytics
 ///
 /// The bar is one level deep: each button shows its screen in place of the one showing, which
 /// stops, and the screen it shows starts afresh, so the home screen reads the pressure unit again
-/// after a change in Settings.
+/// after a change in Settings, and the history screen shows the optional features turned on there.
 ///
 /// Every screen under it names the device by its kind, "iPhone" or "iPad", through the
 /// environment's `deviceName`, which the app sets around it from the device's idiom.
@@ -30,6 +31,7 @@ import UsageAnalytics
 /// opted in to usage analytics.
 public struct RootView: View {
     @ConstructorInjected(Container.onboardingRecord) private var onboardingRecord: OnboardingRecord
+    @ConstructorInjected(Container.optionalFeaturePreference) private var featurePreference: OptionalFeaturePreference
     // SwiftUI builds the screens below from `body`, outside any container, so they resolve their
     // services in the one this view was made in.
     private let container = Container.current
@@ -41,7 +43,7 @@ public struct RootView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The view, resolving the onboarding record, and the screens it shows their services, from the
+    /// The view, resolving the onboarding record, the optional features turned on, and the screens it shows their services, from the
     /// current container.
     public init() {
         // Through the macro's stored resolver, since `onboardingRecord` is a computed property of
@@ -85,7 +87,8 @@ public struct RootView: View {
             }
         case .history:
             withContainer(container) {
-                HistoryView()
+                // Read each time the bar shows the screen, so a feature turned on in Settings is there.
+                HistoryView(optionalFeatures: featurePreference.turnedOn)
                     .trackScreen(ScreenName.history.rawValue)
             }
         case .insights:

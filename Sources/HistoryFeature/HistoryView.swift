@@ -8,6 +8,7 @@ import DesignSystem
 import HealthService
 import MigraineLog
 import MigraineLogging
+import OptionalFeatures
 import PressureHistory
 import PressureTimelineModule
 import PressureUnits
@@ -24,55 +25,47 @@ import WeatherHistory
 /// picks which to show: "All kinds", the first pick, or one kind alone, whose marks, entries in the
 /// callout and rows in the log are then all the screen shows. The pick holds across periods while
 /// the screen shows, and goes back to every kind when the last entry of its kind is deleted. While
-/// the log can't be read, the chips stay as it was last read, so the pick stays in view and can be
-/// changed.
+/// the log can't be read, the chips stay as it was last read.
 ///
 /// Chips over the chart pick which one it draws: the weather's sea-level pressure ("Pressure"), the
 /// barometer's, the temperature, the humidity or the US Air Quality Index ("Air"), the pressure to
-/// start with; the pick holds across periods. On a device with no barometer, such as an iPad, the
-/// barometer's chart holds the readings synced from the person's iPhone, named "Barometer, from your
-/// iPhone", and its chip shows only while the period holds some. Each line breaks where the history
-/// has a gap, over a fill of the front blue fading to clear, with a dashed upright line at the start
-/// of each entry logged in the period, which a button under the chart hides or shows again; they
-/// show to start with. Each kind of pain has its own color, and once an entry marked isn't a
-/// migraine, its own symbol over each mark and a line of the key under the chart. Over Day and Week
-/// the pressure, the temperature, the humidity and the air quality index go on dashed as the
-/// forecast in a shaded span.
+/// start with; the pick holds across periods. While the person tries it, "All weather", first in the
+/// row, is the one to start with: the weather's four in bands (``AllWeatherPanel``). On a device with
+/// no barometer, such as an iPad, the barometer's chart holds the readings synced from the person's
+/// iPhone, named "Barometer, from your iPhone", and its chip shows only while the period holds some.
+/// Each line breaks where the history has a gap, over a fill fading to clear, with a dashed upright
+/// line at the start of each entry logged in the period, which a button under the chart hides, in its
+/// kind's color and, once an entry marked isn't a migraine, with a symbol over it and a key under the
+/// chart. Over Day and Week every line but the barometer's goes on dashed as the forecast.
 ///
 /// A header over the chart shows its title and, in large type, its newest value. A finger dragged
-/// along the chart selects the moment under it, a solid upright line, with a light haptic each time
-/// it moves into another moment and a stronger one for a moment holding a migraine or a break in a
-/// line, and the header shows that moment's time and value. A callout over the top of the plot, on
-/// the half away from the finger, shows the moment's time, the chart's value there (a pressure with
-/// its change over the three hours before) and any migraine that started in it, drawn over the chart
-/// so nothing on the screen moves. Lifting the finger holds the moment and the callout, which then
-/// offers × to clear it, "All readings" for every other series' value there, and "Add a migraine
-/// here", until ×, another period or another chart; a tap elsewhere on the chart, the callout's own
-/// card included, moves it there. The callout keeps one width while the moment stays in one half of
-/// the chart. VoiceOver steps the moment with a swipe up or down on the chart and reads it as the
-/// chart's value; the chart also plays as an Audio Graph.
+/// along the chart selects the moment under it, a solid upright line, with a light haptic at each new
+/// moment and a stronger one at a moment holding a migraine or a break in a line, and the header shows
+/// that moment's time and value. A callout over the top of the plot, on the half away from the finger,
+/// shows the same, a pressure's change over the three hours before and any migraine that started then,
+/// drawn over the chart so nothing on the screen moves. Lifting the finger holds the moment and the
+/// callout, which then offers × to clear it, "All readings" for every other series' value there, and
+/// "Add a migraine here", until ×, another period or another chart; a tap elsewhere on the chart, the
+/// callout's own card included, moves it there. VoiceOver steps the moment with a swipe up or down on
+/// the chart and reads it as the chart's value; the chart also plays as an Audio Graph.
 ///
 /// With a moment held, the callout's "Add a migraine here" button, or a VoiceOver action on the
 /// chart, adds the person's main kind of pain there at once (``MigraineAddition``): marked and
 /// counted as soon as it is saved, a callout in the moment's callout's place says so, with Undo for
 /// ten seconds and Change time, which opens a sheet with a wheel of the day, hour and minute. Where
-/// the start it adds at isn't the moment's own, as at a moment longer than an hour, which adds at its
-/// middle, the button says that start: "Add a migraine at 8:00 PM".
+/// the start isn't the moment's own, the button says it: "Add a migraine at 8:00 PM".
 ///
 /// Under the chart, "Time at each pressure", closed until opened, holds a histogram of each source in
 /// horizontal bars (``PressureHistogramPanel``). A series with no readings in the period says so in
-/// place of its line, and a source with none has no histogram; with neither, the heading goes too.
-/// Pressures are in the person's unit, read each time the period changes; when the history can't be
-/// read, one sentence replaces the charts.
+/// place of its line, and a source with none has no histogram. Pressures are in the person's unit;
+/// when the history can't be read, one sentence replaces the charts.
 ///
 /// Last, a row "Your log (3)" opens the log on a screen of its own (``HistoryLog``), where each entry
-/// says what came before it, offers the toggles for it, can have when it started and its kind
-/// changed, and can be deleted after asking, from Apple Health too; the log says once each is done.
-/// A deletion the person confirmed, and a change saved, run to the end even when they go back meanwhile.
+/// can be changed and, after asking, deleted, from Apple Health too. A deletion the person confirmed,
+/// and a change saved, run to the end even when they go back meanwhile.
 ///
-/// Under it, "Add a past migraine" opens the same sheet for a migraine not on the charts, from any
-/// day before up to now; Save adds it the same way, its callout, Undo, Change time and toggles under
-/// the button.
+/// Under it, "Add a past migraine" opens the same sheet for any time up to now; Save adds it the same
+/// way, its callout, Undo, Change time and toggles under the button.
 public struct HistoryView: View {
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
@@ -120,9 +113,8 @@ public struct HistoryView: View {
     // Apart from `deletion` and `triggerEditing`, for theirs: a change of an entry's start or kind
     // runs over any list, and its sheet over the log.
     @State private var entryChange = EntryChange.closed
-    // An input to which chart shows, like the period, and kept across periods; the pressure to start
-    // with, as it is what the screen is for.
-    @State private var series = HistorySeries.pressure
+    // An input to which chart shows, like the period, and kept across periods.
+    @State private var series: HistorySeries
     // The person's choice while the screen shows; closed to start with, as the bars drop the time.
     @State private var showsHistograms = false
     // The person's choice while the screen shows, kept as the moment moves, as one who opened every
@@ -149,9 +141,17 @@ public struct HistoryView: View {
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
+    let optionalFeatures: Set<OptionalFeature> // Internal, so the app's first view's tests read what it hands over.
 
+    // Handed in rather than read here: they change only in Settings, which never shows beside this
+    // screen, so no chart comes or goes under the person's finger.
     /// The screen, resolving its stores, services, preferences and clocks from the current container.
-    public init() { }
+    ///
+    /// - Parameter optionalFeatures: The features the person turned on; none by default.
+    public init(optionalFeatures: Set<OptionalFeature> = []) {
+        self.optionalFeatures = optionalFeatures
+        _series = State(initialValue: .first(with: optionalFeatures))
+    }
 
     public var body: some View {
         // Its own stack, as no screen around it gives one, for the log it pushes.
@@ -192,7 +192,8 @@ public struct HistoryView: View {
                         calendar: calendar,
                         timeZone: timeZone,
                         barometerIsOnThisDevice: barometerService.isAvailable,
-                        deviceName: deviceName
+                        deviceName: deviceName,
+                        optionalFeatures: optionalFeatures
                     ) {
                         adding.panel(for: .chartMoment)
                     }

@@ -102,7 +102,7 @@ struct PressureTimelinePanel: View {
         let unit = timeline.unit.dimension
         let style = style
         return TimelineChart(
-            segments: timeline.segments.map { $0.points.map { TimelineChart.Point(time: $0.time, value: $0.pressure.value) } },
+            segments: timeline.chartPoints(in: timeline.unit),
             forecast: forecastPoints,
             valueTitle: "Pressure",
             axisLabel: { Measurement(value: $0, unit: unit).formatted(style).digits },
@@ -141,17 +141,11 @@ struct PressureTimelinePanel: View {
         TimelineChart.adjust(direction, scrub: scrub)
     }
 
-    // Joined to the line's last point when the forecast's first hour follows it, so the dashes go on
-    // from where the line stops rather than a gap after it.
     /// The forecast's points as the chart draws them, from this line's last point when the forecast
     /// follows on from it; none without a forecast.
     private var forecastPoints: [TimelineChart.Point] {
-        let unit = timeline.unit.dimension
-        let points = (forecast?.segments ?? []).flatMap(\.points)
-        guard let first = points.first else { return [] }
-        let last = timeline.segments.last?.points.last
-        let joined = last.flatMap { $0.time.addingTimeInterval(timeline.bucketWidth) == first.time ? [$0] : nil } ?? []
-        return (joined + points).map { TimelineChart.Point(time: $0.time, value: $0.pressure.converted(to: unit).value) }
+        (forecast?.chartPoints(in: timeline.unit).flatMap(\.self) ?? [])
+            .going(onFrom: timeline.chartPoints(in: timeline.unit).last?.last, every: timeline.bucketWidth)
     }
 
     /// What the chart draws, in words under its title: the unit, the forecast while it shows, and
@@ -207,6 +201,13 @@ struct PressureTimelinePanel: View {
         let lowest = range.lowerBound.formatted(style)
         let highest = range.upperBound.formatted(style)
         return lowest == highest ? "at \(lowest.spoken)" : "from \(lowest.digits) to \(highest.spoken)"
+    }
+}
+
+extension PressureTimeline {
+    /// The line's runs as a chart draws them, each point's pressure in `unit`.
+    func chartPoints(in unit: PressureUnit) -> [[TimelineChart.Point]] {
+        segments.map { $0.points.map { TimelineChart.Point(time: $0.time, value: $0.pressure.converted(to: unit.dimension).value) } }
     }
 }
 
