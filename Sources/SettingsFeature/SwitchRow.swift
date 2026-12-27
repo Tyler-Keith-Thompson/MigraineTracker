@@ -63,12 +63,14 @@ private struct SwitchGlyph: View {
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 31
     @ScaledMetric(relativeTo: .body) private var inset: CGFloat = 2
 
+    // Circular rather than continuous corners, as DesignSystem's capsule buttons have: continuous ones
+    // at half the height flatten into straight ends, which the outline drew as square blocks.
     var body: some View {
         ZStack(alignment: isOn ? .trailing : .leading) {
             if isOn {
-                Capsule().fill(Color.front)
+                Capsule(style: .circular).fill(Color.front)
             } else {
-                Capsule().strokeBorder(Color.inkMuted, lineWidth: 2)
+                Capsule(style: .circular).strokeBorder(Color.inkMuted, lineWidth: 2)
             }
             Circle()
                 .fill(isOn ? Color.onFront : Color.inkMuted)
