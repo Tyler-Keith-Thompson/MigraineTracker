@@ -6,7 +6,7 @@
 # equivalent to the original.
 #
 # Known equivalent mutants (they survive by design): none planted. Not planted as equivalent:
-# featureSamples(in:)'s cancellation check after a kind fails, which only keeps a cancellation from
+# featureSamples(of:in:)'s cancellation check after a kind fails, which only keeps a cancellation from
 # being logged as a failed kind (the loop's check before the next kind, or healthSamples(in:)'s after
 # the last, throws CancellationError either way), and the stand-in store's featureRequestStatus(of:)
 # (see below).
@@ -35,6 +35,7 @@ TESTS = ["HealthServiceTests"]
 S = "HealthService.swift"
 H = "_HealthStore.swift"
 HS = "HealthSamples.swift"
+HE = "Headache.swift"
 M = "HealthService+Medications.swift"
 FS = "HealthStore+FeatureSamples.swift"
 HU = "HealthUsePreference.swift"
@@ -95,9 +96,9 @@ MUTANTS = [
     Mutant("ownkept", S, "!$0.isFromThisApp", "true"),
     Mutant("outsidekept", S, "interval.contains($0.start)", "true"),
     Mutant("latestfirst", S, "$0.start < $1.start", "$0.start > $1.start"),
-    Mutant("unspecifiedreadmild", S, "severity = nil", "severity = .mild", mode="stmt"),
-    Mutant("notpresentkept", S, "return nil", "severity = nil", mode="stmt"),
-    Mutant("severereadmoderate", S, "severity = .severe", "severity = .moderate", mode="stmt"),
+    Mutant("unspecifiedreadmild", HE, "severity = nil", "severity = .mild", mode="stmt"),
+    Mutant("notpresentkept", HE, "return nil", "severity = nil", mode="stmt"),
+    Mutant("severereadmoderate", HE, "severity = .severe", "severity = .moderate", mode="stmt"),
     # The stand-in store, the production one off iOS.
     Mutant("standinavailable", H, "false", "true"),
     Mutant("standinasksilent", H, "        throw HealthServiceError.unavailable", "", mode="stmt", nth=1),
@@ -230,12 +231,18 @@ MUTANTS = [
     # first, while its condition occurs once.
     Mutant("healthswitchignored", S, "healthUse.isOn", "true"),
     Mutant("healthswitchalwaysoff", S, "healthUse.isOn", "false"),
-    Mutant("medicationswitchignored", S, "                guard medicationUse.isOn else { return samples }", "", mode="stmt"),
-    Mutant("medicationswitchoffdropskinds", S, "guard medicationUse.isOn else { return samples }", "guard medicationUse.isOn else { return HealthSamples() }", mode="stmt"),
+    Mutant("medicationswitchignored", S, "                guard medicationUse?.isOn == true else { return samples }", "", mode="stmt"),
+    Mutant("medicationswitchoffdropskinds", S, "guard medicationUse?.isOn == true else { return samples }", "guard medicationUse?.isOn == true else { return HealthSamples() }", mode="stmt"),
     # The original, in medicationswitchoffdropskinds' else branch: its new text holds the first copy.
-    Mutant("medicationswitchalwaysoff", S, "medicationUse.isOn", "false", nth=1),
+    Mutant("medicationswitchalwaysoff", S, "medicationUse?.isOn == true", "false", nth=1),
     # The ternary's empty samples: the guard's comes first, the restriction's catch after.
     Mutant("healthswitchoffunread", S, "HealthSamples()", "HealthSamples(unreadKinds: Set(HealthDataType.allCases))", nth=1),
+    # The read of a few kinds: those kinds alone, and no medication.
+    Mutant("fewkindsreadall", S, "reading(types, in: interval, medicationUse: nil)", "reading(Set(HealthDataType.allCases), in: interval, medicationUse: nil)"),
+    # The original, in fewkindsreadall's else branch: its new text holds no copy of it.
+    Mutant("fewkindsreaddoses", S, "reading(types, in: interval, medicationUse: nil)", "reading(types, in: interval, medicationUse: medicationUse)"),
+    Mutant("everykindreadsnodoses", S, "reading(Set(HealthDataType.allCases), in: interval, medicationUse: medicationUse)", "reading(Set(HealthDataType.allCases), in: interval, medicationUse: nil)"),
+    Mutant("kindsnotpicked", FS, "types.contains(type)", "true"),
     # The switches themselves (HealthUsePreference.swift, MedicationUsePreference.swift).
     Mutant("healthswitchoffbydefault", HU, "defaults.object(forKey: Self.key) as? Bool ?? true", "defaults.object(forKey: Self.key) as? Bool ?? false"),
     Mutant("healthswitchoffnotkept", HU, "        defaults.set(false, forKey: Self.key)", "", mode="stmt"),

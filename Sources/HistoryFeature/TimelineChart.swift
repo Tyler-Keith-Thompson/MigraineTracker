@@ -272,7 +272,7 @@ struct TimelineSpan {
         firstPoint: Date?, period: HistoryPeriod, interval: DateInterval, firstEntry: Date?, locale: Locale, calendar: Calendar,
         timeZone: TimeZone
     ) {
-        let first = firstPoint ?? interval.start
+        let first = firstPoint ?? (period == .all ? firstEntry : nil) ?? interval.start
         let others = period == .all ? [firstEntry].compactMap(\.self) : [interval.start]
         let start = (others + [first]).min() ?? first
         domain = min(start, interval.end) ... interval.end

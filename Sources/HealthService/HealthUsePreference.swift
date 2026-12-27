@@ -10,8 +10,9 @@ import Mockable
 // module for three small types), and SettingsFeature (the services below it couldn't read it).
 // Apart from the medications' switch: HealthKit asks for them apart, and a person may want one
 // without the other.
-/// Whether the person lets the app use their Health data for its predictions, kept between launches:
-/// on until they turn it off. While it is off, ``HealthService/healthSamples(in:)`` reads no
+/// Whether the person lets the app use their Health data, for its predictions and on History's chart of
+/// all the weather, kept between launches: on until they turn it off. While it is off,
+/// ``HealthService/healthSamples(in:)`` and ``HealthService/healthSamples(of:in:)`` read no
 /// ``HealthDataType``, whatever the person shares in Health. The medications have a switch of their
 /// own (``MedicationUsePreference``), and the headaches written to Health and read back don't
 /// depend on it.
@@ -75,7 +76,7 @@ struct _HealthUsePreference: HealthUsePreference {
 extension Container {
     // Cached, as the unit preferences are: the changes reach their readers only through the one
     // preference's subject. Every read and write still goes to the defaults.
-    /// Whether the person lets the app use their Health data for its predictions, which the Health
+    /// Whether the person lets the app use their Health data, which the Health
     /// service reads at every read of the samples and Settings turns on and off.
     ///
     /// Tests register a `MockHealthUsePreference`, or resolve the real one over

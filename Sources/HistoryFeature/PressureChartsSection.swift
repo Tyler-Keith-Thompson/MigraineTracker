@@ -19,7 +19,8 @@ import SwiftUI
 /// what came before it follow the chart.
 ///
 /// While the person tries it, a chip before the others, "All weather", draws the weather's four in bands
-/// one above the other (``AllWeatherPanel``), whose callouts stand under them.
+/// one above the other, and the person's sleep and heart rate variability under them
+/// (``AllWeatherPanel``), whose callouts stand under them.
 ///
 /// A series with no readings in the period says so in place of its line and has no histogram; the
 /// barometer's chip shows only on a device with a barometer or while the period holds its readings
@@ -31,6 +32,9 @@ import SwiftUI
 struct PressureChartsSection<Adding: View>: View {
     /// What the charts show.
     let pressure: HistoryView.PressureState
+    /// The person's sleep and heart rate variability, which all the weather's chart shows under it, or nil
+    /// without either.
+    let health: HistoryHealth?
     /// Every entry the person logged that the filter shows, in any order, or nil while they aren't
     /// known (the log is being read, or couldn't be); those in the charts' period are marked, each
     /// by its kind, and the callout names the kind of each in the moment selected.
@@ -223,7 +227,7 @@ struct PressureChartsSection<Adding: View>: View {
         switch series {
         case .allWeather:
             AllWeatherPanel(
-                charts: lines.charts, marks: lines.marks, firstEntry: lines.firstEntry, selected: lines.moment, pulse: lines.pulse,
+                charts: lines.charts, health: health, marks: lines.marks, firstEntry: lines.firstEntry, selected: lines.moment, pulse: lines.pulse,
                 formatter: lines.formatter, scrub: scrub, addMigraine: addMigraine, callout: callout
             )
         case .pressure: timeline(lines.charts.weatherTimeline, forecast: lines.charts.forecastTimeline, lines, callout: callout)

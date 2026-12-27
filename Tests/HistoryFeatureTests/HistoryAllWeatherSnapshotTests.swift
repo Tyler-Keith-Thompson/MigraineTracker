@@ -133,6 +133,7 @@ struct HistoryAllWeatherSnapshotTests {
             // Not asked yet, so the screen showing writes nothing to Health.
             let healthService = MockHealthService()
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
@@ -244,6 +245,7 @@ enum AllWeatherLook: String, CaseIterable, Sendable, CustomStringConvertible {
     case lightXSmall = "light-xSmall"
     case darkXSmall = "dark-xSmall"
     case lightLarge = "light-large"
+    case darkLarge = "dark-large"
     case lightAccessibility5 = "light-accessibility5"
     case darkAccessibility5 = "dark-accessibility5"
 
@@ -252,14 +254,14 @@ enum AllWeatherLook: String, CaseIterable, Sendable, CustomStringConvertible {
     var colorScheme: ColorScheme {
         switch self {
         case .lightXSmall, .lightLarge, .lightAccessibility5: .light
-        case .darkXSmall, .darkAccessibility5: .dark
+        case .darkXSmall, .darkLarge, .darkAccessibility5: .dark
         }
     }
 
     var dynamicTypeSize: DynamicTypeSize {
         switch self {
         case .lightXSmall, .darkXSmall: .xSmall
-        case .lightLarge: .large
+        case .lightLarge, .darkLarge: .large
         case .lightAccessibility5, .darkAccessibility5: .accessibility5
         }
     }

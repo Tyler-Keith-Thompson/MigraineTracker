@@ -137,7 +137,8 @@ struct SettingsNewFeaturesTests {
                             )) != nil
                             actualNames = try view.findAll(SwitchRow.self).map { try $0.actualView().title }
                             actualSummary = (try? view.find(
-                                text: "Shows pressure, temperature, humidity and air quality together, one above the other, in History."
+                                text: "Shows pressure, temperature, humidity and air quality together, one above the other, in History. "
+                                    + "Your sleep and heart rate variability show under them when you share them in Health."
                             )) != nil
                             try readSwitch(view)
                             try view.find(viewWithAccessibilityIdentifier: "allWeatherChartSwitch").button().tap()

@@ -86,6 +86,7 @@ struct HistoryViewAllWeatherTests {
                 given(clock).now.willReturn(now)
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 let mainKind = MockMainPainKindPreference()
@@ -202,6 +203,7 @@ struct HistoryViewAllWeatherTests {
                 given(clock).now.willReturn(now)
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 let mainKind = MockMainPainKindPreference()
@@ -358,6 +360,7 @@ struct HistoryViewAllWeatherTests {
                 given(clock).now.willReturn(now)
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 let mainKind = MockMainPainKindPreference()
@@ -495,6 +498,7 @@ struct HistoryViewAllWeatherTests {
                 given(clock).now.willReturn(now)
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 let mainKind = MockMainPainKindPreference()
@@ -626,6 +630,7 @@ struct HistoryViewAllWeatherTests {
                 given(clock).now.willReturn(now)
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 let mainKind = MockMainPainKindPreference()
@@ -755,6 +760,7 @@ struct HistoryViewAllWeatherTests {
                 given(clock).now.willReturn(now)
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 let mainKind = MockMainPainKindPreference()
@@ -905,6 +911,7 @@ struct HistoryViewAllWeatherTests {
                 given(clock).now.willReturn(now)
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 let mainKind = MockMainPainKindPreference()
@@ -1027,6 +1034,7 @@ struct HistoryViewAllWeatherTests {
                 given(clock).now.willReturn(now)
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 let mainKind = MockMainPainKindPreference()
@@ -1146,6 +1154,7 @@ struct HistoryViewAllWeatherTests {
                 given(clock).now.willReturn(now)
                 let healthService = MockHealthService()
                 given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+                given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
                 let barometerService = MockBarometerService()
                 given(barometerService).isAvailable.willReturn(true)
                 let mainKind = MockMainPainKindPreference()

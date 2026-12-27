@@ -26,6 +26,7 @@
 @_exported import RiskWords
 @_exported import MigraineRiskService
 @_exported import HealthService
+@_exported import HealthTimelineModule
 @_exported import MigraineLogging
 @_exported import LocationService
 @_exported import WeatherHistory

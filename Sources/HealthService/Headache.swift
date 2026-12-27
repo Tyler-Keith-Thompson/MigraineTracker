@@ -17,3 +17,18 @@ public struct Headache: Sendable, Hashable {
         self.severity = severity
     }
 }
+
+extension Headache {
+    /// The headache `stored` records, or nil for a record that the person had none.
+    init?(_ stored: StoredHeadache) {
+        let severity: MigraineEntry.Severity?
+        switch stored.severity {
+        case .notPresent: return nil
+        case .unspecified: severity = nil
+        case .mild: severity = .mild
+        case .moderate: severity = .moderate
+        case .severe: severity = .severe
+        }
+        self.init(start: stored.start, end: stored.end, severity: severity)
+    }
+}

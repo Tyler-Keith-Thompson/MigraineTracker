@@ -14,13 +14,20 @@ import SwiftUI
 ///
 /// A finger on any band, or VoiceOver's swipe up or down on it, selects the moment on every band.
 /// Each band is one element for VoiceOver: what its line holds, or, once a moment is selected, the
-/// moment's time, the band's own value there, the other three and what started then.
+/// moment's time, the band's own value there, the others' and what started then.
+///
+/// Under the four, while the person shares them in Health and the period holds some, stand their sleep, a
+/// bar a night, and their heart rate variability, a level a day (``HealthBandChart``), each with the
+/// night or day its value is from. They have no forecast; the shade, the marks and the rule run through
+/// them too, and a moment selected reads the night before it and its own day.
 ///
 /// The callout stands under the bands rather than over them, as each value is read off its band's
 /// label: what started then, × and "Add a migraine here".
 struct AllWeatherPanel: View {
     /// The charts whose weather the bands draw.
     let charts: PressureCharts
+    /// The person's sleep and heart rate variability over the charts' period, or nil without either.
+    let health: HistoryHealth?
     /// The entries of the period the bands mark.
     let marks: PainMarks
     /// When the earliest entry in the period started, of any kind, whatever the filter shows, which
@@ -46,6 +53,7 @@ struct AllWeatherPanel: View {
 
     var body: some View {
         let bands = charts.bands(in: formatter.locale)
+        let healthBands = health?.bands(over: charts.period) ?? []
         let span = span(of: bands)
         VStack(alignment: .leading, spacing: lineSpacing) {
             ChartHeader(title: "All weather", reading: headerReading(bands))
@@ -53,8 +61,8 @@ struct AllWeatherPanel: View {
                 InlineNote(caption)
                     .accessibilityHidden(true)
             }
-            stack(bands, span: span)
-            if dynamicTypeSize.isAccessibilitySize, bands.contains(where: { !$0.isEmpty }) {
+            stack(bands, healthBands, span: span)
+            if dynamicTypeSize.isAccessibilitySize, !healthBands.isEmpty || bands.contains(where: { !$0.isEmpty }) {
                 TimelineEnds(span: span)
             }
             if let callout {
@@ -69,9 +77,10 @@ struct AllWeatherPanel: View {
         }
     }
 
-    private func stack(_ bands: [WeatherBand], span: TimelineSpan) -> some View {
+    private func stack(_ bands: [WeatherBand], _ healthBands: [HealthBand], span: TimelineSpan) -> some View {
         let newest = newest(of: bands)
-        let lastDrawn = bands.last { !$0.isEmpty }?.quantity
+        // The Health bands stand under the weather's, so the last of them writes the times.
+        let lastDrawn = healthBands.isEmpty ? bands.last { !$0.isEmpty }?.quantity : nil
         return VStack(alignment: .leading, spacing: bandSpacing) {
             ForEach(bands, id: \.quantity) { band in
                 VStack(alignment: .leading, spacing: lineSpacing) {
@@ -90,13 +99,16 @@ struct AllWeatherPanel: View {
                             span: span,
                             period: charts.period,
                             showsTimes: band.quantity == lastDrawn,
-                            spoken: spoken(band),
+                            spoken: spoken(band, health: healthBands),
                             selected: selected,
                             scrub: scrub,
                             addMigraine: addMigraine
                         )
                     }
                 }
+            }
+            ForEach(healthBands, id: \.quantity) { band in
+                healthBand(band, among: healthBands, span: span)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -147,8 +159,35 @@ struct AllWeatherPanel: View {
 
     /// What VoiceOver says of `band`: the moment selected, its own value first, or what its line holds
     /// and what is marked.
-    private func spoken(_ band: WeatherBand) -> String {
-        selected.map { formatter.spokenWeather($0, startingWith: band.quantity) } ?? "\(band.summary) \(marks.spoken(in: formatter.locale))"
+    private func spoken(_ band: WeatherBand, health: [HealthBand]) -> String {
+        selected.map { formatter.spokenWeather($0, startingWith: band.quantity, health: health) }
+            ?? "\(band.summary) \(marks.spoken(in: formatter.locale))"
+    }
+
+    /// One Health band's words and plot, the last of `bands` with the times under it.
+    private func healthBand(_ band: HealthBand, among bands: [HealthBand], span: TimelineSpan) -> some View {
+        VStack(alignment: .leading, spacing: lineSpacing) {
+            HealthBandLabel(band: band, value: formatter.value(of: band, at: selected), time: formatter.time(of: band, at: selected))
+                .accessibilityHidden(true)
+            HealthBandChart(
+                band: band,
+                span: span,
+                period: charts.period,
+                showsTimes: band.quantity == bands.last?.quantity,
+                spoken: spoken(band, health: bands),
+                summary: formatter.summary(of: band),
+                locale: formatter.locale,
+                selected: selected,
+                scrub: scrub,
+                addMigraine: addMigraine
+            )
+        }
+    }
+
+    /// What VoiceOver says of a Health band, as for a weather band.
+    private func spoken(_ band: HealthBand, health: [HealthBand]) -> String {
+        selected.map { formatter.spoken($0, startingWith: band, health: health) }
+            ?? "\(formatter.summary(of: band)) \(marks.spoken(in: formatter.locale))"
     }
 
     /// What the dashes are, in words under the header: the forecast while it shows and the marks while
@@ -212,5 +251,30 @@ struct WeatherBandLabel: View {
         }
         .padding(.trailing, .withinItem)
         .bandWords()
+    }
+}
+
+/// The row over a Health band: its name, its value, and the night or day the value is from; a week's mean
+/// says so on a line of its own, as the words don't fit beside the value on a phone.
+struct HealthBandLabel: View {
+    /// The band.
+    let band: HealthBand
+    /// The value with its unit, "7 h 12 min", or "No reading".
+    let value: String
+    /// "night to Dec 19", "Dec 19", "average a night, Dec 13 – 19, 2026", or nil with no value.
+    let time: String?
+
+    var body: some View {
+        switch band.timeline.grain {
+        case .day:
+            WeatherBandLabel(title: band.quantity.title, value: value, time: time)
+        case .week:
+            VStack(alignment: .leading, spacing: 0) {
+                WeatherBandLabel(title: band.quantity.title, value: value, time: nil)
+                if let time {
+                    WeatherBandLabel(title: time, value: nil, time: nil)
+                }
+            }
+        }
     }
 }

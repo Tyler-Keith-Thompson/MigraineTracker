@@ -1,0 +1,176 @@
+{
+  "threehourgap": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/theMainSleepIsTheLongestOfTheseSessions()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/recordsTwoHoursApartAreTwoSessions(gap:expectedHours:)"
+    ]
+  },
+  "gapinclusive": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/recordsTwoHoursApartAreTwoSessions(gap:expectedHours:)"
+    ]
+  },
+  "overlapstwice": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/theMainSleepIsTheLongestOfTheseSessions()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/overlappingRecordsAreCountedOnce()"
+    ]
+  },
+  "sessionendslast": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/theMainSleepIsTheLongestOfTheseSessions()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/overlappingRecordsAreCountedOnce()"
+    ]
+  },
+  "unsorted": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/theMainSleepIsTheLongestOfTheseSessions()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aNapDoesNotStandForTheNight()",
+      "HealthTimelineTests/aNightRunsFromItsFirstRecordToItsLastAndCountsTheTimeAsleep()",
+      "HealthTimelineTests/aWeeksMarkIsTheMeanOfItsRecordedNightsAndDays()"
+    ]
+  },
+  "nancounts": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/damagedSamplesAndASessionOfNoLengthGiveNothing()"
+    ]
+  },
+  "startunbounded": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/damagedSamplesAndASessionOfNoLengthGiveNothing()"
+    ]
+  },
+  "endunbounded": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/damagedSamplesAndASessionOfNoLengthGiveNothing()"
+    ]
+  },
+  "endunclipped": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aSessionPastNowIsAsLongAsItIsRecordedSoFar()"
+    ]
+  },
+  "nolengthisanight": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/damagedSamplesAndASessionOfNoLengthGiveNothing()"
+    ]
+  },
+  "nightbystart": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aNightAcrossTheSpansStartIsWholeAndDrawnInsideIt()",
+      "HealthTimelineTests/aNightRunsFromItsFirstRecordToItsLastAndCountsTheTimeAsleep()"
+    ]
+  },
+  "shortestnight": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aNapDoesNotStandForTheNight()",
+      "HealthTimelineTests/ofTwoSessionsOfOneLengthTheLaterIsTheNight()",
+      "HealthTimelineTests/recordsTwoHoursApartAreTwoSessions(gap:expectedHours:)"
+    ]
+  },
+  "tieearlier": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/ofTwoSessionsOfOneLengthTheLaterIsTheNight()"
+    ]
+  },
+  "minutesnothours": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aNapDoesNotStandForTheNight()",
+      "HealthTimelineTests/aNightAcrossAClockChangeCountsTheHoursThatPassed(year:month:day:expectedHours:expectedDay:)",
+      "HealthTimelineTests/aNightAcrossTheSpansStartIsWholeAndDrawnInsideIt()",
+      "HealthTimelineTests/aNightRunsFromItsFirstRecordToItsLastAndCountsTheTimeAsleep()",
+      "HealthTimelineTests/aNightThatEndsAsTheSpanStartsIsNotDrawn()",
+      "HealthTimelineTests/aSessionPastNowIsAsLongAsItIsRecordedSoFar()",
+      "HealthTimelineTests/aWeeksMarkIsTheMeanOfItsRecordedNightsAndDays()",
+      "HealthTimelineTests/overlappingRecordsAreCountedOnce()",
+      "HealthTimelineTests/recordsTwoHoursApartAreTwoSessions(gap:expectedHours:)"
+    ]
+  },
+  "damagedheartcounts": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/damagedSamplesAndASessionOfNoLengthGiveNothing()"
+    ]
+  },
+  "sumnotmean": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aDaysHeartRateVariabilityIsTheMeanOfTheSamplesThatBeganInIt()",
+      "HealthTimelineTests/aWeeksMarkIsTheMeanOfItsRecordedNightsAndDays()"
+    ]
+  },
+  "firstdaylate": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aNightAcrossTheSpansStartIsWholeAndDrawnInsideIt()",
+      "HealthTimelineTests/theSamplesAreReadFromEarlyEnoughForWholeFirstDays()"
+    ]
+  },
+  "weekfromspan": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aWeeksMarkIsTheMeanOfItsRecordedNightsAndDays()"
+    ]
+  },
+  "readnodaybefore": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/theSamplesAreReadFromEarlyEnoughForWholeFirstDays()"
+    ]
+  },
+  "weekatninetytwo": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/pastNinetyTwoDaysAMarkStandsForAWeek()"
+    ]
+  },
+  "neverbyweek": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aWeeksMarkIsTheMeanOfItsRecordedNightsAndDays()",
+      "HealthTimelineTests/pastNinetyTwoDaysAMarkStandsForAWeek()",
+      "HealthTimelineTests/theSamplesAreReadFromEarlyEnoughForWholeFirstDays()"
+    ]
+  },
+  "nightafteraday": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/aMomentIsToldTheNightHoldingItOrTheLastToEndInTheDayBefore(secondsFromMidnight:isTold:)"
+    ]
+  },
+  "nightdayexclusive": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/aMomentIsToldTheNightHoldingItOrTheLastToEndInTheDayBefore(secondsFromMidnight:isTold:)"
+    ]
+  },
+  "nightnotstarted": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/aMomentIsToldTheNightHoldingItOrTheLastToEndInTheDayBefore(secondsFromMidnight:isTold:)"
+    ]
+  },
+  "drawnoutside": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/aNightAcrossTheSpansStartIsWholeAndDrawnInsideIt()",
+      "HealthTimelineTests/aNightThatEndsAsTheSpanStartsIsNotDrawn()",
+      "HealthTimelineTests/aWeeksMarkIsTheMeanOfItsRecordedNightsAndDays()"
+    ]
+  },
+  "nolengthdrawn": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/aNightThatEndsAsTheSpanStartsIsNotDrawn()"
+    ]
+  },
+  "endsafternow": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/aDaysHeartRateVariabilityIsTheMeanOfTheSamplesThatBeganInIt()"
+    ]
+  }
+}

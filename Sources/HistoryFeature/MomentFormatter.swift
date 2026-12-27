@@ -203,17 +203,23 @@ struct MomentFormatter {
     /// The moment as VoiceOver says it on a band of all the weather: when it was, the band's own
     /// value, the other bands', and what started in it: "December 15, 2026, 3:00 – 4:00 PM.
     /// Temperature 68 degrees Fahrenheit. Weather sea-level pressure 29.92 inches of mercury. Relative
-    /// humidity 64 percent. US Air Quality Index 42, good. No migraine started."
-    func spokenWeather(_ moment: PressureMoment, startingWith quantity: WeatherBand.Quantity) -> String {
+    /// humidity 64 percent. US Air Quality Index 42, good. No migraine started."; and before what
+    /// started, the value of each band of `health` shown under the weather's.
+    func spokenWeather(_ moment: PressureMoment, startingWith quantity: WeatherBand.Quantity, health: [HealthBand]) -> String {
         let quantities = [quantity] + WeatherBand.Quantity.allCases.filter { $0 != quantity }
+        return spoken(moment, saying: quantities.map { spoken($0, at: moment) } + health.map { spoken($0, at: moment) })
+    }
+
+    /// The moment in words: when it was, `sentences`, and what started in it.
+    func spoken(_ moment: PressureMoment, saying sentences: [String]) -> String {
         let started = migraines(of: moment)
         let ending = started.hasSuffix(".") ? started : "\(started)."
-        return ([time(of: moment, spoken: true) + "."] + quantities.map { spoken($0, at: moment) } + [ending]).joined(separator: " ")
+        return ([time(of: moment, spoken: true) + "."] + sentences + [ending]).joined(separator: " ")
     }
 
     /// A band's value at the moment in a sentence: "Forecast temperature 52 degrees Fahrenheit.",
     /// "Relative humidity, no reading."
-    private func spoken(_ quantity: WeatherBand.Quantity, at moment: PressureMoment) -> String {
+    func spoken(_ quantity: WeatherBand.Quantity, at moment: PressureMoment) -> String {
         switch quantity {
         case .pressure:
             let source: PressureSource = moment.isForecast ? .forecast : .weather

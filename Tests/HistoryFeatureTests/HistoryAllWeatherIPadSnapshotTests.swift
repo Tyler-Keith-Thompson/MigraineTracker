@@ -129,6 +129,7 @@ struct HistoryAllWeatherIPadSnapshotTests {
             // Not asked yet, so the screen showing writes nothing to Health.
             let healthService = MockHealthService()
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
+            given(healthService).healthSamples(of: .any, in: .any).willProduce { _, _ in DeferredTask { HealthSamples() }.eraseToAnyUnitOfWork() }
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()

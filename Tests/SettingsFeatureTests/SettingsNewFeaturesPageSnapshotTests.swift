@@ -16,7 +16,7 @@ import UIKit
 struct SettingsNewFeaturesPageSnapshotTests {
     @Test(arguments: [ColorScheme.light, .dark], [DynamicTypeSize.xSmall, .accessibility5])
     func newFeaturesPageWithAFeatureOn(colorScheme: ColorScheme, dynamicTypeSize: DynamicTypeSize) throws {
-        let size = CGSize(width: 390, height: dynamicTypeSize.isAccessibilitySize ? 2_000 : 600)
+        let size = CGSize(width: 390, height: dynamicTypeSize.isAccessibilitySize ? 2_300 : 600)
         let preference = MockOptionalFeaturePreference()
 
         let sut = NewFeaturesPage(turnedOn: .constant([.allWeatherChart]), preference: preference)

@@ -129,6 +129,24 @@ public protocol HealthService: Sendable {
     ///   for the sheet's kinds, or `CancellationError` when it was cancelled.
     func healthSamples(in interval: DateInterval) -> any AsynchronousUnitOfWork<HealthSamples>
 
+    /// The samples of each kind in `types` alone that overlap `interval`, as work that runs when it is
+    /// executed, for a reader that needs a few kinds, such as a chart.
+    ///
+    /// Each kind is read by the rules of ``healthSamples(in:)``: only once the person has been asked
+    /// about it, a refused kind with no samples, one HealthKit couldn't read named in
+    /// ``HealthSamples/unreadKinds`` while the others are read, none while the person turned the app's
+    /// use of their Health data off (``HealthUsePreference``) as the work runs, and a cancellation
+    /// stopping the reads before the next. HealthKit is asked for no other kind, and for no
+    /// medication: ``HealthSamples/medicationDoses`` is `nil` and not named unread.
+    ///
+    /// - Parameters:
+    ///   - types: The kinds to read; none reads nothing.
+    ///   - interval: The span of time to read.
+    /// - Returns: Work that yields the samples, and throws ``HealthServiceError/cannotRead`` when
+    ///   HealthKit couldn't say whether the person was asked for the sheet's kinds, or
+    ///   `CancellationError` when it was cancelled.
+    func healthSamples(of types: Set<HealthDataType>, in interval: DateInterval) -> any AsynchronousUnitOfWork<HealthSamples>
+
     /// Which of their medications the person lets the app read the doses of, as work that runs when
     /// it is executed.
     ///
@@ -264,16 +282,29 @@ struct _HealthService: HealthService {
     // unread, so a model fitted without them is kept, as one fitted for a person who shares nothing
     // is, and isn't fitted again at every risk.
     func healthSamples(in interval: DateInterval) -> any AsynchronousUnitOfWork<HealthSamples> {
+        reading(Set(HealthDataType.allCases), in: interval, medicationUse: medicationUse)
+    }
+
+    func healthSamples(of types: Set<HealthDataType>, in interval: DateInterval) -> any AsynchronousUnitOfWork<HealthSamples> {
+        reading(types, in: interval, medicationUse: nil)
+    }
+
+    /// The work both reads of the samples are: `types` in `interval`, and the doses while
+    /// `medicationUse` is on, never without it.
+    private func reading(
+        _ types: Set<HealthDataType>,
+        in interval: DateInterval,
+        medicationUse: MedicationUsePreference?
+    ) -> any AsynchronousUnitOfWork<HealthSamples> {
         let store = store
         let healthUse = healthUse
-        let medicationUse = medicationUse
         return DeferredTask {
             guard store.isHealthDataAvailable else { return HealthSamples() }
             // As for the check above, the read throws its own error for any other of the store's.
             do {
-                let samples = healthUse.isOn ? try await store.featureSamples(in: interval) : HealthSamples()
+                let samples = healthUse.isOn ? try await store.featureSamples(of: types, in: interval) : HealthSamples()
                 try Task.checkCancellation()
-                guard medicationUse.isOn else { return samples }
+                guard medicationUse?.isOn == true else { return samples }
                 return try await Self.withMedicationDoses(samples, in: interval, from: store)
             } catch HealthServiceError.unavailable {
                 // A restriction HealthKit tells only once asked: no Health data, as without the store.
@@ -355,21 +386,6 @@ extension HeadacheSeverity {
         case .moderate: self = .moderate
         case .severe: self = .severe
         }
-    }
-}
-
-extension Headache {
-    /// The headache `stored` records, or nil for a record that the person had none.
-    fileprivate init?(_ stored: StoredHeadache) {
-        let severity: MigraineEntry.Severity?
-        switch stored.severity {
-        case .notPresent: return nil
-        case .unspecified: severity = nil
-        case .mild: severity = .mild
-        case .moderate: severity = .moderate
-        case .severe: severity = .severe
-        }
-        self.init(start: stored.start, end: stored.end, severity: severity)
     }
 }
 

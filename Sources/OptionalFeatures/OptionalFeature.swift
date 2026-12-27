@@ -20,10 +20,12 @@ public enum OptionalFeature: String, CaseIterable, Hashable, Sendable {
         }
     }
 
-    /// What the feature does, in a sentence.
+    /// What the feature does, in a sentence or two.
     public var summary: String {
         switch self {
-        case .allWeatherChart: "Shows pressure, temperature, humidity and air quality together, one above the other, in History."
+        case .allWeatherChart:
+            "Shows pressure, temperature, humidity and air quality together, one above the other, in History. "
+                + "Your sleep and heart rate variability show under them when you share them in Health."
         }
     }
 

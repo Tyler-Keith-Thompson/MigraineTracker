@@ -23,31 +23,28 @@ import WeatherHistory
 /// A segmented control at the top picks the period: the past day, week or month, or all of the
 /// history, a week to start with. Once the log holds two kinds or more, a row of chips under it
 /// picks which to show: "All kinds", the first pick, or one kind alone, whose marks, entries in the
-/// callout and rows in the log are then all the screen shows. The pick holds across periods while
-/// the screen shows, and goes back to every kind when the last entry of its kind is deleted. While
-/// the log can't be read, the chips stay as it was last read.
+/// callout and rows in the log are then all the screen shows. The pick holds across periods, and goes
+/// back to every kind when the last entry of its kind is deleted. While the log can't be read, the chips stay.
 ///
-/// Chips over the chart pick which one it draws: the weather's sea-level pressure ("Pressure"), the
-/// barometer's, the temperature, the humidity or the US Air Quality Index ("Air"), the pressure to
-/// start with; the pick holds across periods. While the person tries it, "All weather", first in the
-/// row, is the one to start with: the weather's four in bands (``AllWeatherPanel``). On a device with
-/// no barometer, such as an iPad, the barometer's chart holds the readings synced from the person's
-/// iPhone, named "Barometer, from your iPhone", and its chip shows only while the period holds some.
-/// Each line breaks where the history has a gap, over a fill fading to clear, with a dashed upright
-/// line at the start of each entry logged in the period, which a button under the chart hides, in its
-/// kind's color and, once an entry marked isn't a migraine, with a symbol over it and a key under the
-/// chart. Over Day and Week every line but the barometer's goes on dashed as the forecast.
+/// Chips over the chart pick which one it draws (``HistorySeries``), the pressure to start with; the
+/// pick holds across periods. While the person tries it, "All weather", first in the row, is the one to
+/// start with: the weather's four in bands, over the person's sleep and heart rate variability when they
+/// share them in Health (``AllWeatherPanel``). On a device with no barometer, such as an iPad, the
+/// barometer's chart holds the readings synced from the person's iPhone, and its chip shows only while
+/// the period holds some. Each line breaks where the history has a gap, over a fill fading to clear, with
+/// a dashed upright line at the start of each entry logged in the period, which a button under the chart
+/// hides, in its kind's color and, once an entry marked isn't a migraine, with a symbol over it and a key
+/// under the chart. Over Day and Week every line but the barometer's goes on dashed as the forecast.
 ///
 /// A header over the chart shows its title and, in large type, its newest value. A finger dragged
 /// along the chart selects the moment under it, a solid upright line, with a light haptic at each new
 /// moment and a stronger one at a moment holding a migraine or a break in a line, and the header shows
-/// that moment's time and value. A callout over the top of the plot, on the half away from the finger,
-/// shows the same, a pressure's change over the three hours before and any migraine that started then,
-/// drawn over the chart so nothing on the screen moves. Lifting the finger holds the moment and the
-/// callout, which then offers × to clear it, "All readings" for every other series' value there, and
-/// "Add a migraine here", until ×, another period or another chart; a tap elsewhere on the chart, the
-/// callout's own card included, moves it there. VoiceOver steps the moment with a swipe up or down on
-/// the chart and reads it as the chart's value; the chart also plays as an Audio Graph.
+/// that moment's time and value. A callout over the plot, on the half away from the finger, shows the
+/// same, a pressure's change over the three hours before and any migraine that started then, moving
+/// nothing on the screen. Lifting the finger holds the moment and the callout, which then offers × to
+/// clear it, "All readings" for every other series' value there, and "Add a migraine here", until ×,
+/// another period or another chart; a tap elsewhere on the chart moves it there. VoiceOver steps the
+/// moment with a swipe up or down on the chart and reads it as the chart's value; the chart also plays as an Audio Graph.
 ///
 /// With a moment held, the callout's "Add a migraine here" button, or a VoiceOver action on the
 /// chart, adds the person's main kind of pain there at once (``MigraineAddition``): marked and
@@ -90,6 +87,7 @@ public struct HistoryView: View {
     // Apart from `state`: the charts and the list are read from two stores, either of which can
     // fail while the other shows, so one enum of both would need a case for every pair.
     @State private var pressure = PressureState.loading
+    @State private var health: HistoryHealth? // Apart from `pressure`, whose charts show without it.
     // An input to what the charts read; a week shows the weather's swings without a month's crowd of bars.
     @State private var period = HistoryPeriod.week
     // The person's choice while the screen shows rather than a state read from anywhere; the marks
@@ -155,8 +153,7 @@ public struct HistoryView: View {
     }
 
     public var body: some View {
-        // Its own stack, as no screen around it gives one, for the log it pushes.
-        NavigationStack {
+        NavigationStack { // Its own, as no screen around it gives one, for the log it pushes.
             ScrollView {
                 VStack(alignment: .leading, spacing: sectionSpacing) {
                     Text("History")
@@ -174,6 +171,7 @@ public struct HistoryView: View {
                     }
                     PressureChartsSection(
                         pressure: pressure,
+                        health: health,
                         entries: state.knownEntries?.filter(shownFilter.includes),
                         loggedStarts: state.migraineStarts,
                         filter: shownFilter,
@@ -230,10 +228,8 @@ public struct HistoryView: View {
                 )
             }
         }
-        // The pushed log's back button is the stack's own, which takes the front blue here, not the system's tint.
-        .tint(Color.front)
-        // On the stack rather than the screen in it, whose appearance ends as the log is pushed over
-        // it, so the reads, the deletion and the migraine added run on while the log shows.
+        .tint(Color.front) // The pushed log's back button is the stack's own, which would take the system's tint.
+        // On the stack rather than the screen in it, whose appearance ends as the log is pushed over it, so all of these run on while it shows.
         // As on Home, Health gets here what it missed: a migraine whose Undo time the app closing cut short, or a write that failed.
         .task {
             HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, records: records, on: healthQueue)
@@ -242,6 +238,10 @@ public struct HistoryView: View {
         .task(id: period) {
             await loadPressure(over: period)
         }
+        .readingHealth(
+            pressure.healthRequest(for: series, starts: state.migraineStarts, calendar: calendar, timeZone: timeZone),
+            into: $health, service: healthService, clock: undoClock
+        )
         // A moment is a place on one chart, so another starts with none rather than a callout over a line it may not have.
         .onChange(of: series) {
             scrub(.clear)

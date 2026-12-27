@@ -751,6 +751,41 @@
       "HealthServiceUseTests/withTheHealthDataTurnedOffNoKindIsReadOrNamedUnreadAndTheDosesStillAre()"
     ]
   },
+  "fewkindsreadall": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFewKindsTests/aKindHealthKitCannotReadIsNamedAndTheOtherComesBack()",
+      "HealthServiceFewKindsTests/noKindsReadNothing()",
+      "HealthServiceFewKindsTests/onlyTheKindsAskedForAreReadAndNoMedicationIs()"
+    ]
+  },
+  "everykindreadsnodoses": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceMedicationDoseTests/aDoseNotLoggedAsTakenDoesNotCount(status:)",
+      "HealthServiceMedicationDoseTests/aDoseOfAMedicationThePersonDoesNotShareContributesNothing()",
+      "HealthServiceMedicationDoseTests/aDoseReadCancelledInHealthKitThrowsCancellationError()",
+      "HealthServiceMedicationDoseTests/aDoseReadThatFailsOnceCancelledThrowsCancellationError()",
+      "HealthServiceMedicationDoseTests/aReadCancelledAfterTheMedicationsReadsNoDosesAndThrowsCancellationError()",
+      "HealthServiceMedicationDoseTests/aTieForOneReminderGoesToTheEventNotTakenAndDosesAsNeededEachCount()",
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheDosesLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/anyOtherErrorOfTheStoresForTheMedicationsLeavesTheDosesOutAndKeepsTheKinds(storeError:)",
+      "HealthServiceMedicationDoseTests/dosesHealthKitCannotReadForAnUnknownReasonAreLeftOutAndTheKindsKept()",
+      "HealthServiceMedicationDoseTests/dosesReadOfASharedMedicationWithNoneTakenAreAnEmptyListNotMissing()",
+      "HealthServiceMedicationDoseTests/medicationsTheStoreSaysAreUnavailableEmptyEverything()",
+      "HealthServiceMedicationDoseTests/ofTheEventsForOneReminderOnlyTheLatestCounts()",
+      "HealthServiceMedicationDoseTests/theDosesAreReadThoughThePersonWasNeverAskedAboutTheOtherKinds()",
+      "HealthServiceMedicationDoseTests/theDosesTakenOfTheSharedMedicationsComeBackWithWhenAndHowTheyWereLogged()",
+      "HealthServicePropertyTests/dosesReadMatchTheReference()",
+      "HealthServiceUseTests/turnedBackOnTheHealthDataAndTheMedicationsAreReadAgain()",
+      "HealthServiceUseTests/withTheHealthDataTurnedOffNoKindIsReadOrNamedUnreadAndTheDosesStillAre()"
+    ]
+  },
+  "kindsnotpicked": {
+    "//Tests/HealthServiceTests:HealthServiceTests": [
+      "HealthServiceFewKindsTests/aKindHealthKitCannotReadIsNamedAndTheOtherComesBack()",
+      "HealthServiceFewKindsTests/noKindsReadNothing()",
+      "HealthServiceFewKindsTests/onlyTheKindsAskedForAreReadAndNoMedicationIs()"
+    ]
+  },
   "healthswitchoffbydefault": {
     "//Tests/HealthServiceTests:HealthServiceTests": [
       "HealthUsePreferenceTests/aKeptValueThatIsNotABoolCountsAsOn()",

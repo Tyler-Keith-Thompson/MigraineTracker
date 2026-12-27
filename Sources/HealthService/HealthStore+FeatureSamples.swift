@@ -14,10 +14,10 @@ extension HealthStore {
     // status HealthKit couldn't give counts as not asked about, unread but not named unread: it is
     // asked only while a kind joined the sheet since, and naming it would keep every model from
     // being kept until HealthKit answers.
-    /// The samples of every kind in `interval` the person was asked about, the kinds HealthKit
-    /// couldn't read left out and named, and what the store throws for a restriction or the sheet's
-    /// status otherwise.
-    func featureSamples(in interval: DateInterval) async throws -> HealthSamples {
+    /// The samples of each kind of `types` in `interval` the person was asked about, the kinds
+    /// HealthKit couldn't read left out and named, and what the store throws for a restriction or the
+    /// sheet's status otherwise.
+    func featureSamples(of types: Set<HealthDataType>, in interval: DateInterval) async throws -> HealthSamples {
         let everyKindAsked: Bool
         do {
             everyKindAsked = try await featureRequestStatus() == .unnecessary
@@ -27,7 +27,7 @@ extension HealthStore {
         }
         var samples: [HealthDataType: [HealthSample]] = [:]
         var unread: Set<HealthDataType> = []
-        for type in HealthDataType.allCases {
+        for type in HealthDataType.allCases where types.contains(type) {
             try Task.checkCancellation()
             do {
                 if !everyKindAsked, try await !wasAsked(about: type) {

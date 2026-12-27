@@ -15,7 +15,8 @@ import Testing
         let sut = OptionalFeature.allWeatherChart
         let expected = [
             "All weather in one chart",
-            "Shows pressure, temperature, humidity and air quality together, one above the other, in History.",
+            "Shows pressure, temperature, humidity and air quality together, one above the other, in History. "
+                + "Your sleep and heart rate variability show under them when you share them in Health.",
             "On. History opens on it.",
             "Off. History shows one chart at a time."
         ]
