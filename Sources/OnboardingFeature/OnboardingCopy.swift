@@ -319,6 +319,7 @@ enum OnboardingCopy {
     static let continueHint = "Goes on with your answer."
     static let allowed = "You've allowed this."
     static let refused = "You've said no. To change that, open the Settings app, then Headfront."
+    static let syncStillOn = "That didn't work, so sync is still on. Tap Not now to try again, or keep it on and turn it off later in Settings."
     static let analyticsNotNowHint = "Leaves it off."
     static let analyticsGranted = "You've turned this on. To turn it off, open Settings in Headfront."
 

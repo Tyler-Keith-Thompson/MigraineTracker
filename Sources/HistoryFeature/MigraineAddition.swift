@@ -26,6 +26,9 @@ struct MigraineAddition {
     /// Whether the callout of the moment selected shows over the chart: false once a migraine is
     /// added, so the callout about it shows instead, until the person scrubs or closes it.
     @Binding var showsCallout: Bool
+    // A binding, so the end of a save reads whether the log shows then, not as the save started.
+    /// Whether "Your log" shows over the screen, and so over the callout.
+    @Binding var showsLog: Bool
     /// Where a change to the start of the migraine added stands.
     @Binding var startChange: StartChange
     /// Every entry the list holds, or nil while the log isn't read.
@@ -36,8 +39,10 @@ struct MigraineAddition {
     let now: Date
     let log: MigraineLogStore
     let health: HealthService
-    /// The app's record of the migraines not kept yet.
-    let unkept: UnkeptMigraines
+    /// The app's records of the migraines not kept yet, and of those whose copy in Health still has to go.
+    let records: HealthSyncRecords
+    /// The app's record of the entries whose save failed with no screen showing it.
+    let lost: LostMigraines
     let queue: SerialTaskQueue
     /// The clock Undo's ten seconds run on.
     let undoClock: AnyClock<Duration>
@@ -79,7 +84,7 @@ struct MigraineAddition {
     func add(_ added: AddedMigraine) {
         // The migraine Undo was offered for is kept once another takes its place, as on Home.
         if case .logged(let previous) = addition {
-            HealthSync.save(previous, to: health, unkept: unkept, on: queue)
+            HealthSync.save(previous, to: health, records: records, on: queue)
         }
         self.added = added
         showsCallout = false
@@ -204,19 +209,29 @@ struct MigraineAddition {
     // The work each state waits on is Home's too (MigraineLogState.outcome). The list, and with it
     // the lines' marks, is read again before the state changes, which would cancel this task.
     /// Does what `addition` waits on: the save or the removal a tap started, Undo's time, or the copy
-    /// to Health once the migraine is kept; then shows what it ended in.
+    /// to Health once the migraine is kept; then shows what it ended in. A save that failed while the log
+    /// covers the callout is told over the log instead, as one is once the screen is gone.
     func advance(from addition: MigraineLogState) async {
-        guard let result = await addition.outcome(log: log, health: health, unkept: unkept, queue: queue, undoClock: undoClock) else {
-            return
-        }
+        let outcome = await addition.outcome(
+            log: log, health: health, records: records, queue: queue, undoClock: undoClock
+        )
+        guard let result = outcome else { return }
         if result.changesTheLog {
             await reload()
         }
         // A tap can change the state after the work ends and before SwiftUI cancels this task, so
         // the work ends only the state it was started for, never a newer one. An end the screen
-        // doesn't show offers no Undo, so it is kept.
+        // doesn't show offers no Undo, so it is kept, and a save that failed is told over the next screen.
         guard !Task.isCancelled, self.addition.compareExchange(expected: addition, desired: result) else {
-            result.abandon(health: health, unkept: unkept, queue: queue)
+            result.abandon(health: health, records: records, lost: lost, queue: queue)
+            return
+        }
+        // Under the log the callout can't be seen, so the app's card says it, and VoiceOver with it. The
+        // moment's callout comes back, as × on this one would bring it.
+        if case .failed = result, showsLog {
+            self.addition = .ready
+            showsCallout = true
+            result.abandon(health: health, records: records, lost: lost, queue: queue)
             return
         }
         if case .logged(let entry) = result {
@@ -266,8 +281,8 @@ struct MigraineAddition {
         case .logged(let held) where held.id == entry.id:
             addition = .logged(moved)
         case .kept(let held) where held.id == entry.id:
-            HealthSync.delete(held, from: health, on: queue)
-            unkept.insert(moved)
+            HealthSync.delete(held, from: health, removals: records.removals, on: queue)
+            records.unkept.insert(moved)
             addition = .kept(moved)
         default:
             break

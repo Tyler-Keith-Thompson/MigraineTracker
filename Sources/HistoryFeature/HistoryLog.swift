@@ -26,8 +26,8 @@ import SwiftUI
 /// ends. With nothing logged yet, the screen says how to log a migraine; when the log can't be read,
 /// it says so in plain words.
 ///
-/// Each change and deletion says what it ended in where the person made it, until their next action
-/// in the log or until they go back: a change saved, and one that failed, in the entry's row, which
+/// Each change and deletion, and a tap that couldn't open a row's toggles, says what it ended in where
+/// the person made it, until their next action in the log or until they go back: a change saved, and one that failed, in the entry's row, which
 /// is scrolled into view where the change moved it; a deletion where the entry's row was. While no
 /// row shows the entry, as when its new kind isn't the one the filter shows, the words stand at the
 /// top of the log.
@@ -164,6 +164,7 @@ struct HistoryLog: View {
         let wanted: Place? = changes.change.ended.map { .entry($0.id) }
             ?? deletion.deleted.map { .deleted($0.id) }
             ?? deletion.failed.map { .entry($0.id) }
+            ?? triggers.editing.failed.map { .entry($0.id) }
         return wanted.map { places.contains($0) ? $0 : .top }
     }
 
@@ -180,6 +181,9 @@ struct HistoryLog: View {
         if let failed = deletion.failed, !places.contains(.entry(failed.id)) {
             deletionOutcome
         }
+        if let failed = triggers.editing.failed, !places.contains(.entry(failed.id)) {
+            triggers.failure
+        }
     }
 
     /// What the last deletion ended in: that the entry was deleted, or that it wasn't.
@@ -195,6 +199,19 @@ struct HistoryLog: View {
         }
     }
 
+    /// What the last action in the row of `entry` ended in, if it was the last action in the log.
+    @ViewBuilder private func outcomes(of entry: MigraineEntry) -> some View {
+        if changes.change.ended?.id == entry.id {
+            changes.outcome
+        }
+        if deletion.failed?.id == entry.id {
+            deletionOutcome
+        }
+        if triggers.editing.failed?.id == entry.id {
+            triggers.failure
+        }
+    }
+
     private func row(_ entry: MigraineEntry) -> some View {
         let dayAndTime = dates.dayAndTime(entry.start)
         return LoggedEntryRow(isOpen: triggers.editing.lists(entry.id)) {
@@ -204,12 +221,7 @@ struct HistoryLog: View {
                 timeOfDay: dates.timeOfDay,
                 showsSymbol: state.holdsOtherKinds
             )
-            if changes.change.ended?.id == entry.id {
-                changes.outcome
-            }
-            if deletion.failed?.id == entry.id {
-                deletionOutcome
-            }
+            outcomes(of: entry)
             changes.buttons(for: entry, dayAndTime: dayAndTime, isOff: deletion.isDeleting || addition.isBusy)
             LoggedEntryActions {
                 triggers.button(for: entry, dayAndTime: dayAndTime, isUnsaved: addition.isSaving(entry))

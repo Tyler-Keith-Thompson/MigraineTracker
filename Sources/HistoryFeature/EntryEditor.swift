@@ -26,8 +26,8 @@ struct EntryEditor {
     @Binding var addition: MigraineLogState
     let log: MigraineLogStore
     let health: HealthService
-    /// The app's record of the migraines not kept yet.
-    let unkept: UnkeptMigraines
+    /// The app's records of the migraines not kept yet, and of those whose copy in Health still has to go.
+    let records: HealthSyncRecords
     let queue: SerialTaskQueue
     /// The time now, by the log's clock: the latest start the wheel allows.
     let now: Date
@@ -174,11 +174,11 @@ struct EntryEditor {
         guard case .saving(let sheet, let changed) = started else { return }
         let log = log
         let health = health
-        let unkept = unkept
+        let records = records
         let queue = queue
         let result = await Task {
             try await sheet.saving(changed, in: log).execute()
-            HealthSync.replace(sheet.entry, with: changed, health: health, unkept: unkept, on: queue)
+            HealthSync.replace(sheet.entry, with: changed, health: health, records: records, on: queue)
         }.result
         await reload()
         guard !Task.isCancelled, change == started else { return }

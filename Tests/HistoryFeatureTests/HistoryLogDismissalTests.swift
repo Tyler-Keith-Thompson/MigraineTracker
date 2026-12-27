@@ -89,7 +89,7 @@ private struct SnapshotDeletionHost: View {
                 addition: .constant(.ready),
                 log: MockMigraineLogStore(),
                 health: MockHealthService(),
-                unkept: UnkeptMigraines(),
+                records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: MockPendingHealthRemovals()),
                 queue: SerialTaskQueue(),
                 now: Date(timeIntervalSince1970: 1_797_349_920),
                 reload: { },

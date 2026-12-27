@@ -110,6 +110,9 @@ public struct HomeView: View {
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
+    @ConstructorInjected(Container.pendingHealthRemovals) private var removals: PendingHealthRemovals
+    private var records: HealthSyncRecords { HealthSyncRecords(unkept: unkept, removals: removals) }
+    @ConstructorInjected(Container.lostMigraines) private var lost: LostMigraines
     // The screen's clock: how long Undo shows, and how long the log, read before a save, and the forecast
     // are waited for.
     @ConstructorInjected(Container.homeClock) private var homeClock: AnyClock<Duration>
@@ -156,11 +159,8 @@ public struct HomeView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving its barometer, pressure history, location service, stored weather readings,
-    /// unit preference, migraine log and clock, Health service and queue, the record of migraines not
-    /// kept yet, home clock, migraine risk service, main kind preference, key sharing, weather
-    /// forecast, announcement service and the model it keeps its pressure, risks and forecast in,
-    /// starting from the pressure the model kept.
+    /// The screen, resolving its services, stores, preferences, clocks and records, and the model it keeps
+    /// its pressure, risks and forecast in, starting from the pressure the model kept.
     public init() {
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
@@ -172,8 +172,7 @@ public struct HomeView: View {
     }
 
     public var body: some View {
-        // One column from the top, as a page is read, scrolling rather than truncating when the
-        // largest text sizes make it taller than the space above the button.
+        // One column from the top, scrolling when the largest text sizes make it taller than the space above the button.
         GeometryReader { geometry in
             ScrollViewReader { scroller in
                 ScrollView {
@@ -202,9 +201,8 @@ public struct HomeView: View {
                 .scrollingToAnswers(of: logState, isPicking: picking != nil, with: scroller, reduceMotion: reduceMotion)
             }
         }
-        // Pinned, so the button is on screen at every text size. The words are at the top of what
-        // scrolls, as at the largest sizes a pinned bar couldn't hold them, and Undo with them; but at
-        // the accessibility sizes the words fill what shows, so there Undo is pinned (PinnedCompanion).
+        // Pinned, so the button is on screen at every text size. The words scroll, as at the largest sizes a
+        // pinned bar couldn't hold them, and Undo with them, but at the accessibility sizes (PinnedCompanion).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             PinnedActions(companion: companion, isBusy: isBusy, mainButton: mainButton, otherKindButton: otherKindButton, undo: undo)
                 .padding(.horizontal, Spacing.margin)
@@ -220,7 +218,7 @@ public struct HomeView: View {
         .task {
             unit = unitPreference.unit
             mainKind = kindPreference.kind
-            HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, unkept: unkept, on: healthQueue)
+            HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, records: records, on: healthQueue)
             await showAndRecordReadings()
         }
         // Started by the tap through the state, as OnboardingView asks for each permission, so a
@@ -245,12 +243,16 @@ public struct HomeView: View {
         .onDisappear {
             if case .looking(let entry) = repeatCheck { save(entry) }
             repeatCheck = .idle
-            logState = logState.leave(health: healthService, unkept: unkept, queue: healthQueue)
+            logState = logState.leave(health: healthService, records: records, queue: healthQueue)
             triggers = nil
             triggerNaming = nil
             startOver.screenLeft()
         }
-        .followingMigraineRisk(model.risk, from: riskService, dismissal: NotificationOfferDismissal(defaults: homeDefaults), clock: homeClock)
+        .followingMigraineRisk(
+            model.risk, from: riskService, dismissal: NotificationOfferDismissal(defaults: homeDefaults),
+            clock: homeClock, announcements: announcements
+        )
+        .onChange(of: lost.savedCount) { model.risk.logChanged() }
         // A new history holds no entry, so the risks are worked out again.
         .followingStartOver(startOver, with: startOverServices, announcements: announcements, deviceName: deviceName) { model.risk.logChanged() }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
@@ -331,10 +333,9 @@ public struct HomeView: View {
 
     // The work each state waits on is the history screen's too (MigraineLogState.outcome); what the
     // screen does with the end of it is its own.
-    /// Does what `logState` waits on: the save or the removal a tap started, Undo's time, or the copy
-    /// to Health once the migraine is kept; then shows what it ended in.
+    /// Does what `logState` waits on (a save, a removal, Undo's time or the copy to Health), then shows what it ended in.
     private func advance(from logState: MigraineLogState) async {
-        let outcome = await logState.outcome(log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: homeClock)
+        let outcome = await logState.outcome(log: migraineLog, health: healthService, records: records, queue: healthQueue, undoClock: homeClock)
         guard let result = outcome else { return }
         answer(result, to: logState)
     }
@@ -344,9 +345,9 @@ public struct HomeView: View {
     private func answer(_ result: MigraineLogState, to started: MigraineLogState) {
         // A tap can change the state after the work ends and before SwiftUI cancels this task, so
         // the work ends only the state it was started for, never a newer one: that is what the
-        // person asked for last. An end the screen doesn't show offers no Undo, so it is kept.
+        // person asked for last. An end not shown is kept, with no Undo, or told over the next screen (RootView).
         guard !Task.isCancelled, logState.compareExchange(expected: started, desired: result) else {
-            result.abandon(health: healthService, unkept: unkept, queue: healthQueue)
+            result.abandon(health: healthService, records: records, lost: lost, queue: healthQueue)
             return
         }
         if result.changesTheLog { model.risk.logChanged() }
@@ -386,7 +387,7 @@ public struct HomeView: View {
         // One whose Undo time ran out too: its copy starts on the next update, which may show this one instead.
         // Once copied it is out of `unkept`, so this does nothing. Never `keep`, whose sheet would cover Undo.
         if let previous = logState.taggable {
-            HealthSync.save(previous, to: healthService, unkept: unkept, on: healthQueue)
+            HealthSync.save(previous, to: healthService, records: records, on: healthQueue)
         }
         logState = .saving(entry)
         Task { await advance(from: .saving(entry)) }

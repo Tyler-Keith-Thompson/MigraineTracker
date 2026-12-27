@@ -26,7 +26,10 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = entry
 
-        HealthSync.keep(entry, migraineLog: MockMigraineLogStore(), health: health, unkept: record, on: queue)
+        HealthSync.keep(
+            entry, migraineLog: MockMigraineLogStore(), health: health,
+            records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actual = try await saved.execute()
@@ -52,7 +55,9 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = [earlier, entry]
 
-        HealthSync.keep(entry, migraineLog: log, health: health, unkept: record, on: queue)
+        HealthSync.keep(
+            entry, migraineLog: log, health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actual = saves.withLock { $0 }
@@ -79,7 +84,9 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = [entry]
 
-        HealthSync.keep(entry, migraineLog: log, health: health, unkept: record, on: queue)
+        HealthSync.keep(
+            entry, migraineLog: log, health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actual = saves.withLock { $0 }
@@ -98,7 +105,10 @@ struct HealthSyncTests {
             .save(.any).willProduce { _ in DeferredTask { }.eraseToAnyUnitOfWork() }
         let queue = SerialTaskQueue()
 
-        HealthSync.keep(entry, migraineLog: MockMigraineLogStore(), health: health, unkept: record, on: queue)
+        HealthSync.keep(
+            entry, migraineLog: MockMigraineLogStore(), health: health,
+            records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         #expect(!record.contains(entry.id))
@@ -115,7 +125,7 @@ struct HealthSyncTests {
         given(health).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
         let queue = SerialTaskQueue()
 
-        HealthSync.save(entry, to: health, unkept: record, on: queue)
+        HealthSync.save(entry, to: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue)
 
         try await queue.enqueue { }
         #expect(!record.contains(entry.id))
@@ -134,7 +144,7 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = entry
 
-        HealthSync.save(entry, to: health, unkept: record, on: queue)
+        HealthSync.save(entry, to: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue)
 
         try await queue.enqueue { }
         let actual = try await saved.execute()
@@ -149,7 +159,7 @@ struct HealthSyncTests {
         let record = UnkeptMigraines()
         record.insert(entry)
 
-        HealthSync.save(entry, to: health, unkept: record, on: queue)
+        HealthSync.save(entry, to: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue)
 
         try await queue.enqueue { }
         verify(health)
@@ -169,9 +179,12 @@ struct HealthSyncTests {
         record.insert(entry)
         let queue = SerialTaskQueue()
 
-        HealthSync.save(entry, to: health, unkept: record, on: queue)
-        HealthSync.save(entry, to: health, unkept: record, on: queue)
-        HealthSync.keep(entry, migraineLog: MockMigraineLogStore(), health: health, unkept: record, on: queue)
+        HealthSync.save(entry, to: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue)
+        HealthSync.save(entry, to: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue)
+        HealthSync.keep(
+            entry, migraineLog: MockMigraineLogStore(), health: health,
+            records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         verify(health).save(.any).called(.once)
@@ -186,7 +199,7 @@ struct HealthSyncTests {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let queue = SerialTaskQueue()
 
-        HealthSync.save(entry, to: health, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.save(entry, to: health, records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue)
 
         try await queue.enqueue { }
         verify(health)
@@ -200,7 +213,10 @@ struct HealthSyncTests {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let queue = SerialTaskQueue()
 
-        HealthSync.keep(entry, migraineLog: MockMigraineLogStore(), health: health, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.keep(
+            entry, migraineLog: MockMigraineLogStore(), health: health,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         verify(health)
@@ -224,8 +240,10 @@ struct HealthSyncTests {
         record.insert(entry)
         let queue = SerialTaskQueue()
 
-        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: record, on: queue)
-        HealthSync.save(entry, to: health, unkept: record, on: queue)
+        HealthSync.catchUp(
+            migraineLog: log, health: health, clock: clock, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
+        HealthSync.save(entry, to: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue)
 
         try await queue.enqueue { }
         verify(health).save(.any).called(.once)
@@ -239,7 +257,7 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = entry
 
-        HealthSync.delete(entry, from: health, on: queue)
+        HealthSync.delete(entry, from: health, removals: _PendingHealthRemovals(), on: queue)
 
         try await queue.enqueue { }
         let actual = try await deleted.execute()
@@ -265,7 +283,9 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = [first]
 
-        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: record, on: queue)
+        HealthSync.catchUp(
+            migraineLog: log, health: health, clock: clock, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actual = saves.withLock { $0 }
@@ -292,7 +312,9 @@ struct HealthSyncTests {
         queue.enqueueWithoutWaiting { try? await release.execute() }
         let expected = [first]
 
-        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: record, on: queue)
+        HealthSync.catchUp(
+            migraineLog: log, health: health, clock: clock, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
         record.insert(added)
         try release.send()
 
@@ -327,7 +349,9 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = [first]
 
-        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: record, on: queue)
+        HealthSync.catchUp(
+            migraineLog: log, health: health, clock: clock, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
         try await reading.execute()
         record.insert(added)
         try release.send()
@@ -345,7 +369,10 @@ struct HealthSyncTests {
         given(health).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
         let queue = SerialTaskQueue()
 
-        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.catchUp(
+            migraineLog: log, health: health, clock: clock,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         verify(log).entries(in: .any).called(.never)
@@ -371,7 +398,10 @@ struct HealthSyncTests {
         let queue = SerialTaskQueue()
         let expected = [second]
 
-        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.catchUp(
+            migraineLog: log, health: health, clock: clock,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actual = saves.withLock { $0 }
@@ -392,7 +422,10 @@ struct HealthSyncTests {
             .save(.any).willProduce { _ in DeferredTask { throw HealthServiceError.notAuthorized }.eraseToAnyUnitOfWork() }
         let queue = SerialTaskQueue()
 
-        HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.catchUp(
+            migraineLog: log, health: health, clock: clock,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         verify(health).save(.any).called(.once)

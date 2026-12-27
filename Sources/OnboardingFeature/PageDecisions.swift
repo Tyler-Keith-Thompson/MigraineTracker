@@ -102,7 +102,9 @@ struct PageDecisions {
 
     /// Asks the page's question and waits for the answer. For sync, which is on until turned off,
     /// that turns it off.
-    func ask(_ page: OnboardingPage) async {
+    ///
+    /// - Returns: What asking came to.
+    func ask(_ page: OnboardingPage) async -> Asked {
         switch page {
         case .motion: await ask(barometerService.requestAuthorization())
         case .location: await ask(locationService.requestWhenInUseAuthorization())
@@ -111,9 +113,10 @@ struct PageDecisions {
         case .medications: await ask(healthService.requestMedicationAuthorization())
         case .calendar: await ask(calendarService.requestAccess())
         // The change runs to its end whatever happens here; this waits for it before going on.
-        case .sync: await ask(deviceSync.setEnabled(false))
+        case .sync: return await turnSyncOff()
         case .weather, .pressure, .headfront, .sharing, .mainKind: break
         }
+        return .goesOn
     }
 
     /// The answer of `request`, or nil once it fails, logged, or is cancelled.
@@ -126,6 +129,20 @@ struct PageDecisions {
         } catch {
             Self.logger.notice("Checking \(name, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             return nil
+        }
+    }
+
+    /// Turns sync off, and returns what that came to; once cancelled, as the page went away, what became
+    /// of it isn't known.
+    private func turnSyncOff() async -> Asked {
+        do {
+            _ = try await deviceSync.setEnabled(false).execute()
+            return .syncTurnedOff
+        } catch is CancellationError {
+            return .goesOn
+        } catch {
+            Self.logger.error("Turning sync off failed: \(String(describing: error), privacy: .public)")
+            return .syncStillOn
         }
     }
 
@@ -142,5 +159,18 @@ struct PageDecisions {
             // without it.
             Self.logger.notice("Asking for a permission failed: \(String(describing: error), privacy: .public)")
         }
+    }
+}
+
+extension PageDecisions {
+    /// What asking a page's question came to.
+    enum Asked: Hashable {
+        /// The onboarding goes on, whatever the answer.
+        case goesOn
+        /// Sync was turned off, and the onboarding goes on.
+        case syncTurnedOff
+        /// Sync couldn't be turned off: the page stays and says so, as the person would otherwise believe
+        /// it was off.
+        case syncStillOn
     }
 }

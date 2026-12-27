@@ -13,6 +13,7 @@ import Foundation
 import HistoryBackfill
 import Hunches
 import MigraineLog
+import MigraineLogging
 import MigraineRiskService
 import os
 import Persistence
@@ -255,6 +256,10 @@ struct MigraineTrackerApp: App {
         Container.receivedMigraineIDs.register {
             Container.receivedMigraineIDsFile(.applicationSupportDirectory.appending(path: "ReceivedMigraineIDs"))
         }
+
+        // The migraines whose copy in Apple Health couldn't be removed, by identifier alone, in the
+        // app's defaults, so the removal is tried again after the app ends.
+        Container.pendingHealthRemovals.register { Container.pendingHealthRemovalsInDefaults() }
 
         // Where the sync with the person's other devices stands between launches (its iCloud
         // account, where it left off, the records waiting for a key), beside the stores it syncs,

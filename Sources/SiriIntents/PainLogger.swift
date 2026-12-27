@@ -58,6 +58,8 @@ struct PainLogger: Sendable {
     @ConstructorInjected(Container.migraineLogClock) private var wallClock: WallClock
     @ConstructorInjected(Container.healthService) private var health: HealthService
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
+    @ConstructorInjected(Container.pendingHealthRemovals) private var removals: PendingHealthRemovals
+    @ConstructorInjected(Container.lostMigraines) private var lost: LostMigraines
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.siriIntentsClock) private var clock: AnyClock<Duration>
 
@@ -107,29 +109,39 @@ struct PainLogger: Sendable {
     // of unkept migraines holds the entry until that copy, so a screen's catch-up doesn't write another.
     // The queue runs a job to its end whatever its caller does. So the subject tells it that the intent was
     // cancelled, when no one hears an answer, and nothing is saved after that; a save under way goes on,
-    // and is answered for.
+    // and is answered for. One that then fails has no one left to tell, so the app's card tells it, as for
+    // a screen that went away; otherwise Siri says so itself, and the app isn't told of it too.
     /// Saves `entry` after every save asked for before it, unless `unlessRepeated` is `true` and it
-    /// probably repeats an entry in the log.
+    /// probably repeats an entry in the log. When it isn't saved and the task was cancelled meanwhile, the
+    /// entry goes in the app's record of the lost ones.
     ///
     /// - Throws: ``Failure/notSaved``, or `CancellationError` when the task is cancelled before the save
     ///   starts; nothing is saved then.
     private func save(_ entry: MigraineEntry, unlessRepeated: Bool) async throws -> Save {
         let cancelled = SingleValueSubject<Void>()
-        return try await withTaskCancellationHandler {
-            try await saves.enqueue { [self] in
-                if unlessRepeated,
-                   await RepeatLookup.newestRepeat(of: entry, in: log, within: Self.lookupLimit, clock: clock) != nil {
-                    return .probablyRepeated
+        let records = HealthSyncRecords(unkept: unkept, removals: removals)
+        do {
+            return try await withTaskCancellationHandler {
+                try await saves.enqueue { [self] in
+                    if unlessRepeated,
+                       await RepeatLookup.newestRepeat(of: entry, in: log, within: Self.lookupLimit, clock: clock) != nil {
+                        return .probablyRepeated
+                    }
+                    guard !cancelled.isCompleted else { throw CancellationError() }
+                    let saved = await MigraineLogState.saving(entry)
+                        .outcome(log: log, health: health, records: records, queue: healthQueue, undoClock: clock)
+                    guard case .logged = saved else { throw Failure.notSaved }
+                    HealthSync.save(entry, to: health, records: records, on: healthQueue)
+                    return .made
                 }
-                guard !cancelled.isCompleted else { throw CancellationError() }
-                let saved = await MigraineLogState.saving(entry)
-                    .outcome(log: log, health: health, unkept: unkept, queue: healthQueue, undoClock: clock)
-                guard case .logged = saved else { throw Failure.notSaved }
-                saved?.abandon(health: health, unkept: unkept, queue: healthQueue)
-                return .made
+            } onCancel: {
+                try? cancelled.send()
             }
-        } onCancel: {
-            try? cancelled.send()
+        } catch Failure.notSaved where Task.isCancelled {
+            await MainActor.run {
+                MigraineLogState.failed(entry).abandon(health: health, records: records, lost: lost, queue: healthQueue)
+            }
+            throw Failure.notSaved
         }
     }
 }

@@ -66,7 +66,7 @@ struct TriggerEditor {
 
     /// Stops offering the triggers of `entry`, which is going from the log.
     func close(_ entry: MigraineEntry) {
-        guard editing.selection?.entry.id == entry.id || editing.lists(entry.id) else { return }
+        guard editing.selection?.entry.id == entry.id || editing.lists(entry.id) || editing.failed?.id == entry.id else { return }
         editing = .closed
         naming = nil
     }
@@ -81,7 +81,7 @@ struct TriggerEditor {
     /// migraine just added, which History shows, stay.
     func closeListed() {
         switch editing {
-        case .opening, .listed:
+        case .opening, .listed, .unread, .gone:
             closeAll()
         case .closed, .added:
             break
@@ -148,7 +148,7 @@ struct TriggerEditor {
     /// screen went away or moved on meanwhile.
     func advance(from started: TriggerEditing) async {
         switch started {
-        case .closed:
+        case .closed, .unread, .gone:
             return
         case .opening(let listed):
             await open(listed, from: started)
@@ -164,8 +164,8 @@ struct TriggerEditor {
     // way, but that read and the write would race a second save all the same, and it would change
     // what the log's API means for every caller; reading as the toggles open needs neither.
     /// Opens the toggles in the row of `listed` from the log's copy of it, reading the list again
-    /// when that differs from the list's, and closes them when the log no longer holds it or can't be
-    /// read.
+    /// when that differs from the list's; or says that the log no longer holds it, or that it couldn't
+    /// be read, when the list stays as it is.
     private func open(_ listed: MigraineEntry, from started: TriggerEditing) async {
         let stored: MigraineEntry?
         do {
@@ -175,17 +175,39 @@ struct TriggerEditor {
         } catch let error as MigraineLogError {
             // Payload-free, so it names the failure and carries nothing the person recorded.
             Self.logger.error("Reading the entry before its triggers failed: \(String(describing: error), privacy: .public)")
-            stored = nil
+            fail(.unread(listed), from: started)
+            return
         } catch {
             // The store throws nothing else, but an error of unknown shape could carry a value.
             Self.logger.error("Reading the entry before its triggers failed: \(String(describing: error), privacy: .private)")
-            stored = nil
+            fail(.unread(listed), from: started)
+            return
         }
         if stored != listed {
             await reload()
         }
+        guard let stored else {
+            fail(.gone(listed), from: started)
+            return
+        }
         guard !Task.isCancelled, editing == started else { return }
-        editing = stored.map { .listed(.saved($0)) } ?? .closed
+        editing = .listed(.saved(stored))
+    }
+
+    /// Shows that the toggles `started` asked for couldn't be opened, as `failure` says, and has
+    /// VoiceOver say it, unless the screen went away or moved on meanwhile.
+    private func fail(_ failure: TriggerEditing, from started: TriggerEditing) {
+        guard !Task.isCancelled, editing == started else { return }
+        editing = failure
+        if let words = failure.failureWords { announcements.announce(words) }
+    }
+
+    /// That an entry's toggles couldn't be opened, in its row or over the log while no row shows it.
+    @ViewBuilder var failure: some View {
+        if let words = editing.failureWords {
+            FailureWords(words)
+                .accessibilityIdentifier("entryTriggersFailure")
+        }
     }
 
     // The list is read again before the editing changes, which would cancel this task, so each row

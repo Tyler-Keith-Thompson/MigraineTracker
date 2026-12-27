@@ -80,6 +80,8 @@ struct HomeViewKeptPressureTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 3_900)
                 Container.migraineLogClock.register { wallClock }
@@ -179,6 +181,8 @@ struct HomeViewKeptPressureTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 7_500)
                 Container.migraineLogClock.register { wallClock }

@@ -28,7 +28,11 @@ struct MigraineLogStateRecordTests {
         let expectedState = MigraineLogState.logged(entry)
 
         let actual = await MigraineLogState.saving(entry)
-            .outcome(log: log, health: MockHealthService(), unkept: record, queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
+            .outcome(
+                log: log, health: MockHealthService(),
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()),
+                queue: SerialTaskQueue(), undoClock: AnyClock(TestClock())
+            )
 
         let actualRecordedWhileSaving = recordedWhileSaving.withLock { $0 }
         #expect(actual == expectedState)
@@ -46,7 +50,11 @@ struct MigraineLogStateRecordTests {
         let expectedState = MigraineLogState.failed(entry)
 
         let actual = await MigraineLogState.saving(entry)
-            .outcome(log: log, health: MockHealthService(), unkept: record, queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
+            .outcome(
+                log: log, health: MockHealthService(),
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()),
+                queue: SerialTaskQueue(), undoClock: AnyClock(TestClock())
+            )
 
         #expect(actual == expectedState)
         #expect(!record.contains(entry.id))
@@ -63,7 +71,11 @@ struct MigraineLogStateRecordTests {
         let expectedState = MigraineLogState.failed(entry)
 
         let actual = await MigraineLogState.saving(entry)
-            .outcome(log: log, health: MockHealthService(), unkept: record, queue: SerialTaskQueue(), undoClock: AnyClock(TestClock()))
+            .outcome(
+                log: log, health: MockHealthService(),
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()),
+                queue: SerialTaskQueue(), undoClock: AnyClock(TestClock())
+            )
 
         #expect(actual == expectedState)
         #expect(!record.contains(entry.id))
@@ -95,17 +107,22 @@ struct MigraineLogStateRecordTests {
         let expectedSaves = [entry]
         let saving = MigraineLogState.saving(entry)
         let sut = Task {
-            await saving.outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
+            await saving.outcome(
+                log: log, health: health,
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: AnyClock(TestClock())
+            )
         }
         try await appending.execute()
 
-        let shownOnReturn = saving.leave(health: health, unkept: record, queue: queue)
+        let shownOnReturn = saving.leave(health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue)
         sut.cancel()
         try await queue.enqueue { }
         let savesBeforeAppended = saves.withLock { $0 }
         try release.send()
         let result = try #require(await sut.value)
-        result.abandon(health: health, unkept: record, queue: queue)
+        result.abandon(
+            health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), lost: LostMigraines(), queue: queue
+        )
         try await queue.enqueue { }
 
         let actualAppended = appended.withLock { $0 }
@@ -137,15 +154,20 @@ struct MigraineLogStateRecordTests {
         let queue = SerialTaskQueue()
         let saving = MigraineLogState.saving(entry)
         let sut = Task {
-            await saving.outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
+            await saving.outcome(
+                log: log, health: health,
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: AnyClock(TestClock())
+            )
         }
         try await appending.execute()
 
-        _ = saving.leave(health: health, unkept: record, queue: queue)
+        _ = saving.leave(health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue)
         sut.cancel()
         try release.send()
         let result = try #require(await sut.value)
-        result.abandon(health: health, unkept: record, queue: queue)
+        result.abandon(
+            health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), lost: LostMigraines(), queue: queue
+        )
         try await queue.enqueue { }
 
         #expect(result == .failed(entry))
@@ -178,7 +200,10 @@ struct MigraineLogStateRecordTests {
             let expectedState = MigraineLogState.removed(entry)
 
             let actual = await MigraineLogState.removing(entry)
-                .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
+                .outcome(
+                    log: log, health: health,
+                    records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: AnyClock(TestClock())
+                )
 
             try await queue.enqueue { }
             let actualRecordedWhileRemoving = recordedWhileRemoving.withLock { $0 }
@@ -202,7 +227,10 @@ struct MigraineLogStateRecordTests {
         let expectedState = MigraineLogState.removed(entry)
 
         let actual = await MigraineLogState.removing(entry)
-            .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
+            .outcome(
+                log: log, health: health,
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: AnyClock(TestClock())
+            )
 
         try await queue.enqueue { }
         #expect(actual == expectedState)
@@ -229,7 +257,10 @@ struct MigraineLogStateRecordTests {
         let expectedSaves = [entry]
 
         let actual = await MigraineLogState.removing(entry)
-            .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
+            .outcome(
+                log: log, health: health,
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: AnyClock(TestClock())
+            )
 
         try await queue.enqueue { }
         let actualSaves = saves.withLock { $0 }
@@ -258,7 +289,10 @@ struct MigraineLogStateRecordTests {
         let expectedSaves = [entry]
 
         let actual = await MigraineLogState.removing(entry)
-            .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(TestClock()))
+            .outcome(
+                log: log, health: health,
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: AnyClock(TestClock())
+            )
 
         try await queue.enqueue { }
         let actualSaves = saves.withLock { $0 }
@@ -286,8 +320,12 @@ struct MigraineLogStateRecordTests {
         let queue = SerialTaskQueue()
         let expectedSaves = [logged, kept]
 
-        let actualLogged = MigraineLogState.logged(logged).leave(health: health, unkept: record, queue: queue)
-        let actualKept = MigraineLogState.kept(kept).leave(health: health, unkept: record, queue: queue)
+        let actualLogged = MigraineLogState.logged(logged).leave(
+            health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue
+        )
+        let actualKept = MigraineLogState.kept(kept).leave(
+            health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue
+        )
 
         try await queue.enqueue { }
         let actualSaves = saves.withLock { $0 }
@@ -309,7 +347,7 @@ struct MigraineLogStateRecordTests {
         let queue = SerialTaskQueue()
         let expected = MigraineLogState.removing(entry)
 
-        let actual = expected.leave(health: health, unkept: record, queue: queue)
+        let actual = expected.leave(health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue)
 
         try await queue.enqueue { }
         #expect(actual == expected)
@@ -331,7 +369,7 @@ struct MigraineLogStateRecordTests {
         let health = MockHealthService()
         let queue = SerialTaskQueue()
 
-        let actual = state.leave(health: health, unkept: record, queue: queue)
+        let actual = state.leave(health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue)
 
         try await queue.enqueue { }
         #expect(actual == .ready)
@@ -358,7 +396,9 @@ struct MigraineLogStateRecordTests {
         let health = MockHealthService()
         let queue = SerialTaskQueue()
 
-        state.abandon(health: health, unkept: record, queue: queue)
+        state.abandon(
+            health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), lost: LostMigraines(), queue: queue
+        )
 
         try await queue.enqueue { }
         #expect(record.contains(entry.id))
@@ -401,14 +441,22 @@ struct MigraineLogStateRecordTests {
         let all = [savingThenLogged, savingThenFailed, logged, keptAndCopied, keptNotYetCopied, removing]
         let expectedSaves = [logged, keptNotYetCopied, keptAndCopied, savingThenLogged].map(\.id).sorted { $0.uuidString < $1.uuidString }
 
-        _ = await MigraineLogState.kept(keptAndCopied).outcome(log: log, health: health, unkept: record, queue: queue, undoClock: undoClock)
+        _ = await MigraineLogState.kept(keptAndCopied).outcome(
+            log: log, health: health,
+            records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: undoClock
+        )
         for state: MigraineLogState in [.logged(logged), .kept(keptAndCopied), .kept(keptNotYetCopied)] {
-            _ = state.leave(health: health, unkept: record, queue: queue)
+            _ = state.leave(health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue)
         }
         for state: MigraineLogState in [.saving(savingThenLogged), .saving(savingThenFailed), .removing(removing)] {
-            _ = state.leave(health: health, unkept: record, queue: queue)
-            let result = await state.outcome(log: log, health: health, unkept: record, queue: queue, undoClock: undoClock)
-            result?.abandon(health: health, unkept: record, queue: queue)
+            _ = state.leave(health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue)
+            let result = await state.outcome(
+                log: log, health: health,
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: undoClock
+            )
+            result?.abandon(
+                health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), lost: LostMigraines(), queue: queue
+            )
         }
         try await queue.enqueue { }
 
@@ -444,20 +492,32 @@ struct MigraineLogStateRecordTests {
             let expectedBeforeUndoEnds = [earlier]
             let expectedAfterUndoEnds = [earlier, logged]
 
-            HealthSync.catchUp(migraineLog: log, health: health, clock: clock, unkept: record, on: queue)
+            HealthSync.catchUp(
+                migraineLog: log, health: health, clock: clock,
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+            )
             let saved = await MigraineLogState.saving(logged)
-                .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(undoClock))
+                .outcome(
+                    log: log, health: health,
+                    records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: AnyClock(undoClock)
+                )
             try release.send()
             try await queue.enqueue { }
             let actualBeforeUndoEnds = saves.withLock { $0 }
             let undo = Task {
                 await MigraineLogState.logged(logged)
-                    .outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(undoClock))
+                    .outcome(
+                        log: log, health: health,
+                        records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: AnyClock(undoClock)
+                    )
             }
             try await wait(until: (try? await undoClock.checkSuspension()) == nil, timeout: .seconds(5))
             await undoClock.advance(by: .seconds(10))
             let kept = try #require(await undo.value)
-            _ = await kept.outcome(log: log, health: health, unkept: record, queue: queue, undoClock: AnyClock(undoClock))
+            _ = await kept.outcome(
+                log: log, health: health,
+                records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue, undoClock: AnyClock(undoClock)
+            )
             try await queue.enqueue { }
 
             let actualAfterUndoEnds = saves.withLock { $0 }

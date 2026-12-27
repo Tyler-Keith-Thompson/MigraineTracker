@@ -18,6 +18,8 @@ enum PermissionStep: Hashable {
     case allowed
     /// The person refused it, or a restriction on the device forbids it.
     case refused
+    /// Turning sync off failed: the page says it is still on, and offers to try again or go on.
+    case notTurnedOff
 }
 
 extension PermissionStep {

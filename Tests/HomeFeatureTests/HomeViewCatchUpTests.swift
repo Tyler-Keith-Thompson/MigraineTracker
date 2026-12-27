@@ -72,6 +72,8 @@ struct HomeViewCatchUpTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 Container.homeModel.useProduction()
@@ -95,8 +97,13 @@ struct HomeViewCatchUpTests {
                 let record = Container.unkeptMigraines()
                 // Kept on another screen, which recorded it as not kept before it saved it.
                 record.insert(noon)
-                HealthSync.save(noon, to: healthService, unkept: record, on: queue)
-                HealthSync.catchUp(migraineLog: Container.migraineLogStore(), health: healthService, clock: laterClock, unkept: record, on: queue)
+                HealthSync.save(
+                    noon, to: healthService, records: HealthSyncRecords(unkept: record, removals: Container.pendingHealthRemovals()), on: queue
+                )
+                HealthSync.catchUp(
+                    migraineLog: Container.migraineLogStore(), health: healthService, clock: laterClock,
+                    records: HealthSyncRecords(unkept: record, removals: Container.pendingHealthRemovals()), on: queue
+                )
                 let words = "Migraine logged at 3:42\u{202F}PM"
                 let expectedSavesBeforeUndoEnds = [noon.start]
                 let expectedSaves = [noon.start, now]
@@ -164,6 +171,8 @@ struct HomeViewCatchUpTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.homeClock.register { AnyClock(undoClock) }
                 Container.homeModel.useProduction()

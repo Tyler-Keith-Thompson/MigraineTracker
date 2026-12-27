@@ -28,6 +28,7 @@ swift_library(
         "//Sources/CloudSync",
         "//Sources/KeySharing",
         "//Sources/RootFeature",
+        "//Sources/HomeFeature",
         "//Sources/InsightsFeature",
         "//Sources/SummaryWriting",
         "//Sources/Onboarding",

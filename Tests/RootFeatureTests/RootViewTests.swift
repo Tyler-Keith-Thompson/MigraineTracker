@@ -96,6 +96,8 @@ struct RootViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
@@ -209,6 +211,8 @@ struct RootViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { MockWallClock() }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.homeClock.register { AnyClock(TestClock()) }
@@ -318,6 +322,8 @@ struct RootViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -425,6 +431,8 @@ struct RootViewTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }

@@ -1,4 +1,6 @@
+import Announcements
 import Clocks
+import DesignSystem
 import MigraineLog
 import MigrainePrediction
 import MigraineRiskService
@@ -21,8 +23,8 @@ import SwiftUI
 /// risk, and the section says to log it. In the screen's details, a line for each other kind they
 /// have logged gives its level, or how many more of it to log. Under the first risk shown of any
 /// kind, while the person hasn't been asked and hasn't dismissed it, a row offers a notification when
-/// a risk turns high. The system asks once it is tapped, and the offer goes whatever the answer:
-/// refusing leaves the rest of the screen as it was.
+/// a risk turns high. The system asks once it is tapped, and what the person answered shows in the
+/// offer's place until they leave the screen; when the system couldn't ask, the offer stays and says so.
 @MainActor
 @Observable
 final class MigraineRiskModel {
@@ -59,7 +61,13 @@ final class MigraineRiskModel {
     ///   - inFull: Whether the reason is told in full, as a regular width shows it with no details to
     ///     open, rather than in a line.
     /// - Returns: The view of the risk, with the offer under it while it shows.
-    func view(mainKind: PainKind, unit: PressureUnit, locale: Locale, dismissal: NotificationOfferDismissal, inFull: Bool) -> MigraineRiskView? {
+    func view(
+        mainKind: PainKind,
+        unit: PressureUnit,
+        locale: Locale,
+        dismissal: NotificationOfferDismissal,
+        inFull: Bool
+    ) -> MigraineRiskView? {
         guard let details = details(mainKind: mainKind, unit: unit, locale: locale) else { return nil }
         return MigraineRiskView(
             label: details.label,
@@ -143,7 +151,15 @@ final class MigraineRiskModel {
     ///   - current: The offer the task was started for.
     ///   - riskService: The service that reads and asks for the permission.
     ///   - dismissal: Whether the person dismissed the offer before, which keeps it from showing.
-    func advance(from current: NotificationOffer, with riskService: MigraineRiskService, dismissal: NotificationOfferDismissal) async {
+    ///   - deviceName: What the words call this device.
+    ///   - announcements: Has VoiceOver say what became of the tap, in the words that show.
+    func advance(
+        from current: NotificationOffer,
+        with riskService: MigraineRiskService,
+        dismissal: NotificationOfferDismissal,
+        deviceName: String,
+        announcements: AnnouncementService
+    ) async {
         switch current {
         case .reading:
             guard !dismissal.isDismissed else {
@@ -154,23 +170,37 @@ final class MigraineRiskModel {
             guard !Task.isCancelled else { return }
             offer = permission == .undecided ? .offered : .answered
         case .asking:
-            // Whatever the answer, the offer goes: refusing leaves everything else as it was.
-            _ = try? await riskService.requestNotificationPermission().execute()
+            // Failing or left undecided, the question can be asked again, so the offer stays.
+            let permission = try? await riskService.requestNotificationPermission().execute()
             guard !Task.isCancelled else { return }
-            offer = .answered
-        case .unread, .offered, .answered:
+            offer = switch permission {
+            case .allowed: .allowed
+            case .denied: .refused(deviceName: deviceName)
+            case .undecided, nil: .failed
+            }
+            if let words = offer.words { announcements.announce(words) }
+        case .unread, .offered, .allowed, .refused, .failed, .answered:
             return
         }
+    }
+
+    /// Puts away what the offer says of the person's answer, as the screen goes away.
+    func screenLeft() {
+        offer = offer.afterLeaving
     }
 }
 
 extension MigraineRiskModel {
-    /// Whether the offer of a notification shows under the risk.
+    /// What shows of the offer of a notification under the risk.
     fileprivate var shownOffer: MigraineRiskView.Offer {
         guard state.showsRisk else { return .none }
+        let words = offer.words ?? ""
         switch offer {
         case .offered: return .shown
         case .asking: return .asking
+        case .allowed: return .allowed(words)
+        case .refused: return .refused(words)
+        case .failed: return .failed(words)
         case .unread, .reading, .answered: return .none
         }
     }
@@ -178,26 +208,50 @@ extension MigraineRiskModel {
 
 extension View {
     /// Keeps `model` up to date from `riskService`: its risks from when the view appears and after
-    /// each change to the log, and its offer as the permission is read and asked for.
+    /// each change to the log, and its offer as the permission is read and asked for, putting away what
+    /// it says of the answer as the view goes away.
     ///
     /// - Parameters:
     ///   - model: The model to keep up to date.
     ///   - riskService: The service that works out the risk and holds the permission.
     ///   - dismissal: Whether the person dismissed the offer of a notification.
     ///   - clock: The clock the wait before saying it is updating is timed on.
+    ///   - announcements: Has VoiceOver say what became of a tap on the offer.
     /// - Returns: The view, with the tasks that do it.
     func followingMigraineRisk(
         _ model: MigraineRiskModel,
         from riskService: MigraineRiskService,
         dismissal: NotificationOfferDismissal,
-        clock: AnyClock<Duration>
+        clock: AnyClock<Duration>,
+        announcements: AnnouncementService
     ) -> some View {
-        task(id: model.logChanges) {
-            await model.followRisk(from: riskService, clock: clock)
-        }
-        .task(id: model.offer) {
-            await model.advance(from: model.offer, with: riskService, dismissal: dismissal)
-        }
+        modifier(MigraineRiskFollowing(
+            model: model, riskService: riskService, dismissal: dismissal, clock: clock, announcements: announcements
+        ))
+    }
+}
+
+// A modifier rather than the tasks alone, to read what the words call the device from the environment.
+/// Keeps the model of the risk up to date while the view it is on shows.
+private struct MigraineRiskFollowing: ViewModifier {
+    let model: MigraineRiskModel
+    let riskService: MigraineRiskService
+    let dismissal: NotificationOfferDismissal
+    let clock: AnyClock<Duration>
+    let announcements: AnnouncementService
+    @Environment(\.deviceName) private var deviceName
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: model.logChanges) {
+                await model.followRisk(from: riskService, clock: clock)
+            }
+            .task(id: model.offer) {
+                await model.advance(
+                    from: model.offer, with: riskService, dismissal: dismissal, deviceName: deviceName, announcements: announcements
+                )
+            }
+            .onDisappear { model.screenLeft() }
     }
 }
 

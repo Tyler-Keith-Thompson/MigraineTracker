@@ -72,6 +72,9 @@ public struct HistoryView: View {
     @ConstructorInjected(Container.healthService) private var healthService: HealthService
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
+    @ConstructorInjected(Container.pendingHealthRemovals) private var removals: PendingHealthRemovals
+    private var records: HealthSyncRecords { HealthSyncRecords(unkept: unkept, removals: removals) }
+    @ConstructorInjected(Container.lostMigraines) private var lost: LostMigraines
     @ConstructorInjected(Container.pressureHistoryStore) private var historyStore: PressureHistoryStore
     @ConstructorInjected(Container.pressureUnitPreference) private var unitPreference: PressureUnitPreference
     @ConstructorInjected(Container.temperatureUnitPreference) private var temperaturePreference: TemperatureUnitPreference
@@ -87,8 +90,7 @@ public struct HistoryView: View {
     // Apart from `state`: the charts and the list are read from two stores, either of which can
     // fail while the other shows, so one enum of both would need a case for every pair.
     @State private var pressure = PressureState.loading
-    // An input to what the charts read rather than a state of their own; a week to start with, which
-    // shows the weather's swings without a month's crowd of bars.
+    // An input to what the charts read; a week shows the weather's swings without a month's crowd of bars.
     @State private var period = HistoryPeriod.week
     // The person's choice while the screen shows rather than a state read from anywhere; the marks
     // show to start with, since where migraines fall is what the lines are for.
@@ -117,8 +119,7 @@ public struct HistoryView: View {
     @State private var series: HistorySeries
     // The person's choice while the screen shows; closed to start with, as the bars drop the time.
     @State private var showsHistograms = false
-    // The person's choice while the screen shows, kept as the moment moves, as one who opened every
-    // reading reads them moment after moment; closed to start with, so the callout stays small.
+    // Kept as the moment moves, for one who reads them moment after moment; closed to start with, so the callout stays small.
     @State private var showsAllReadings = false
     // Apart from `pressure`'s selection, which the add leaves: whether the moment's callout shows,
     // false once its add puts the migraine added's in its place, until the selection moves.
@@ -229,27 +230,26 @@ public struct HistoryView: View {
                 )
             }
         }
-        // The back button the pushed log shows is the stack's own, which takes the front blue here
-        // rather than the system's tint.
+        // The pushed log's back button is the stack's own, which takes the front blue here, not the system's tint.
         .tint(Color.front)
         // On the stack rather than the screen in it, whose appearance ends as the log is pushed over
         // it, so the reads, the deletion and the migraine added run on while the log shows.
-        // As Home does, Health gets here what it missed: a migraine whose Undo time the app closing
-        // cut short, or one kept while Health had no access or a write to it failed.
+        // As on Home, Health gets here what it missed: a migraine whose Undo time the app closing cut short, or a write that failed.
         .task {
-            HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, unkept: unkept, on: healthQueue)
+            HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, records: records, on: healthQueue)
             await load()
         }
         .task(id: period) {
             await loadPressure(over: period)
         }
-        // A moment is a place on the chart the person was looking at, so another chart starts with
-        // none rather than a callout over a line it may not have.
+        // A moment is a place on one chart, so another starts with none rather than a callout over a line it may not have.
         .onChange(of: series) {
             scrub(.clear)
         }
         // The screen's own, so a request made once the screen is gone reads nothing.
         .task(id: listReadRequests) { if listReadRequests > 0 { await load() } }
+        // An entry lost on another screen and saved since (RootView's card) joins the list.
+        .onChange(of: lost.savedCount) { listReadRequests += 1 }
         // Started by the log's Delete through the state, which turns the buttons off; the removal runs apart (`Deletion.removing`).
         .task(id: deletion) { await advance(from: deletion) }
         // Started by the callout's add and by Undo through the state, as Home's button starts its
@@ -265,10 +265,9 @@ public struct HistoryView: View {
         .task(id: triggerEditing) { await triggers.advance(from: triggerEditing) }
         // Started by a sheet's Save or a kind picked through the change, which the log shows.
         .task(id: entryChange) { await changes.advance(from: entryChange) }
-        // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
-        // now, and the screen comes back without it.
+        // Undo goes with the screen: its migraine is kept and copied to Health now, and the screen comes back without it.
         .onDisappear {
-            addition = addition.leave(health: healthService, unkept: unkept, queue: healthQueue)
+            addition = addition.leave(health: healthService, records: records, queue: healthQueue)
             triggers.closeAll()
         }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
@@ -286,8 +285,7 @@ public struct HistoryView: View {
         state = newState
     }
 
-    // Up to now by the log's clock, which the migraines are dated by too. The charts keep showing the
-    // last period's until the new one's are ready.
+    // Up to now by the log's clock, which dates the migraines too. The last period's charts show until the new one's are ready.
     /// Reads the entries of `period` from the history and charts them in the person's units, then,
     /// for a period that shows one, the forecast.
     private func loadPressure(over period: HistoryPeriod) async {
@@ -358,9 +356,9 @@ public struct HistoryView: View {
     /// Adding a migraine at a moment, with the screen's services and settings.
     private var adding: MigraineAddition {
         MigraineAddition(
-            addition: $addition, added: $added, showsCallout: $showsCallout, startChange: $startChange, entries: state.knownEntries,
-            kind: mainKindPreference.kind, now: clock.now,
-            log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue, undoClock: undoClock,
+            addition: $addition, added: $added, showsCallout: $showsCallout, showsLog: $showsLog,
+            startChange: $startChange, entries: state.knownEntries, kind: mainKindPreference.kind, now: clock.now,
+            log: migraineLog, health: healthService, records: records, lost: lost, queue: healthQueue, undoClock: undoClock,
             reload: { await load() }, triggers: triggers, dates: dates, announcements: announcements
         )
     }
@@ -379,7 +377,7 @@ public struct HistoryView: View {
     /// Changing when an entry started and its kind, with the screen's log and services.
     private var changes: EntryEditor {
         EntryEditor(
-            change: $entryChange, addition: $addition, log: migraineLog, health: healthService, unkept: unkept, queue: healthQueue,
+            change: $entryChange, addition: $addition, log: migraineLog, health: healthService, records: records, queue: healthQueue,
             now: clock.now, reload: { await load() }, triggers: triggers, dates: dates, announcements: announcements
         )
     }
@@ -390,7 +388,9 @@ public struct HistoryView: View {
         guard case .deleting(let entry) = deletion else { return }
         // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits
         // for the removal to finish and then writes nothing.
-        let result = await Deletion.removing(entry, from: migraineLog, health: healthService, unkept: unkept, queue: healthQueue).value
+        let result = await Deletion.removing(
+            entry, from: migraineLog, health: healthService, records: records, queue: healthQueue
+        ).value
         await load(removing: result.deleted)
         guard !Task.isCancelled else { return }
         notes.putAwayConfirmations()

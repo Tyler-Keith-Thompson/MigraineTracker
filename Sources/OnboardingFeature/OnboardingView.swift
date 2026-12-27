@@ -1,3 +1,4 @@
+import Announcements
 import BarometerService
 import DependencyInjection
 import MigraineLog
@@ -41,6 +42,7 @@ public struct OnboardingView: View {
     @ConstructorInjected(Container.onboardingRecord) private var record: OnboardingRecord
     @ConstructorInjected(Container.analyticsClient) private var analytics: AnalyticsClient
     @ConstructorInjected(Container.mainPainKindPreference) private var kindPreference: MainPainKindPreference
+    @ConstructorInjected(Container.announcementService) private var announcements: AnnouncementService
     @Environment(\.tracker) private var tracker
     @Environment(\.deviceName) private var deviceName
     @State private var state: ViewState
@@ -160,11 +162,7 @@ public struct OnboardingView: View {
             step: step,
             onAllow: { page == .sync ? showPage(after: page) : show(.permission(page, .asking)) },
             onContinue: { showPage(after: page) },
-            onNotNow: {
-                guard page == .sync else { return showPage(after: page) }
-                tracker.track(SyncSwitched(enabled: false))
-                show(.permission(page, .asking))
-            },
+            onNotNow: { page == .sync ? show(.permission(page, .asking)) : showPage(after: page) },
             onSkip: skip
         )
     }
@@ -190,8 +188,18 @@ public struct OnboardingView: View {
             guard let step = await decisions.step(of: page) else { return }
             show(.permission(page, step))
         case .permission(let page, .asking):
-            await decisions.ask(page)
-            showPage(after: page)
+            switch await decisions.ask(page) {
+            case .goesOn:
+                showPage(after: page)
+            case .syncTurnedOff:
+                // Only once it is off, so a try that failed isn't counted as a switch.
+                tracker.track(SyncSwitched(enabled: false))
+                showPage(after: page)
+            case .syncStillOn:
+                guard !Task.isCancelled else { return }
+                show(.permission(page, .notTurnedOff))
+                announcements.announce(OnboardingCopy.syncStillOn)
+            }
         default:
             break
         }

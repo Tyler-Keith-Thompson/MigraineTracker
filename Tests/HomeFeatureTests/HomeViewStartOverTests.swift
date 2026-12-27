@@ -78,6 +78,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -186,6 +188,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -283,6 +287,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -372,6 +378,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -454,6 +462,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -527,6 +537,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -608,6 +620,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -693,6 +707,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -810,6 +826,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -926,6 +944,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -1015,6 +1035,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -1113,6 +1135,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }
@@ -1222,6 +1246,8 @@ struct HomeViewStartOverTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let clock = MockWallClock()
                 given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_320))
                 Container.migraineLogClock.register { clock }

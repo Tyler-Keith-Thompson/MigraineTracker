@@ -2,7 +2,7 @@
 
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The app's first view: the onboarding until the person has finished or skipped it, then the home, history, insights and settings screens under a compact bar of four tabs, each a symbol over its name.
+# The app's first view: the onboarding until the person has finished or skipped it, then the home, history, insights and settings screens under a compact bar of four tabs, each a symbol over its name, with a card over them for each entry whose save failed after the person left the screen that logged it.
 # iOS only (IOS_MODULES in scripts/modules.py): built for the simulator through the app and the
 # simulator tests, skipped by `bazel build //...` on the Mac.
 swift_library(
@@ -11,6 +11,10 @@ swift_library(
     module_name = "RootFeature",
     deps = [
         "//Sources/OptionalFeatures",
+        "//Sources/Announcements",
+        "//Sources/HealthService",
+        "//Sources/MigraineLog",
+        "//Sources/MigraineLogging",
         "//Sources/HomeFeature",
         "//Sources/HistoryFeature",
         "//Sources/InsightsFeature",
@@ -19,6 +23,7 @@ swift_library(
         "//Sources/Onboarding",
         "//Sources/UsageAnalytics",
         "//Sources/DesignSystem",
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_traffluent//:SwiftUITracking",
     ],

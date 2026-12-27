@@ -43,6 +43,8 @@ struct HistoryLogConfirmationTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
@@ -153,6 +155,8 @@ struct HistoryLogConfirmationTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
@@ -245,6 +249,8 @@ struct HistoryLogConfirmationTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
@@ -348,6 +354,8 @@ struct HistoryLogConfirmationTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
@@ -454,6 +462,8 @@ struct HistoryLogConfirmationTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
@@ -563,6 +573,8 @@ struct HistoryLogConfirmationTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
@@ -683,6 +695,8 @@ struct HistoryLogConfirmationTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
@@ -812,6 +826,8 @@ struct HistoryLogConfirmationTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(TestClock()) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }

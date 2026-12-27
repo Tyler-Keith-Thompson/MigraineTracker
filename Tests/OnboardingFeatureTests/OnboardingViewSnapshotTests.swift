@@ -1,3 +1,4 @@
+import Announcements
 import Afluent
 import BarometerService
 import BazelSnapshotTesting
@@ -103,6 +104,7 @@ struct OnboardingViewSnapshotTests {
             given(locationService).authorizationStatus.willReturn(page == .locationRefused ? .denied : .notDetermined)
             Container.locationService.register { locationService }
             Container.onboardingRecord.register { MockOnboardingRecord() }
+            Container.announcementService.useProduction()
             Container.migraineRiskService.register { MockMigraineRiskService() }
             Container.healthService.register { MockHealthService() }
             Container.calendarService.register { MockCalendarService() }

@@ -1,3 +1,4 @@
+import Announcements
 import Afluent
 import BarometerService
 import CalendarService
@@ -50,6 +51,7 @@ struct OnboardingViewNewPagesTests {
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.notifications]))
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 let why = """
                     When your risk turns high, Headfront asks whether you're having a migraine. Each \
                     answer helps it learn your own pattern.
@@ -102,6 +104,7 @@ struct OnboardingViewNewPagesTests {
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.health]))
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 let why = """
                     Headfront can learn whether your sleep, heart, activity, cycle and mood come before your \
                     pain. It reads them from the Health app on this iPhone and keeps nothing.
@@ -152,6 +155,7 @@ struct OnboardingViewNewPagesTests {
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.health]))
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 var finishes = 0
 
                 let sut = OnboardingView(showing: .unseenPages) { finishes += 1 }
@@ -192,6 +196,7 @@ struct OnboardingViewNewPagesTests {
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.medications]))
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 var allowHint: String?
                 var finishes = 0
 
@@ -238,6 +243,7 @@ struct OnboardingViewNewPagesTests {
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.calendar]))
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 let why = """
                     Headfront can learn whether busy days come before your pain. It reads only how busy each \
                     day is, on this iPhone, and never what's on it.
@@ -319,6 +325,7 @@ struct OnboardingViewNewPagesTests {
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([permission.page]))
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 var notNowHint: String?
                 var finishes = 0
 
@@ -366,6 +373,7 @@ struct OnboardingViewNewPagesTests {
                     given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.sync]))
                     given(record).markSeen(.any).willReturn()
                     Container.onboardingRecord.register { record }
+                    Container.announcementService.useProduction()
                     let why = """
                         Keeps your log and pressure history the same on each device signed in to your iCloud \
                         account, sealed so only your devices can read them.
@@ -423,6 +431,7 @@ struct OnboardingViewNewPagesTests {
                     given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.sync]))
                     given(record).markSeen(.any).willReturn()
                     Container.onboardingRecord.register { record }
+                    Container.announcementService.useProduction()
                     var finishes = 0
 
                     let sut = OnboardingView(showing: .unseenPages) { finishes += 1 }
@@ -469,6 +478,7 @@ struct OnboardingViewNewPagesTests {
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.mainKind]))
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 var migraineSelected: Bool?
                 var headacheSelected: Bool?
                 var finishes = 0
@@ -518,6 +528,7 @@ struct OnboardingViewNewPagesTests {
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.mainKind]))
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 var finishes = 0
 
                 let sut = OnboardingView(showing: .unseenPages) { finishes += 1 }

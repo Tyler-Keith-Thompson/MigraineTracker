@@ -19,6 +19,7 @@ struct RiskQuestionAnswerUnsavedTests {
         await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineModelStore.useProduction()
             Container.healthService.register { MockHealthService() }
@@ -53,6 +54,7 @@ struct RiskQuestionAnswerUnsavedTests {
         await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineModelStore.useProduction()
             Container.healthService.register { MockHealthService() }
@@ -81,6 +83,7 @@ struct RiskQuestionAnswerUnsavedTests {
         await withTestContainer {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineModelStore.useProduction()
             Container.healthService.register { MockHealthService() }

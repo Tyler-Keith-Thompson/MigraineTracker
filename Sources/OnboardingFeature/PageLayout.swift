@@ -16,6 +16,8 @@ struct PageLayout<Content: View, Actions: View, More: View>: View {
     let paragraphs: [String]
     /// What the person chose, said once they have answered, or nil.
     var answer: String?
+    /// What went wrong with the person's answer, said in its place, or nil.
+    var failure: String?
     /// What the page holds under its paragraphs, such as choices, scrolling with them.
     let content: Content
     /// The page's actions, full width: its primary one, and the one beside it.
@@ -34,6 +36,7 @@ struct PageLayout<Content: View, Actions: View, More: View>: View {
         title: String,
         paragraphs: [String],
         answer: String? = nil,
+        failure: String? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions,
         @ViewBuilder more: () -> More
@@ -42,6 +45,7 @@ struct PageLayout<Content: View, Actions: View, More: View>: View {
         self.title = title
         self.paragraphs = paragraphs
         self.answer = answer
+        self.failure = failure
         self.content = content()
         self.actions = actions()
         self.more = more()
@@ -80,6 +84,15 @@ struct PageLayout<Content: View, Actions: View, More: View>: View {
                         .foregroundStyle(Color.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .leadingReadableWidth()
+                }
+
+                if let failure {
+                    Text(failure)
+                        .font(.bodyRegular)
+                        .foregroundStyle(Color.signal)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .leadingReadableWidth()
+                        .accessibilityIdentifier("pageFailure")
                 }
 
                 if dynamicTypeSize.isAccessibilitySize {
@@ -127,9 +140,19 @@ extension PageLayout where Content == EmptyView {
         title: String,
         paragraphs: [String],
         answer: String? = nil,
+        failure: String? = nil,
         @ViewBuilder actions: () -> Actions,
         @ViewBuilder more: () -> More
     ) {
-        self.init(symbol: symbol, title: title, paragraphs: paragraphs, answer: answer, content: { EmptyView() }, actions: actions, more: more)
+        self.init(
+            symbol: symbol,
+            title: title,
+            paragraphs: paragraphs,
+            answer: answer,
+            failure: failure,
+            content: { EmptyView() },
+            actions: actions,
+            more: more
+        )
     }
 }

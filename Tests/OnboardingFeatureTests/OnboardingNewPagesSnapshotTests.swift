@@ -1,3 +1,4 @@
+import Announcements
 import Afluent
 import BarometerService
 import BazelSnapshotTesting
@@ -121,6 +122,7 @@ struct OnboardingNewPagesSnapshotTests {
             let record = MockOnboardingRecord()
             given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([page.page]))
             Container.onboardingRecord.register { record }
+            Container.announcementService.useProduction()
             let canvas = ViewImageConfig(
                 safeArea: ViewImageConfig.iPhone13.safeArea,
                 size: CGSize(width: 390, height: appearance.height),
@@ -213,6 +215,7 @@ struct OnboardingNewPagesSnapshotTests {
             let record = MockOnboardingRecord()
             given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([page.page]))
             Container.onboardingRecord.register { record }
+            Container.announcementService.useProduction()
 
             let sut = OnboardingView(showing: .unseenPages) {}
             let controller = UIHostingController(rootView: sut.environment(\.deviceName, "iPad").transaction { $0.disablesAnimations = true })

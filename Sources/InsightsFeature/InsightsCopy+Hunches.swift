@@ -31,7 +31,10 @@ extension InsightsCopy {
     static let deleteHunchConfirm = "Delete it"
     static let keepHunch = "Keep it"
     static let hunchKept = "Hunch saved"
+    static let hunchKeptOutOfDate = "Hunch saved, but the insights here are out of date. Come back to this tab to update them."
     static let hunchRemoved = "Hunch deleted"
+    static let hunchRemovedOutOfDate = "Hunch deleted, but the insights here are out of date. Come back to this tab to update them."
+    static let hunchGone = "Deleted. This card goes once the insights update."
     static let hunchNotRemoved = "That wasn't deleted. Try again."
     static let hunchAlertTitle = "Tell me when a hunch holds"
 

@@ -51,7 +51,8 @@ public final class InsightsModel {
     private struct Refresh {
         let number: Int
         let inputs: InsightsInputs
-        let task: Task<Void, Never>
+        /// The work, which yields whether it did what it could: false when it failed, not when cancelled.
+        let task: Task<Bool, Never>
     }
 
     // Unsettled rather than failed: the insights show, as the hunches' part says it couldn't be read,
@@ -68,6 +69,10 @@ public final class InsightsModel {
     private(set) var state = InsightsView.ViewState.loading
     /// Whether a refresh of what shows has run longer than ``updatingDelay``.
     private(set) var isUpdating = false
+    // Here rather than in the screen, which is made again with each visit to the tab while the insights
+    // from before the removal still show.
+    /// The hunches removed since the insights that show were worked out, whose cards may show among them.
+    var removedHunches: Set<UUID> = []
     @ObservationIgnored private var shownInputs: InsightsInputs?
     @ObservationIgnored private var refresh: Refresh?
     /// How many refreshes were started, which numbers the next.
@@ -93,16 +98,11 @@ public final class InsightsModel {
     @ConstructorInjected(Container.hunchNotificationPreference) @ObservationIgnored
     var hunchNotification: HunchNotificationPreference
 
-    // Two seconds: a refresh that ends sooner replaces what shows before a line about it would be
-    // read, and one that runs longer is worth a word, so the person knows a change is coming.
+    // Two seconds: a refresh that ends sooner replaces what shows before a line about it would be read.
     /// How long a refresh runs before the screen says it is updating.
     static let updatingDelay = Duration.seconds(2)
 
-    /// The model, resolving the migraine log and its clock, the main kind of pain, the pressure
-    /// history, the calendar service and calendar, the Health service, the switches that let the app
-    /// use the calendar, the Health data and the medications, the pressure and temperature
-    /// unit preferences, the summary writer, the insights clock, the hunches, the forecast and the
-    /// hunch notification's preference from the current container.
+    /// The model, resolving its stores, services, preferences and clocks from the current container.
     nonisolated public init() { }
 
     /// Brings the insights up to date for `locale`, as the screen appears: nothing when what shows
@@ -137,8 +137,8 @@ public final class InsightsModel {
         refreshesStarted += 1
         let number = refreshesStarted
         let task = Task { [weak self] in
-            guard let self else { return }
-            await refreshing(number, from: inputs, at: now)
+            guard let self else { return true }
+            return await refreshing(number, from: inputs, at: now)
         }
         refresh = Refresh(number: number, inputs: inputs, task: task)
     }
@@ -176,8 +176,8 @@ public final class InsightsModel {
     /// Works the insights out from `inputs` at `now` and shows them, saying it is updating once it
     /// runs past ``updatingDelay`` over what shows; nothing once refresh `number` is no longer the
     /// current one. A failure, or a cancellation no one asked for, keeps insights already shown and
-    /// shows the failure only over nothing.
-    private func refreshing(_ number: Int, from inputs: InsightsInputs, at now: Date) async {
+    /// shows the failure only over nothing. Returns false for a failure alone.
+    private func refreshing(_ number: Int, from inputs: InsightsInputs, at now: Date) async -> Bool {
         let waitClock = waitClock
         let updating = Task { [weak self] in
             guard (try? await waitClock.sleep(for: Self.updatingDelay)) != nil else { return }
@@ -185,29 +185,33 @@ public final class InsightsModel {
         }
         let workedOut = await workingOut(from: inputs, at: now)
         updating.cancel()
-        guard !Task.isCancelled, refresh?.number == number else { return }
+        guard !Task.isCancelled, refresh?.number == number else { return true }
         refresh = nil
         isUpdating = false
         if let workedOut, case .insights = workedOut.state {
             state = workedOut.state
             shownInputs = workedOut.isSettled ? inputs : nil
+            // A refresh that read the hunches before a removal still holds the one removed.
+            if inputs.hunchRevision == hunchStore.revision { removedHunches = [] }
             if !workedOut.isSettled {
                 Self.logger.notice("The hunches or their forecast couldn't be read, so the next appearance works the insights out again")
             }
-        } else if case .insights = state {
-            // A failure is never current: what shows stays, its inputs those it was worked out from,
-            // so the next appearance tries again.
+            return true
+        }
+        if case .insights = state {
+            // Never current: what shows stays, with the inputs it was worked out from, so the next appearance tries again.
             Self.logger.notice("Working the insights out again failed, so the last ones still show")
         } else {
             state = .failed
             shownInputs = nil
         }
+        return workedOut == nil
     }
 
-    /// Works the insights out again for `locale`, as on an appearance, and waits for the refresh.
-    func caughtUp(locale: Locale) async {
+    /// Works the insights out again for `locale`, as on an appearance, waits for the refresh, and returns whether it didn't fail.
+    func caughtUp(locale: Locale) async -> Bool {
         await appeared(locale: locale)
-        await refresh?.task.value
+        return await refresh?.task.value ?? true
     }
 
     /// Each of `kinds` with its summary written in `units`, the writing timed by `timing`.
@@ -290,23 +294,6 @@ public final class InsightsModel {
             // The stores throw nothing else, but an error of unknown shape could carry a value.
             Self.logger.error("Reading for the insights failed: \(String(describing: error), privacy: .private)")
             return WorkedOut(state: .failed, isSettled: false)
-        }
-    }
-
-    // The hunches add to the insights rather than making them, as the calendar does: when they can't
-    // be read, the rest still shows, with a line that says so.
-    /// The hunches kept, or `nil` when they can't be read.
-    ///
-    /// - Throws: `CancellationError` alone, when the read was cancelled.
-    nonisolated private static func hunches(in store: HunchStore) async throws(CancellationError) -> [Hunch]? {
-        do {
-            return try await store.hunches().execute()
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            // A HunchStoreError, payload-free, or nothing else.
-            logger.notice("Reading the hunches failed, so the insights leave them out: \(String(describing: error), privacy: .public)")
-            return nil
         }
     }
 

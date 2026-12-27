@@ -25,6 +25,7 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
     @ConstructorInjected(Container.migraineLogStore) private var migraineLog: MigraineLogStore
     @ConstructorInjected(Container.healthService) private var health: HealthService
     @ConstructorInjected(Container.unkeptMigraines) private var unkept: UnkeptMigraines
+    @ConstructorInjected(Container.pendingHealthRemovals) private var removals: PendingHealthRemovals
     @ConstructorInjected(Container.healthWriteQueue) private var healthQueue: SerialTaskQueue
     @ConstructorInjected(Container.migraineModelStore) private var modelStore: MigraineModelStore
     @ConstructorInjected(Container.localNotifications) private var notifications: LocalNotifications
@@ -36,6 +37,7 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
             let migraineLog = migraineLog
             let health = health
             let unkept = unkept
+            let removals = removals
             let healthQueue = healthQueue
             let notifications = notifications
             return DeferredTask {
@@ -63,7 +65,7 @@ struct _RiskQuestionAnswerHandler: RiskQuestionAnswerHandler {
                     throw error
                 }
                 Self.onDeviceLogger.info("RiskQuestionAnswerHandler: a Yes logged an entry")
-                HealthSync.save(entry, to: health, unkept: unkept, on: healthQueue)
+                HealthSync.save(entry, to: health, records: HealthSyncRecords(unkept: unkept, removals: removals), on: healthQueue)
             }
         case .no:
             return modelStore.keepNegativeAnswer(at: answer.askedHour, of: answer.question.kind)

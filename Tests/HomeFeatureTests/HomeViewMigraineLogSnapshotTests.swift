@@ -75,6 +75,8 @@ struct HomeViewMigraineLogSnapshotTests {
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
@@ -184,6 +186,8 @@ struct HomeViewMigraineLogSnapshotTests {
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
@@ -299,6 +303,8 @@ struct HomeViewMigraineLogSnapshotTests {
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }
@@ -414,6 +420,8 @@ struct HomeViewMigraineLogSnapshotTests {
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             let clock = MockWallClock()
             given(clock).now.willReturn(Date(timeIntervalSince1970: 1_797_349_440))
             Container.migraineLogClock.register { clock }

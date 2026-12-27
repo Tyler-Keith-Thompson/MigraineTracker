@@ -94,7 +94,7 @@ struct InsightsModelTelemetryTests {
                     Container.hunchStore.register { hunchStore }
                     let sut = Container.insightsModel()
 
-                    await sut.caughtUp(locale: Locale(identifier: "en_US"))
+                    _ = await sut.caughtUp(locale: Locale(identifier: "en_US"))
                 }
             }
         }

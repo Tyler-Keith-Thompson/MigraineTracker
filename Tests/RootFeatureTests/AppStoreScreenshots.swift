@@ -197,6 +197,8 @@ struct AppStoreScreenshots {
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             let clock = MockWallClock()
             given(clock).now.willReturn(Self.now)
             Container.migraineLogClock.register { clock }

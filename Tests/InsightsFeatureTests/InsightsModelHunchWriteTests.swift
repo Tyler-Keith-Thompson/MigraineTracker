@@ -109,7 +109,7 @@ struct InsightsModelHunchWriteTests {
                 try? release.send()
                 let actualKept = await caller.value
 
-                #expect(actualKept)
+                #expect(actualKept == .done)
                 #expect(kept.value == expected)
             }
         }
@@ -200,7 +200,7 @@ struct InsightsModelHunchWriteTests {
                 try? release.send()
                 let actualRemoved = await caller.value
 
-                #expect(actualRemoved)
+                #expect(actualRemoved == .done)
                 #expect(removed.value == expected)
             }
         }

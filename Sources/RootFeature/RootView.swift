@@ -23,6 +23,13 @@ import UsageAnalytics
 /// stops, and the screen it shows starts afresh, so the home screen reads the pressure unit again
 /// after a change in Settings, and the history screen shows the optional features turned on there.
 ///
+/// An entry whose save failed after the person left the screen that logged it shows in a card over
+/// whichever screen they are on, above it and never over its buttons or the bar: that it wasn't saved,
+/// when it started, "Try again" and a dismissal, one for each entry lost. Saved, the card says so until
+/// the person does something else in it or goes to another screen. At the accessibility text sizes the
+/// card shows in the screen's place, over the bar's screen but not the bar; the screen under it goes on
+/// as it was, hidden from VoiceOver, and is back once every entry is dismissed, or saved and put away.
+///
 /// Every screen under it names the device by its kind, "iPhone" or "iPad", through the
 /// environment's `deviceName`, which the app sets around it from the device's idiom.
 ///
@@ -32,6 +39,7 @@ import UsageAnalytics
 public struct RootView: View {
     @ConstructorInjected(Container.onboardingRecord) private var onboardingRecord: OnboardingRecord
     @ConstructorInjected(Container.optionalFeaturePreference) private var featurePreference: OptionalFeaturePreference
+    private let lostMigraines = LostMigrainesServices()
     // SwiftUI builds the screens below from `body`, outside any container, so they resolve their
     // services in the one this view was made in.
     private let container = Container.current
@@ -39,6 +47,10 @@ public struct RootView: View {
     // Which of the four the bar shows: an input to the `.home` state rather than a state of its
     // own, so the bar remembers it while the view lasts.
     @State private var screen = Screen.home
+    @Environment(\.locale) private var locale
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
@@ -70,12 +82,36 @@ public struct RootView: View {
                     .trackScreen(ScreenName.onboarding.rawValue)
             }
         case .home:
-            VStack(spacing: 0) {
+            // Above the screen rather than over it, so it hides none of its words or buttons. The layout
+            // changes rather than the view, so a screen showing as an entry is lost goes on as it was.
+            let layout = lostMigraines.lost.entries.isEmpty ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(CardOverScreen())
+            layout {
+                LostMigrainesPanel(services: lostMigraines, dates: dates, isCoveringScreen: isScreenCovered)
+                // Over the screen rather than instead of it, so what the person was doing there is kept;
+                // the cover's surface takes every touch.
                 selectedScreen
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityHidden(isScreenCovered)
+                    .overlay {
+                        if isScreenCovered {
+                            LostMigrainesCover(services: lostMigraines, dates: dates)
+                        }
+                    }
                 TabBar(selection: $screen)
             }
+            .onChange(of: screen) { lostMigraines.lost.putAwaySaved() }
         }
+    }
+
+    // For a saved entry too: over the screen, a card that says so has no room to be read at these sizes.
+    /// Whether the card of the entries lost shows in the screen's place.
+    private var isScreenCovered: Bool {
+        dynamicTypeSize.isAccessibilitySize && !lostMigraines.lost.entries.isEmpty
+    }
+
+    /// How the card writes when an entry started.
+    private var dates: LostMigraineDates {
+        LostMigraineDates(locale: locale, calendar: calendar, timeZone: timeZone, clock: lostMigraines.clock)
     }
 
     @ViewBuilder private var selectedScreen: some View {

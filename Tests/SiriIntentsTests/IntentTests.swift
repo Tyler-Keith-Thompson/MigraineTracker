@@ -103,6 +103,8 @@
                 given(lock).isLocked().willReturn(false)
                 Container.deviceLock.register { lock }
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.healthWriteQueue.useProduction()
                 Container.siriLogQueue.useProduction()
                 Container.siriIntentsClock.register { AnyClock(TestClock()) }
@@ -132,6 +134,8 @@
                 Container.migraineLogClock.register { wallClock }
                 Container.mainPainKindPreference.register { MockMainPainKindPreference() }
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.healthWriteQueue.useProduction()
                 Container.healthService.register { MockHealthService() }
                 Container.siriIntentsClock.register { AnyClock(TestClock()) }

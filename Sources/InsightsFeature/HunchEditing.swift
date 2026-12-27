@@ -11,11 +11,14 @@ enum HunchEditing: Hashable {
     case saving(HunchDraft, Hunch)
     /// Closed again, the hunch with this identifier kept; the section says so.
     case kept(UUID)
+    /// Closed again, the hunch with this identifier kept, but the insights shown are from before it;
+    /// the section says both.
+    case keptOutOfDate(UUID)
 
     /// What is written, or `nil` while closed.
     var draft: HunchDraft? {
         switch self {
-        case .closed, .kept: nil
+        case .closed, .kept, .keptOutOfDate: nil
         case .editing(let draft, _), .saving(let draft, _): draft
         }
     }
@@ -32,7 +35,15 @@ enum HunchEditing: Hashable {
 
     /// The hunch the section says was kept, or `nil`.
     var kept: UUID? {
-        if case .kept(let id) = self { id } else { nil }
+        switch self {
+        case .kept(let id), .keptOutOfDate(let id): id
+        case .closed, .editing, .saving: nil
+        }
+    }
+
+    /// Whether the insights couldn't be worked out again after the hunch was kept.
+    var isOutOfDate: Bool {
+        if case .keptOutOfDate = self { true } else { false }
     }
 
     /// Puts away that a hunch was kept, as the person does something else or another action ends.
@@ -56,6 +67,9 @@ enum HunchRemoval: Hashable {
     /// Deleted; the section says so after the card of the hunch with this identifier, or before every
     /// card when it was the first.
     case removed(after: UUID?)
+    /// The hunch with this identifier was deleted, but the insights shown are from before that, its
+    /// card among them; the card says both.
+    case removedOutOfDate(UUID)
     /// Deleting the hunch with this identifier failed.
     case notRemoved(UUID)
 
@@ -66,8 +80,9 @@ enum HunchRemoval: Hashable {
 
     /// Puts away that a hunch was deleted, as another action ends.
     mutating func putAwayConfirmation() {
-        if case .removed = self {
-            self = .idle
+        switch self {
+        case .removed, .removedOutOfDate: self = .idle
+        case .idle, .confirming, .removing, .notRemoved: break
         }
     }
 

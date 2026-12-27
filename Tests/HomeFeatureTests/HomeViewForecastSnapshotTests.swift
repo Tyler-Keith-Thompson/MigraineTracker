@@ -89,6 +89,8 @@ struct HomeViewForecastSnapshotTests {
             Container.healthService.register { healthService }
             Container.healthWriteQueue.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             let wallClock = MockWallClock()
             given(wallClock).now.willReturn(now.addingTimeInterval(60))
             Container.migraineLogClock.register { wallClock }

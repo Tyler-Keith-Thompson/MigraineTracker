@@ -3,16 +3,19 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# Logging a migraine with Undo for ten seconds after, the same on every screen that logs one: where it stands, saved, offered for Undo, kept, removed or failed, the work each state waits on, and the copy of each migraine or headache kept or deleted in Apple Health (no other kind), written in order on the shared Health queue once Undo can no longer take it back, the person asked for access the first time, never while a migraine on any screen is still being saved or offered for Undo; and where the triggers of an entry just logged or listed stand, saved, being saved, just changed or not saved, and the save each waits on.
+# Logging a migraine with Undo for ten seconds after, the same on every screen that logs one: where it stands, saved, offered for Undo, kept, removed or failed, the work each state waits on, and the copy of each migraine or headache kept or deleted in Apple Health (no other kind), written in order on the shared Health queue once Undo can no longer take it back, the person asked for access the first time, never while a migraine on any screen is still being saved or offered for Undo; and where the triggers of an entry just logged or listed stand, saved, being saved, just changed or not saved, and the save each waits on; the entries whose save failed once no screen showed it, for the app to show and save again; and the removals from Apple Health that failed, kept across launches and tried again.
 swift_library(
     name = "MigraineLogging",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "MigraineLogging",
+    # Mock<Protocol> types from @Mockable, in debug builds only (MOCKING in scripts/modules.py).
+    defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
         "//Sources/MigraineLog",
         "//Sources/HealthService",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
+        "@swiftpkg_mockable//:Mockable",
         "@swiftpkg_swift_clocks//:Clocks",
     ],
     visibility = ["//visibility:public"],

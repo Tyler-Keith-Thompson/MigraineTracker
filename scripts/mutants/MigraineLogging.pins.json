@@ -435,7 +435,6 @@
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "HealthSyncReplaceTests/aMigraineThatBecomesAHeadacheIsWrittenAsTheHeadache()",
       "HealthSyncReplaceTests/aMigraineWhoseStartMovedIsRemovedThenWrittenAtTheNewStart()",
-      "HealthSyncReplaceTests/aRemovalThatFailsStillWritesTheChange()",
       "HealthSyncReplaceTests/anotherKindThatBecomesAMigraineIsWrittenWithNothingRemoved()"
     ]
   },
@@ -469,6 +468,196 @@
   "repeataftermissed": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "RepeatLookupTests/anEntryOfTheKindWithinTwoHoursEitherSideIsARepeat()"
+    ]
+  },
+  "lostentryunreported": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/aSaveThatFailsAfterTheScreenLeftIsLost()",
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
+      "LostMigrainesTests/twoEntriesLostAreBothHeldInOrder()"
+    ]
+  },
+  "lostentrynotheld": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/aSaveThatFailsAfterTheScreenLeftIsLost()",
+      "LostMigrainesTests/aSaveTriedAgainFromAnywhereEndsOnTheMainActor()",
+      "LostMigrainesTests/anEntryBeingSavedIsNeitherSavedTwiceNorDismissed()",
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
+      "LostMigrainesTests/dismissingAnEntryDropsItAlone()",
+      "LostMigrainesTests/puttingAwayTheSavedLeavesTheLost()",
+      "LostMigrainesTests/tryingAgainSavesTheSameEntryAndCopiesItToHealth()",
+      "LostMigrainesTests/tryingAnotherAgainPutsAwayTheOneSaved()",
+      "LostMigrainesTests/twoEntriesLostAreBothHeldInOrder()"
+    ]
+  },
+  "lostagainasnew": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()"
+    ]
+  },
+  "lostagainkeepssaving": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()"
+    ]
+  },
+  "lostentriesunobserved": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/aSaveTriedAgainFromAnywhereEndsOnTheMainActor()",
+      "LostMigrainesTests/aViewReadingTheEntriesHearsOfOneLost()"
+    ]
+  },
+  "retrynotcopied": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
+      "LostMigrainesTests/tryingAgainSavesTheSameEntryAndCopiesItToHealth()"
+    ]
+  },
+  "retrykeepssaving": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/puttingAwayTheSavedLeavesTheLost()",
+      "LostMigrainesTests/tryingAgainSavesTheSameEntryAndCopiesItToHealth()",
+      "LostMigrainesTests/tryingAnotherAgainPutsAwayTheOneSaved()"
+    ]
+  },
+  "retryuncounted": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/tryingAgainSavesTheSameEntryAndCopiesItToHealth()"
+    ]
+  },
+  "retrywhilesaving": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/anEntryBeingSavedIsNeitherSavedTwiceNorDismissed()",
+      "LostMigrainesTests/tryingAgainSavesTheSameEntryAndCopiesItToHealth()"
+    ]
+  },
+  "savedneverputaway": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/puttingAwayTheSavedLeavesTheLost()"
+    ]
+  },
+  "lostputawaywithsaved": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/puttingAwayTheSavedLeavesTheLost()"
+    ]
+  },
+  "retrykeepssaved": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/tryingAnotherAgainPutsAwayTheOneSaved()"
+    ]
+  },
+  "dismissdropsall": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/dismissingAnEntryDropsItAlone()"
+    ]
+  },
+  "dismisswhilesaving": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/anEntryBeingSavedIsNeitherSavedTwiceNorDismissed()"
+    ]
+  },
+  "standinggiventoall": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
+      "LostMigrainesTests/puttingAwayTheSavedLeavesTheLost()",
+      "LostMigrainesTests/tryingAnotherAgainPutsAwayTheOneSaved()"
+    ]
+  },
+  "removalrecordedlate": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aCatchUpQueuedAheadOfADeletionMakesItEarlyAndWritesNothingBack()",
+      "HealthSyncRemovalTests/aRemovalIsRememberedAsItIsAskedForBeforeItsJobRuns()"
+    ]
+  },
+  "removalnotrecordedagain": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aRemovalAnEarlierWriteForgotIsRememberedAgainWhileHealthMakesIt()"
+    ]
+  },
+  "replacerecordedlate": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aCatchUpQueuedAheadOfAChangeLeavesHealthTheChangedMigraineAlone()",
+      "HealthSyncRemovalTests/aChangesRemovalIsRememberedAsItIsAskedForBeforeItsJobRuns()",
+      "HealthSyncRemovalTests/aRemovalAnEarlierWriteForgotIsRememberedAgainWhileHealthMakesIt()"
+    ]
+  },
+  "replacerecordsotherkinds": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aKindHealthNeverHoldsIsNotRemembered()",
+      "HealthSyncReplaceTests/anotherKindThatBecomesAMigraineIsWrittenWithNothingRemoved()"
+    ]
+  },
+  "noremovalwithouthealth": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aRemovalOnADeviceWithNoHealthDataIsNotRemembered()"
+    ]
+  },
+  "removalkeptunasked": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aRemovalBeforeThePersonHasBeenAskedIsNotRemembered()"
+    ]
+  },
+  "maderemovalremembered": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aCatchUpMakesARemovalThatFailedAndForgetsIt()",
+      "HealthSyncRemovalTests/aCatchUpQueuedAheadOfAChangeLeavesHealthTheChangedMigraineAlone()",
+      "HealthSyncRemovalTests/aCatchUpQueuedAheadOfADeletionMakesItEarlyAndWritesNothingBack()",
+      "HealthSyncRemovalTests/aChangeWhoseRemovalFailedIsWrittenOnceByTheCatchUpAndNeverRemovedAfter()",
+      "HealthSyncRemovalTests/aChangesRemovalIsRememberedAsItIsAskedForBeforeItsJobRuns()",
+      "HealthSyncRemovalTests/aRemovalAnEarlierWriteForgotIsRememberedAgainWhileHealthMakesIt()",
+      "HealthSyncRemovalTests/aRemovalIsRememberedAsItIsAskedForBeforeItsJobRuns()",
+      "HealthSyncRemovalTests/aRemovalThatFailsAgainStaysRememberedAndHoldsNothingElseBack()",
+      "HealthSyncRemovalTests/aRemovalThatWorksIsNotRemembered()",
+      "HealthSyncRemovalTests/aSaveOfAMigraineWaitingForItsRemovalRemovesTheOldCopyFirst()",
+      "HealthSyncRemovalTests/theFirstGrantMakesTheRemovalsWaitingAndThenWritesTheirMigrainesToo()",
+      "HealthSyncReplaceTests/aMigraineThatBecomesAHeadacheIsWrittenAsTheHeadache()",
+      "HealthSyncReplaceTests/aMigraineWhoseStartMovedIsRemovedThenWrittenAtTheNewStart()"
+    ]
+  },
+  "refusedremovalforgotten": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aCatchUpStopsAtTheFirstRemovalRefusedForWantOfAccessAndKeepsThemAll()",
+      "HealthSyncRemovalTests/aRemovalRefusedForWantOfAccessIsRemembered()"
+    ]
+  },
+  "firstgrantremovesnothing": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/theFirstGrantMakesTheRemovalsWaitingAndThenWritesTheirMigrainesToo()"
+    ]
+  },
+  "catchupwriteswaiting": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aRemovalThatFailsAgainStaysRememberedAndHoldsNothingElseBack()"
+    ]
+  },
+  "pendingremovenothing": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "HealthSyncRemovalTests/aCatchUpMakesARemovalThatFailedAndForgetsIt()",
+      "HealthSyncRemovalTests/aCatchUpQueuedAheadOfAChangeLeavesHealthTheChangedMigraineAlone()",
+      "HealthSyncRemovalTests/aCatchUpQueuedAheadOfADeletionMakesItEarlyAndWritesNothingBack()",
+      "HealthSyncRemovalTests/aChangeWhoseRemovalFailedIsWrittenOnceByTheCatchUpAndNeverRemovedAfter()",
+      "HealthSyncRemovalTests/aChangesRemovalIsRememberedAsItIsAskedForBeforeItsJobRuns()",
+      "HealthSyncRemovalTests/aRemovalAnEarlierWriteForgotIsRememberedAgainWhileHealthMakesIt()",
+      "HealthSyncRemovalTests/aRemovalBeforeThePersonHasBeenAskedIsNotRemembered()",
+      "HealthSyncRemovalTests/aRemovalIsRememberedAsItIsAskedForBeforeItsJobRuns()",
+      "HealthSyncRemovalTests/aRemovalOnADeviceWithNoHealthDataIsNotRemembered()",
+      "HealthSyncRemovalTests/aRemovalThatFailsAgainStaysRememberedAndHoldsNothingElseBack()",
+      "HealthSyncRemovalTests/aRemovalThatWorksIsNotRemembered()",
+      "HealthSyncRemovalTests/aSaveOfAMigraineWaitingForItsRemovalRemovesTheOldCopyFirst()",
+      "HealthSyncRemovalTests/theFirstGrantMakesTheRemovalsWaitingAndThenWritesTheirMigrainesToo()",
+      "HealthSyncReplaceTests/aMigraineThatBecomesAHeadacheIsWrittenAsTheHeadache()",
+      "HealthSyncReplaceTests/aMigraineWhoseStartMovedIsRemovedThenWrittenAtTheNewStart()",
+      "PendingHealthRemovalsTests/theRecordInMemoryHoldsWhatIsInsertedUntilItIsRemoved()"
+    ]
+  },
+  "pendingnotkept": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "PendingHealthRemovalsTests/aRecordMadeAfterARelaunchHoldsWhatTheLastOneKept()",
+      "PendingHealthRemovalsTests/changesMadeAtOnceAreAllKept()"
+    ]
+  },
+  "pendingneverforgotten": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "PendingHealthRemovalsTests/aRecordMadeAfterARelaunchHoldsWhatTheLastOneKept()"
     ]
   }
 }

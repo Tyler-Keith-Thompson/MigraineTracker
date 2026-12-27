@@ -21,6 +21,7 @@ struct RiskQuestionAnswerHandlerTests {
             let notifications = MockLocalNotifications()
             Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -54,6 +55,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -86,6 +88,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -119,6 +122,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -150,6 +154,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -180,6 +185,7 @@ struct RiskQuestionAnswerHandlerTests {
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             let log = MockMigraineLogStore()
             given(log).entries(in: .any).willProduce { _ in DeferredTask { [MigraineEntry]() }.eraseToAnyUnitOfWork() }
@@ -217,6 +223,7 @@ struct RiskQuestionAnswerHandlerTests {
             let notifications = MockLocalNotifications()
             Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -248,6 +255,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -284,6 +292,7 @@ struct RiskQuestionAnswerHandlerTests {
             let notifications = MockLocalNotifications()
             Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -308,6 +317,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -339,6 +349,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -363,6 +374,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -393,6 +405,7 @@ struct RiskQuestionAnswerHandlerTests {
             given(notifications).post(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             let log = MockMigraineLogStore()
             given(log).entries(in: .any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotFetch }.eraseToAnyUnitOfWork() }
@@ -423,6 +436,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -449,6 +463,7 @@ struct RiskQuestionAnswerHandlerTests {
             Container.riskQuestionAnswerHandler.useProduction()
             Container.localNotifications.register { MockLocalNotifications() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
@@ -474,6 +489,7 @@ struct RiskQuestionAnswerHandlerTests {
             let notifications = MockLocalNotifications()
             Container.localNotifications.register { notifications }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.migraineLogStore.useProduction()
             let store = MockMigraineModelStore()

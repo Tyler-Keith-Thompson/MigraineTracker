@@ -28,6 +28,8 @@ struct PainLoggerTests {
             Container.mainPainKindPreference.register { mainKind }
             Container.migraineLogStore.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.healthService.register { MockHealthService() }
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
@@ -91,6 +93,8 @@ struct PainLoggerTests {
             Container.mainPainKindPreference.register { mainKind }
             Container.migraineLogStore.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             let health = MockHealthService()
             given(health).needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
@@ -133,6 +137,8 @@ struct PainLoggerTests {
             let log = MockMigraineLogStore()
             Container.migraineLogStore.register { log }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.healthService.register { MockHealthService() }
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
@@ -167,6 +173,8 @@ struct PainLoggerTests {
             Container.mainPainKindPreference.register { MockMainPainKindPreference() }
             Container.migraineLogStore.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.healthService.register { MockHealthService() }
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
@@ -222,6 +230,8 @@ struct PainLoggerTests {
                 }
             Container.migraineLogStore.register { log }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             let health = MockHealthService()
             Container.healthService.register { health }
@@ -240,6 +250,8 @@ struct PainLoggerTests {
             let entry = try await tried.execute()
             verify(health).save(.any).called(.never)
             #expect(!Container.unkeptMigraines().contains(entry.id))
+            // Siri said so, so the app's card doesn't say it again.
+            #expect(Container.lostMigraines().entries.isEmpty)
             #expect(PainLogger.Failure.notSaved.sentence
                 == "That wasn't logged. If your device has just restarted, unlock it once and ask again. Otherwise, log it in Headfront.")
         }
@@ -267,6 +279,8 @@ struct PainLoggerTests {
                 }
             Container.migraineLogStore.register { log }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.healthService.register { MockHealthService() }
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
@@ -308,6 +322,8 @@ struct PainLoggerTests {
             Container.mainPainKindPreference.register { MockMainPainKindPreference() }
             Container.migraineLogStore.useProduction()
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             let health = MockHealthService()
             given(health).needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
@@ -341,6 +357,8 @@ struct PainLoggerTests {
             given(log).entries(in: .any).willProduce { _ in DeferredTask { [] }.eraseToAnyUnitOfWork() }
             Container.migraineLogStore.register { log }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.healthService.register { MockHealthService() }
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
@@ -380,6 +398,8 @@ struct PainLoggerTests {
                 Container.migraineLogStore.useProduction()
                 Container.healthService.register { MockHealthService() }
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.healthWriteQueue.useProduction()
                 Container.siriIntentsClock.register { AnyClock(TestClock()) }
                 Container.painLogger.useProduction()
@@ -418,6 +438,8 @@ struct PainLoggerTests {
             Container.migraineLogStore.useProduction()
             Container.healthService.register { MockHealthService() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
             Container.painLogger.useProduction()
@@ -461,6 +483,8 @@ struct PainLoggerTests {
             Container.migraineLogStore.register { log }
             Container.healthService.register { MockHealthService() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
             Container.painLogger.useProduction()
@@ -508,6 +532,8 @@ struct PainLoggerTests {
             Container.migraineLogStore.useProduction()
             Container.healthService.register { MockHealthService() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
             Container.painLogger.useProduction()
@@ -547,6 +573,8 @@ struct PainLoggerTests {
             Container.migraineLogStore.useProduction()
             Container.healthService.register { MockHealthService() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
             Container.painLogger.useProduction()
@@ -597,6 +625,8 @@ struct PainLoggerTests {
             given(health).save(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.healthService.register { health }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
             Container.painLogger.useProduction()
@@ -622,6 +652,61 @@ struct PainLoggerTests {
         }
     }
 
+    // No one hears the answer by then, so the app shows it.
+    @Test func anIntentCancelledDuringASaveThatFailsHandsTheEntryToTheAppsCard() async throws {
+        try await withTestContainer {
+            let now = Date(timeIntervalSince1970: 1_797_435_840)
+            let wallClock = MockWallClock()
+            given(wallClock).now.willReturn(now)
+            Container.migraineLogClock.register { wallClock }
+            Container.mainPainKindPreference.register { MockMainPainKindPreference() }
+            let saving = SingleValueSubject<MigraineEntry>()
+            let mayEnd = SingleValueSubject<Void>()
+            let log = MockMigraineLogStore()
+            given(log)
+                .entries(in: .any).willProduce { _ in DeferredTask { [] }.eraseToAnyUnitOfWork() }
+                .append(.any).willProduce { entry in
+                    DeferredTask {
+                        try? saving.send(entry)
+                        try await mayEnd.execute()
+                        throw MigraineLogError.cannotSave
+                    }.eraseToAnyUnitOfWork()
+                }
+            Container.migraineLogStore.register { log }
+            let health = MockHealthService()
+            given(health).needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
+            given(health).save(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.healthService.register { health }
+            Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
+            Container.healthWriteQueue.useProduction()
+            Container.siriIntentsClock.register { AnyClock(TestClock()) }
+            Container.painLogger.useProduction()
+            Container.siriLogQueue.useProduction()
+            let lock = MockDeviceLock()
+            given(lock).isLocked().willReturn(false)
+            Container.deviceLock.register { lock }
+            let sut = Container.painLogger()
+
+            let logging = Task {
+                try await sut.log(.migraine, startingAt: nil, locale: Locale(identifier: "en_US"), calendar: .current) {}
+            }
+            let entry = try await saving.execute()
+            logging.cancel()
+            try mayEnd.send()
+            await #expect(throws: PainLogger.Failure.notSaved) { try await logging.value }
+            try await Container.healthWriteQueue().enqueue { }
+            let expected = [entry]
+
+            let lost = Container.lostMigraines().entries
+            #expect(lost.map(\.entry) == expected)
+            #expect(lost.map(\.standing) == [.notSaved])
+            verify(health).save(.any).called(.never)
+            #expect(!Container.unkeptMigraines().contains(entry.id))
+        }
+    }
+
     @Test func anIntentCancelledDuringTheLookLogsNothing() async throws {
         try await withTestContainer {
             let now = Date(timeIntervalSince1970: 1_797_435_840)
@@ -642,6 +727,8 @@ struct PainLoggerTests {
             Container.migraineLogStore.register { log }
             Container.healthService.register { MockHealthService() }
             Container.unkeptMigraines.useProduction()
+            Container.pendingHealthRemovals.useProduction()
+            Container.lostMigraines.useProduction()
             Container.healthWriteQueue.useProduction()
             Container.siriIntentsClock.register { AnyClock(TestClock()) }
             Container.painLogger.useProduction()

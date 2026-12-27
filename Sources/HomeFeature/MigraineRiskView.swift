@@ -11,7 +11,8 @@ import SwiftUI
 /// The risk under the home screen's pressure: the main kind's level as a badge with the reason under
 /// it in a line, one sentence for VoiceOver; while the risks are worked out again and it takes a
 /// while, "Updating…"; and, while the person hasn't been asked or dismissed it, a row offering to
-/// notify them when a risk turns high.
+/// notify them when a risk turns high, then in its place what they answered, or under it that asking
+/// didn't work.
 struct MigraineRiskView: View {
     /// What the view shows and speaks of the main kind's risk.
     let label: MigraineRiskLabel
@@ -43,6 +44,12 @@ struct MigraineRiskView: View {
         case shown
         /// It shows, its button off while the system asks.
         case asking
+        /// The person allowed notifications, which these words say in its place.
+        case allowed(String)
+        /// The person refused, and these words say where to allow them in its place.
+        case refused(String)
+        /// It shows, its button on, over these words that asking didn't work.
+        case failed(String)
     }
 
     var body: some View {
@@ -63,8 +70,24 @@ struct MigraineRiskView: View {
                 InlineNote("Updating…")
                     .accessibilityIdentifier("riskUpdating")
             }
-            if offer != .none {
+            switch offer {
+            case .none:
+                EmptyView()
+            case .shown, .asking:
                 notificationOffer
+            case .allowed(let words):
+                SavedNote(words)
+                    .accessibilityIdentifier("notifyMeAllowed")
+            case .refused(let words):
+                InlineNote(words)
+                    .accessibilityIdentifier("notifyMeRefused")
+            case .failed(let words):
+                notificationOffer
+                Text(words)
+                    .font(.bodyRegular)
+                    .foregroundStyle(Color.signal)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("notifyMeFailed")
             }
         }
         .multilineTextAlignment(.leading)

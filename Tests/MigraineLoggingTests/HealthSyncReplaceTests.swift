@@ -32,7 +32,10 @@ struct HealthSyncReplaceTests {
         let queue = SerialTaskQueue()
         let expected = [Call.delete(original), .save(changed)]
 
-        HealthSync.replace(original, with: changed, health: health, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.replace(
+            original, with: changed, health: health,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actual = calls.withLock { $0 }
@@ -51,7 +54,10 @@ struct HealthSyncReplaceTests {
         let queue = SerialTaskQueue()
         let expected = [Call.delete(original), .save(changed)]
 
-        HealthSync.replace(original, with: changed, health: health, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.replace(
+            original, with: changed, health: health,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actual = calls.withLock { $0 }
@@ -71,7 +77,10 @@ struct HealthSyncReplaceTests {
         let queue = SerialTaskQueue()
         let expected = [Call.delete(original)]
 
-        HealthSync.replace(original, with: changed, health: health, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.replace(
+            original, with: changed, health: health,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actual = calls.withLock { $0 }
@@ -91,7 +100,10 @@ struct HealthSyncReplaceTests {
         let queue = SerialTaskQueue()
         let expected = [Call.save(changed)]
 
-        HealthSync.replace(original, with: changed, health: health, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.replace(
+            original, with: changed, health: health,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actual = calls.withLock { $0 }
@@ -104,7 +116,10 @@ struct HealthSyncReplaceTests {
         let changed = original.replacingKind(with: .jointPain(.hips))
         let queue = SerialTaskQueue()
 
-        HealthSync.replace(original, with: changed, health: health, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.replace(
+            original, with: changed, health: health,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         verify(health)
@@ -130,7 +145,9 @@ struct HealthSyncReplaceTests {
         let expectedCalls = [Call.delete(original)]
         let expectedHeld = true
 
-        HealthSync.replace(original, with: changed, health: health, unkept: record, on: queue)
+        HealthSync.replace(
+            original, with: changed, health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         let actualCalls = calls.withLock { $0 }
@@ -152,7 +169,10 @@ struct HealthSyncReplaceTests {
         let changed = original.replacingKind(with: .headache)
         let queue = SerialTaskQueue()
 
-        HealthSync.replace(original, with: changed, health: health, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.replace(
+            original, with: changed, health: health,
+            records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), on: queue
+        )
 
         try await queue.enqueue { }
         verify(health)
@@ -160,24 +180,25 @@ struct HealthSyncReplaceTests {
             .save(.any).called(.never)
     }
 
-    // A removal that fails still lets the changed copy be written: HealthKit keeps one sample per
-    // sync identifier, so the save takes the old one's place or is dropped, and no second copy shows.
-    @Test func aRemovalThatFailsStillWritesTheChange() async throws {
-        let saved = SingleValueSubject<MigraineEntry>()
+    // HealthKit drops a save of a sync identifier it holds at the same version, so a save over the old
+    // copy would leave the old start in Health and look done.
+    @Test func aRemovalThatFailsHoldsTheChangeBackForACatchUp() async throws {
         let health = MockHealthService()
         given(health)
             .needsAuthorization().willProduce { DeferredTask { false }.eraseToAnyUnitOfWork() }
             .delete(.any).willProduce { _ in DeferredTask { throw HealthServiceError.cannotDelete }.eraseToAnyUnitOfWork() }
-            .save(.any).willProduce { entry in DeferredTask { try? saved.send(entry) }.eraseToAnyUnitOfWork() }
         let original = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let changed = original.replacingStart(with: Date(timeIntervalSince1970: 1_797_340_000))
+        let removals = _PendingHealthRemovals()
         let queue = SerialTaskQueue()
-        let expected = changed
+        let expected: Set = [original.id]
 
-        HealthSync.replace(original, with: changed, health: health, unkept: UnkeptMigraines(), on: queue)
+        HealthSync.replace(
+            original, with: changed, health: health, records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: removals), on: queue
+        )
 
         try await queue.enqueue { }
-        let actual = try await saved.execute()
-        #expect(actual == expected)
+        #expect(removals.identifiers == expected)
+        verify(health).save(.any).called(.never)
     }
 }

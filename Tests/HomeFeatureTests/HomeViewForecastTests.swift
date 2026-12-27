@@ -73,6 +73,8 @@ struct HomeViewForecastTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 // Five minutes after the reading's hour began, as the fill reads it.
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 300)
@@ -167,6 +169,8 @@ struct HomeViewForecastTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 // 00:10 on Dec 21.
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 70 * 60)
@@ -261,6 +265,8 @@ struct HomeViewForecastTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 // 02:10 on Dec 21.
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 190 * 60)
@@ -354,6 +360,8 @@ struct HomeViewForecastTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 // Five minutes after the reading's hour began, as the fill reads it.
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 300)
@@ -445,6 +453,8 @@ struct HomeViewForecastTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 // Five minutes after the reading's hour began, as the fill reads it.
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 300)
@@ -542,6 +552,8 @@ struct HomeViewForecastTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 // Five minutes after the reading's hour began, as the fill reads it.
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 300)
@@ -621,6 +633,8 @@ struct HomeViewForecastTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 // Five minutes after the reading's hour began, as the fill reads it.
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 300)
@@ -722,6 +736,8 @@ struct HomeViewForecastTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 // Five minutes after the reading's hour began, as the fill reads it.
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 300)
@@ -829,6 +845,8 @@ struct HomeViewForecastTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 // Five minutes after the reading's hour began, as the fill reads it.
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour + 300)

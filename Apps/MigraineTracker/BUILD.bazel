@@ -20,6 +20,8 @@ swift_library(
         "//Sources/PressureHistory",
         # The migraine log's file store, registered in MigraineTrackerApp.swift.
         "//Sources/MigraineLog",
+        # The removals from Apple Health still to be made, kept across launches, registered in MigraineTrackerApp.swift.
+        "//Sources/MigraineLogging",
         # The hunches' file store, registered in MigraineTrackerApp.swift.
         "//Sources/Hunches",
         # The file store of the watch's hours of movement, registered in MigraineTrackerApp.swift.

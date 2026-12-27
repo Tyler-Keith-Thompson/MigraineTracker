@@ -1,3 +1,4 @@
+import Announcements
 import Afluent
 import BarometerService
 import ConcurrencyExtras
@@ -57,6 +58,7 @@ struct OnboardingViewAnalyticsTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -149,6 +151,7 @@ struct OnboardingViewAnalyticsTests {
                     given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.sharing]))
                     given(record).markSeen(.any).willReturn()
                     Container.onboardingRecord.register { record }
+                    Container.announcementService.useProduction()
                     Container.migraineRiskService.register { MockMigraineRiskService() }
                     Container.healthService.register { MockHealthService() }
                     Container.calendarService.register { MockCalendarService() }
@@ -208,6 +211,7 @@ struct OnboardingViewAnalyticsTests {
                     let record = MockOnboardingRecord()
                     given(record).markSeen(.any).willReturn()
                     Container.onboardingRecord.register { record }
+                    Container.announcementService.useProduction()
                     let riskService = MockMigraineRiskService()
                     given(riskService).notificationPermission().willProduce {
                         DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork()
@@ -293,6 +297,7 @@ struct OnboardingViewAnalyticsTests {
                 let record = MockOnboardingRecord()
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 let riskService = MockMigraineRiskService()
                 given(riskService).notificationPermission().willProduce {
                     DeferredTask { NotificationPermission.undecided }.eraseToAnyUnitOfWork()

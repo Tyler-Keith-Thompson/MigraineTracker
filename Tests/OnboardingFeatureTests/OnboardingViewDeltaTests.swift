@@ -1,3 +1,4 @@
+import Announcements
 import Afluent
 import BarometerService
 import CalendarService
@@ -71,6 +72,7 @@ struct OnboardingViewDeltaTests {
                     given(record).seenPages.willReturn([])
                     given(record).markSeen(.any).willReturn()
                     Container.onboardingRecord.register { record }
+                    Container.announcementService.useProduction()
                     let expectedSeen = Set(OnboardingPage.allCases)
                     var finishes = 0
 
@@ -141,6 +143,7 @@ struct OnboardingViewDeltaTests {
                     Container.migraineLogStore.register { emptyLog }
                     Container.onboardingDefaults.register { defaults }
                     Container.onboardingRecord.useProduction()
+                    Container.announcementService.useProduction()
                     let record = Container.onboardingRecord()
                     let expectedSeen = Set(OnboardingPage.allCases)
                     var weatherShown: Bool?
@@ -198,6 +201,7 @@ struct OnboardingViewDeltaTests {
                     given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([.calendar, .mainKind]))
                     given(record).markSeen(.any).willReturn()
                     Container.onboardingRecord.register { record }
+                    Container.announcementService.useProduction()
                     let expectedSeen: Set<OnboardingPage> = [.calendar, .mainKind]
                     var notificationsShown: Bool?
                     var finishes = 0
@@ -250,6 +254,7 @@ struct OnboardingViewDeltaTests {
                     given(record).seenPages.willReturn(Set(OnboardingPage.allCases))
                     given(record).markSeen(.any).willReturn()
                     Container.onboardingRecord.register { record }
+                    Container.announcementService.useProduction()
                     let expectedSeen: Set<OnboardingPage> = []
                     var finishes = 0
 
@@ -367,6 +372,7 @@ struct OnboardingViewDeltaTests {
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([decided.page]))
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 let expectedSeen: Set<OnboardingPage> = [decided.page]
                 var finishes = 0
 
@@ -472,6 +478,7 @@ struct OnboardingViewDeltaTests {
                 let record = MockOnboardingRecord()
                 given(record).seenPages.willReturn(Set(OnboardingPage.allCases).subtracting([undecided.page]))
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 var finishes = 0
 
                 let sut = OnboardingView(showing: .unseenPages) { finishes += 1 }
@@ -523,6 +530,7 @@ struct OnboardingViewDeltaTests {
                 given(record).seenPages.willReturn(OnboardingPage.firstOnboarding)
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 let expectedSeen: Set<OnboardingPage> = [.notifications, .health, .medications, .calendar, .sync, .mainKind]
                 var finishes = 0
 

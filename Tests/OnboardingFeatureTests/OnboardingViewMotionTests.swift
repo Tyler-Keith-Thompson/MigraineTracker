@@ -1,3 +1,4 @@
+import Announcements
 import Afluent
 import BarometerService
 import ConcurrencyExtras
@@ -38,6 +39,7 @@ struct OnboardingViewMotionTests {
                 Container.barometerService.register { barometerService }
                 Container.locationService.register { MockLocationService() }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -92,6 +94,7 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -145,6 +148,7 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -189,6 +193,7 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -243,6 +248,7 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -299,6 +305,7 @@ struct OnboardingViewMotionTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -373,6 +380,7 @@ struct OnboardingViewMotionTests {
                 let record = MockOnboardingRecord()
                 given(record).markSeen(.any).willReturn()
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -442,6 +450,7 @@ struct OnboardingViewMotionTests {
                 let record = MockOnboardingRecord()
                 given(record).markSeen(.any).willProduce { _ in try? finished.send() }
                 Container.onboardingRecord.register { record }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }

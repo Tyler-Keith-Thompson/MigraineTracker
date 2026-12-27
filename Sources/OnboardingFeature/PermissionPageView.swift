@@ -6,7 +6,8 @@ import SwiftUI
 /// words alone, is under both.
 ///
 /// It keeps no state: each button calls the closure it was given, so the onboarding decides where
-/// each one goes, and what "Not now" does: goes on for a permission, turns sync off. While the
+/// each one goes, and what "Not now" does: goes on for a permission, turns sync off, where a failure
+/// is said over the same two buttons. While the
 /// system's question shows, Allow and "Not now" are off and Skip stays on, the way out should the
 /// question never be answered.
 struct PermissionPageView: View {
@@ -20,12 +21,12 @@ struct PermissionPageView: View {
     let onSkip: () -> Void
 
     var body: some View {
-        PageLayout(symbol: page.symbol, title: page.title, paragraphs: page.paragraphs, answer: answer) {
+        PageLayout(symbol: page.symbol, title: page.title, paragraphs: page.paragraphs, answer: answer, failure: failure) {
             switch step {
             case .checking:
                 // The answer is read in a moment; until then only Skip is offered.
                 EmptyView()
-            case .undecided, .asking:
+            case .undecided, .asking, .notTurnedOff:
                 Group {
                     PageButton(title: page.allowTitle, hint: page.allowHint, style: .primary, action: onAllow)
                     PageButton(title: OnboardingCopy.notNow, hint: page.notNowHint, style: .text, action: onNotNow)
@@ -46,7 +47,12 @@ struct PermissionPageView: View {
         switch step {
         case .allowed: page.allowedWords
         case .refused: page.refusedWords
-        case .checking, .undecided, .asking: nil
+        case .checking, .undecided, .asking, .notTurnedOff: nil
         }
+    }
+
+    /// What went wrong, once turning sync off failed.
+    private var failure: String? {
+        step == .notTurnedOff ? OnboardingCopy.syncStillOn : nil
     }
 }

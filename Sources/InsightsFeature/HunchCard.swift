@@ -25,6 +25,10 @@ struct HunchCard: View {
     let isSaving: Bool
     /// Whether it was just kept, which the card says.
     let isJustKept: Bool
+    /// Whether the insights, this card's lines among them, are from before it was kept.
+    let isOutOfDate: Bool
+    /// Whether it was removed since these insights were worked out, so nothing is offered for it.
+    let isRemoved: Bool
     /// Opens the builder on it.
     let edit: () -> Void
     /// Asks whether to delete it, deletes it, or keeps it: the step it is given.
@@ -51,8 +55,7 @@ struct HunchCard: View {
                 line(InsightsCopy.forecast(check.nextHolds, forecastRead: forecastRead, units: units))
                 CertaintyLabel(words: InsightsCopy.hunchCertainty(check.certainty), certainty: check.certainty)
                 if isJustKept {
-                    SavedNote(InsightsCopy.hunchKept)
-                        .accessibilityIdentifier("hunchKept")
+                    HunchKeptNote(isOutOfDate: isOutOfDate)
                         .padding(.top, spacing)
                 }
                 actions(id)
@@ -77,6 +80,10 @@ struct HunchCard: View {
                         .accessibilityIdentifier("keepHunch")
                 }
             }
+        case .removedOutOfDate(id):
+            // Nothing more to do with a hunch that is gone.
+            HunchFailureWords(InsightsCopy.hunchRemovedOutOfDate)
+                .accessibilityIdentifier("hunchRemovedOutOfDate")
         case .removing(id):
             buttons {
                 Button(InsightsCopy.deleteHunchConfirm) { }
@@ -85,15 +92,15 @@ struct HunchCard: View {
                     .buttonStyle(.compact)
             }
             .disabled(true)
+        case _ where isRemoved:
+            // What shows once the words that it was deleted are put away, until a refresh takes the card.
+            InlineNote(InsightsCopy.hunchGone)
+                .accessibilityIdentifier("hunchGone")
         default:
             VStack(alignment: .leading, spacing: buttonSpacing) {
                 if removal == .notRemoved(id) {
-                    Text(InsightsCopy.hunchNotRemoved)
-                        .font(.bodyRegular)
-                        .foregroundStyle(Color.signal)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HunchFailureWords(InsightsCopy.hunchNotRemoved)
                         .accessibilityIdentifier("hunchNotRemoved")
-                        .leadingReadableWidth()
                 }
                 buttons {
                     Button(InsightsCopy.editHunch, action: edit)

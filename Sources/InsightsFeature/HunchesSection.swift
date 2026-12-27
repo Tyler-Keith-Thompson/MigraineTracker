@@ -16,7 +16,9 @@ import SwiftUI
 /// tells the person when one holds.
 ///
 /// A hunch kept is said so in its card, or over the button while no card shows it, and one deleted
-/// where its card was, until the person's next action here; VoiceOver says those words too, that a
+/// where its card was, until the person's next action here; when the insights couldn't be worked out
+/// again after it, those words say they are out of date, and the card of a hunch deleted offers nothing
+/// more until they are. VoiceOver says those words too, that a
 /// hunch wasn't kept or deleted, and where turning the switch on left it.
 struct HunchesSection: View {
     // RemoteLogging never sends the category "OnDevice", at any level: the switch this logs about
@@ -66,7 +68,9 @@ struct HunchesSection: View {
                         units: units,
                         removal: removal,
                         isSaving: editing.isSaving,
-                        isJustKept: editing.kept == insight.hunch.id
+                        isJustKept: editing.kept == insight.hunch.id,
+                        isOutOfDate: editing.isOutOfDate,
+                        isRemoved: model.removedHunches.contains(insight.hunch.id)
                     ) {
                         open(HunchDraft(editing: insight.hunch, units: units))
                     } remove: { step in
@@ -82,8 +86,7 @@ struct HunchesSection: View {
                 HunchBuilder(editing: $editing, units: units, announcements: announcements)
             } else {
                 if let kept = editing.kept, !shows(kept) {
-                    SavedNote(InsightsCopy.hunchKept)
-                        .accessibilityIdentifier("hunchKept")
+                    HunchKeptNote(isOutOfDate: editing.isOutOfDate)
                         // Its card's identifier, which the screen scrolls to.
                         .id(kept)
                 }
@@ -158,15 +161,25 @@ struct HunchesSection: View {
     /// Keeps the hunch being saved, closing the builder and saying so, or says it wasn't saved.
     private func keepWhenSaving() async {
         guard case .saving(let draft, let hunch) = editing else { return }
-        let kept = await model.keep(hunch, locale: locale)
+        let write = await model.keep(hunch, locale: locale)
         // The builder may have closed meanwhile: only the save still showing answers.
         guard editing == .saving(draft, hunch) else { return }
-        if kept {
+        let words: String
+        switch write {
+        case .failed:
+            editing = .editing(draft, problem: .notSaved)
+            words = InsightsCopy.problem(.notSaved)
+        case .done:
             removal.putAwayConfirmation()
+            editing = .kept(hunch.id)
+            words = InsightsCopy.hunchKept
+        case .doneOutOfDate:
+            removal.putAwayConfirmation()
+            editing = .keptOutOfDate(hunch.id)
+            words = InsightsCopy.hunchKeptOutOfDate
         }
-        editing = kept ? .kept(hunch.id) : .editing(draft, problem: .notSaved)
         guard !Task.isCancelled else { return }
-        announcements.announce(kept ? InsightsCopy.hunchKept : InsightsCopy.problem(.notSaved))
+        announcements.announce(words)
     }
 
     /// Removes the hunch being removed and says so where its card was, or says it wasn't.
@@ -175,14 +188,24 @@ struct HunchesSection: View {
         // Read before the removal, which takes the card away.
         let ids = hunches.map(\.hunch.id)
         let previous = ids.firstIndex(of: id).flatMap { $0 > 0 ? ids[$0 - 1] : nil }
-        let removed = await model.remove(id, locale: locale)
+        let write = await model.remove(id, locale: locale)
         guard removal == .removing(id) else { return }
-        if removed {
+        let words: String
+        switch write {
+        case .failed:
+            removal = .notRemoved(id)
+            words = InsightsCopy.hunchNotRemoved
+        case .done:
             editing.putAwayConfirmation()
+            removal = .removed(after: previous)
+            words = InsightsCopy.hunchRemoved
+        case .doneOutOfDate:
+            editing.putAwayConfirmation()
+            removal = .removedOutOfDate(id)
+            words = InsightsCopy.hunchRemovedOutOfDate
         }
-        removal = removed ? .removed(after: previous) : .notRemoved(id)
         guard !Task.isCancelled else { return }
-        announcements.announce(removed ? InsightsCopy.hunchRemoved : InsightsCopy.hunchNotRemoved)
+        announcements.announce(words)
     }
 
     /// Asks to allow notifications once the switch is turned on, and says where that left it.

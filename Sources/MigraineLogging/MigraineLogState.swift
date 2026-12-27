@@ -10,22 +10,25 @@ import os
 /// the words are about, so they can name its kind.
 ///
 /// A screen holds one in its state, starts the work each case waits on with
-/// ``outcome(log:health:unkept:queue:undoClock:)`` each time it changes, and moves on to what that
+/// ``outcome(log:health:records:queue:undoClock:)`` each time it changes, and moves on to what that
 /// work ends in through ``compareExchange(expected:desired:)``, so work that ends after a tap moved
 /// the screen on changes nothing; an end it doesn't show, it hands to
-/// ``abandon(health:unkept:queue:)``. When the screen goes away, ``leave(health:unkept:queue:)``
+/// ``abandon(health:records:lost:queue:)``. When the screen goes away, ``leave(health:records:queue:)``
 /// keeps the migraine it was offering Undo for and says what the screen shows if it comes back.
 ///
 /// ```swift
 /// .task(id: logState) {
 ///     let started = logState
-///     guard let result = await started.outcome(log: log, health: health, unkept: unkept, queue: queue, undoClock: clock) else { return }
+///     let outcome = await started.outcome(
+///         log: log, health: health, records: records, queue: queue, undoClock: clock
+///     )
+///     guard let result = outcome else { return }
 ///     guard !Task.isCancelled, logState.compareExchange(expected: started, desired: result) else {
-///         result.abandon(health: health, unkept: unkept, queue: queue)
+///         result.abandon(health: health, records: records, lost: lost, queue: queue)
 ///         return
 ///     }
 /// }
-/// .onDisappear { logState = logState.leave(health: health, unkept: unkept, queue: queue) }
+/// .onDisappear { logState = logState.leave(health: health, records: records, queue: queue) }
 /// ```
 public enum MigraineLogState: Hashable, Sendable {
     private static let logger = Logger(subsystem: "MigraineLogging", category: "MigraineLogState")
@@ -113,18 +116,18 @@ public enum MigraineLogState: Hashable, Sendable {
     // The screen keeps what is its own: the words, and what else changes with the log.
     /// Does the work this state waits on and says what it ends in: the save or the removal a tap
     /// started, or Undo's time on `undoClock`; for ``kept(_:)``, copies the entry to Health with
-    /// ``HealthSync/keep(_:migraineLog:health:unkept:on:)``.
+    /// ``HealthSync/keep(_:migraineLog:health:records:on:)``.
     ///
     /// The entry is in `unkept` from before its save starts until its copy to Health runs, or it is
     /// removed or not saved; a removal that fails leaves it in the log, kept, and copies it to Health.
     /// The save and the removal run in tasks of their own, so they finish when the caller is cancelled
     /// meanwhile. A caller that doesn't show what the work ended in, cancelled or moved on, hands it
-    /// to ``abandon(health:unkept:queue:)``, which keeps a migraine saved with no Undo shown for it.
+    /// to ``abandon(health:records:lost:queue:)``, which keeps a migraine saved with no Undo shown for it.
     ///
     /// - Parameters:
     ///   - log: The migraine log a save or a removal writes to.
     ///   - health: Apple Health, which a removal and a kept entry are copied to.
-    ///   - unkept: The app's record of the migraines not kept yet, which no write to Health copies.
+    ///   - records: The migraines not kept yet, and those whose copy in Health still has to be removed.
     ///   - queue: The shared queue every write to Health runs on, in order.
     ///   - undoClock: The clock Undo's time is kept by.
     /// - Returns: ``logged(_:)`` or ``failed(_:)`` after ``saving(_:)``, ``kept(_:)`` once Undo's time
@@ -133,7 +136,7 @@ public enum MigraineLogState: Hashable, Sendable {
     public func outcome(
         log: MigraineLogStore,
         health: HealthService,
-        unkept: UnkeptMigraines,
+        records: HealthSyncRecords,
         queue: SerialTaskQueue,
         undoClock: AnyClock<Duration>
     ) async -> MigraineLogState? {
@@ -142,7 +145,7 @@ public enum MigraineLogState: Hashable, Sendable {
             // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this
             // waits for the save to finish, and the screen, showing nothing, abandons what it ended
             // in, which keeps the migraine (`abandon`).
-            return await Self.append(entry, to: log, unkept: unkept).value
+            return await Self.append(entry, to: log, unkept: records.unkept).value
         case .logged(let entry):
             do {
                 try await undoClock.sleep(for: Self.undoTime)
@@ -152,9 +155,9 @@ public enum MigraineLogState: Hashable, Sendable {
             }
             return .kept(entry)
         case .removing(let entry):
-            return await Self.remove(entry, from: log, health: health, unkept: unkept, queue: queue).value
+            return await Self.remove(entry, from: log, health: health, records: records, queue: queue).value
         case .kept(let entry):
-            HealthSync.keep(entry, migraineLog: log, health: health, unkept: unkept, on: queue)
+            HealthSync.keep(entry, migraineLog: log, health: health, records: records, on: queue)
             return nil
         case .ready, .removed, .notRemoved, .failed:
             return nil
@@ -184,12 +187,12 @@ public enum MigraineLogState: Hashable, Sendable {
                 return .logged(entry)
             } catch let error as MigraineLogError {
                 // Payload-free, so it names the failure and carries nothing the person recorded.
-                logger.error("Logging a migraine failed: \(String(describing: error), privacy: .public)")
+                logger.error("Saving an entry failed: \(String(describing: error), privacy: .public)")
                 unkept.remove(entry)
                 return .failed(entry)
             } catch {
                 // The store throws nothing else, but an error of unknown shape could carry a value.
-                logger.error("Logging a migraine failed: \(String(describing: error), privacy: .private)")
+                logger.error("Saving an entry failed: \(String(describing: error), privacy: .private)")
                 unkept.remove(entry)
                 return .failed(entry)
             }
@@ -207,34 +210,34 @@ public enum MigraineLogState: Hashable, Sendable {
     /// in the state the screen shows after it. Once removed, the entry is taken out of `unkept` and
     /// removed from Health too, on `queue` after any write to Health asked for before it, which the
     /// state doesn't wait for (``HealthSync``). One the log couldn't remove stays in the log, kept,
-    /// and is copied to Health with ``HealthSync/save(_:to:unkept:on:)``.
+    /// and is copied to Health with ``HealthSync/save(_:to:records:on:)``.
     nonisolated static func remove(
         _ entry: MigraineEntry,
         from log: MigraineLogStore,
         health: HealthService,
-        unkept: UnkeptMigraines,
+        records: HealthSyncRecords,
         queue: SerialTaskQueue
     ) -> Task<MigraineLogState, Never> {
         Task {
             do {
                 try await log.remove(entry).execute()
-                unkept.remove(entry)
-                HealthSync.delete(entry, from: health, on: queue)
+                records.unkept.remove(entry)
+                HealthSync.delete(entry, from: health, removals: records.removals, on: queue)
                 return .removed(entry)
             } catch MigraineLogError.entryNotFound {
-                logger.notice("The migraine to undo was no longer in the log")
-                unkept.remove(entry)
-                HealthSync.delete(entry, from: health, on: queue)
+                logger.notice("The entry to undo was no longer in the log")
+                records.unkept.remove(entry)
+                HealthSync.delete(entry, from: health, removals: records.removals, on: queue)
                 return .removed(entry)
             } catch let error as MigraineLogError {
                 // Payload-free, so it names the failure and carries nothing the person recorded.
-                logger.error("Removing a migraine failed: \(String(describing: error), privacy: .public)")
-                HealthSync.save(entry, to: health, unkept: unkept, on: queue)
+                logger.error("Removing an entry failed: \(String(describing: error), privacy: .public)")
+                HealthSync.save(entry, to: health, records: records, on: queue)
                 return .notRemoved(entry)
             } catch {
                 // The store throws nothing else, but an error of unknown shape could carry a value.
-                logger.error("Removing a migraine failed: \(String(describing: error), privacy: .private)")
-                HealthSync.save(entry, to: health, unkept: unkept, on: queue)
+                logger.error("Removing an entry failed: \(String(describing: error), privacy: .private)")
+                HealthSync.save(entry, to: health, records: records, on: queue)
                 return .notRemoved(entry)
             }
         }
@@ -248,18 +251,22 @@ public enum MigraineLogState: Hashable, Sendable {
     // takes it out of the record once the log no longer holds it. The screen comes back ready, so it
     // offers no Undo for a migraine already kept; a removal under way stays, as its words do.
     /// Keeps the migraine this state offers Undo for, or keeps as kept, for a screen that goes away
-    /// in it, copying it to Health with ``HealthSync/save(_:to:unkept:on:)``, and returns the state
+    /// in it, copying it to Health with ``HealthSync/save(_:to:records:on:)``, and returns the state
     /// the screen shows if it comes back.
     ///
     /// - Parameters:
     ///   - health: Apple Health, which the migraine is copied to.
-    ///   - unkept: The app's record of the migraines not kept yet.
+    ///   - records: The migraines not kept yet, and those whose copy in Health still has to be removed.
     ///   - queue: The shared queue every write to Health runs on, in order.
     /// - Returns: This state for ``removing(_:)``, and ``ready`` for every other.
-    public func leave(health: HealthService, unkept: UnkeptMigraines, queue: SerialTaskQueue) -> MigraineLogState {
+    public func leave(
+        health: HealthService,
+        records: HealthSyncRecords,
+        queue: SerialTaskQueue
+    ) -> MigraineLogState {
         switch self {
         case .logged(let entry), .kept(let entry):
-            HealthSync.save(entry, to: health, unkept: unkept, on: queue)
+            HealthSync.save(entry, to: health, records: records, on: queue)
             return .ready
         case .removing:
             return self
@@ -272,16 +279,28 @@ public enum MigraineLogState: Hashable, Sendable {
     // shown, the screen leaving or a later migraine has already kept it, or Undo is taking it back, so
     // copying it here could write one the person undid; a removal's end holds none. A migraine
     // deleted meanwhile is out of the record by the time its copy runs, so it isn't written.
-    /// Keeps the migraine a save ended in when the screen doesn't show this end, so no Undo is
-    /// offered for it, copying it to Health with ``HealthSync/save(_:to:unkept:on:)``. Does nothing
-    /// for every other state.
+    // A save that failed is told nowhere else once the screen is gone, and the person believes the
+    // migraine they tapped for is logged.
+    /// Takes over what a save ended in when the screen doesn't show this end: a migraine saved is kept,
+    /// as no Undo is offered for it, and copied to Health with
+    /// ``HealthSync/save(_:to:records:on:)``; one that wasn't goes in `lost`, which the app shows
+    /// over whichever screen the person went to. Does nothing for every other state.
     ///
     /// - Parameters:
     ///   - health: Apple Health, which the migraine is copied to.
-    ///   - unkept: The app's record of the migraines not kept yet.
+    ///   - records: The migraines not kept yet, and those whose copy in Health still has to be removed.
+    ///   - lost: The app's record of the entries whose save failed with no screen showing it.
     ///   - queue: The shared queue every write to Health runs on, in order.
-    public func abandon(health: HealthService, unkept: UnkeptMigraines, queue: SerialTaskQueue) {
-        guard case .logged(let entry) = self else { return }
-        HealthSync.save(entry, to: health, unkept: unkept, on: queue)
+    public func abandon(
+        health: HealthService,
+        records: HealthSyncRecords,
+        lost: LostMigraines,
+        queue: SerialTaskQueue
+    ) {
+        if case .logged(let entry) = self {
+            HealthSync.save(entry, to: health, records: records, on: queue)
+        } else if case .failed(let entry) = self {
+            lost.insert(entry)
+        }
     }
 }

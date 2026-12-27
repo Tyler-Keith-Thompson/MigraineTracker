@@ -1,3 +1,4 @@
+import Announcements
 import Afluent
 import BarometerService
 import ConcurrencyExtras
@@ -41,6 +42,7 @@ struct OnboardingViewDeviceTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -96,6 +98,7 @@ struct OnboardingViewDeviceTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }
@@ -158,6 +161,7 @@ struct OnboardingViewDeviceTests {
                 given(locationService).authorizationStatus.willReturn(.notDetermined)
                 Container.locationService.register { locationService }
                 Container.onboardingRecord.register { MockOnboardingRecord() }
+                Container.announcementService.useProduction()
                 Container.migraineRiskService.register { MockMigraineRiskService() }
                 Container.healthService.register { MockHealthService() }
                 Container.calendarService.register { MockCalendarService() }

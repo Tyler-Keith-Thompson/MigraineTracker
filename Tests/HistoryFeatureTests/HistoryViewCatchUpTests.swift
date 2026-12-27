@@ -90,6 +90,8 @@ struct HistoryViewCatchUpTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
@@ -106,7 +108,10 @@ struct HistoryViewCatchUpTests {
                 let queue = Container.healthWriteQueue()
                 // Kept on Home, which recorded it as not kept before it saved it.
                 Container.unkeptMigraines().insert(noon)
-                HealthSync.save(noon, to: healthService, unkept: Container.unkeptMigraines(), on: queue)
+                HealthSync.save(
+                    noon, to: healthService,
+                    records: HealthSyncRecords(unkept: Container.unkeptMigraines(), removals: Container.pendingHealthRemovals()), on: queue
+                )
                 let words = "Migraine added at 2:00\u{202F}PM"
                 // The noon migraine once released, then the 3:30 PM one the catch-up finds, and not the
                 // 2 PM one Undo still shows for.
@@ -231,6 +236,8 @@ struct HistoryViewCatchUpTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 Container.historyClock.register { AnyClock(undoClock) }
                 Container.weatherForecastService.register { MockWeatherForecastService() }
@@ -247,7 +254,10 @@ struct HistoryViewCatchUpTests {
                 let queue = Container.healthWriteQueue()
                 // Kept on Home, which recorded it as not kept before it saved it.
                 Container.unkeptMigraines().insert(noon)
-                HealthSync.save(noon, to: healthService, unkept: Container.unkeptMigraines(), on: queue)
+                HealthSync.save(
+                    noon, to: healthService,
+                    records: HealthSyncRecords(unkept: Container.unkeptMigraines(), removals: Container.pendingHealthRemovals()), on: queue
+                )
                 let words = "Migraine added at 2:00\u{202F}PM"
                 // The noon migraine once released, then the 3:30 PM one the catch-up finds, and not the
                 // 2 PM one Undo still shows for.
@@ -372,6 +382,8 @@ struct HistoryViewCatchUpTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 Container.migraineLogClock.register { clock }
                 // Never advanced, so Undo's time never runs out.
                 Container.historyClock.register { AnyClock(undoClock) }
@@ -431,7 +443,10 @@ struct HistoryViewCatchUpTests {
                     let laterClock = MockWallClock()
                     given(laterClock).now.willReturn(now.addingTimeInterval(60))
                     let record = Container.unkeptMigraines()
-                    HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: laterClock, unkept: record, on: queue)
+                    HealthSync.catchUp(
+                        migraineLog: migraineLog, health: healthService, clock: laterClock,
+                        records: HealthSyncRecords(unkept: record, removals: Container.pendingHealthRemovals()), on: queue
+                    )
                     presence.isShown = false
                     try #require(await disappearancesIterator.next())
                     try hold.send()

@@ -6,7 +6,7 @@ import SwiftUI
 // words beside it could disagree with them.
 /// What "Your log" says of the last thing the person did in it, across the states that say it: a
 /// change of an entry's start or kind, a deletion, and the triggers of the entry whose toggles are
-/// open. The log confirms one at a time, so whatever does something in the log puts the last away.
+/// open, or couldn't be opened. The log confirms one at a time, so whatever does something in the log puts the last away.
 @MainActor
 struct LogNotes {
     /// Where a change to an entry stands.
@@ -24,6 +24,9 @@ struct LogNotes {
         }
         if deletion.failed != nil {
             deletion = .idle
+        }
+        if editing.failed != nil {
+            editing = .closed
         }
     }
 

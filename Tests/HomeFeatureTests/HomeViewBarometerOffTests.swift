@@ -55,6 +55,8 @@ struct HomeViewBarometerOffTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(now)
                 Container.migraineLogClock.register { wallClock }
@@ -147,6 +149,8 @@ struct HomeViewBarometerOffTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(now)
                 Container.migraineLogClock.register { wallClock }
@@ -249,6 +253,8 @@ struct HomeViewBarometerOffTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(now)
                 Container.migraineLogClock.register { wallClock }
@@ -329,6 +335,8 @@ struct HomeViewBarometerOffTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour.addingTimeInterval(20 * 60))
                 Container.migraineLogClock.register { wallClock }
@@ -421,6 +429,8 @@ struct HomeViewBarometerOffTests {
                 Container.healthService.register { healthService }
                 Container.healthWriteQueue.useProduction()
                 Container.unkeptMigraines.useProduction()
+                Container.pendingHealthRemovals.useProduction()
+                Container.lostMigraines.useProduction()
                 let wallClock = MockWallClock()
                 given(wallClock).now.willReturn(hour.addingTimeInterval(20 * 60))
                 Container.migraineLogClock.register { wallClock }
