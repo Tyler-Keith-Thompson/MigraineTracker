@@ -145,6 +145,9 @@ extension TrainingExample {
         /// on each of the ``HealthBaselines/days`` days before (the deep sleep's of those that
         /// recorded stages), each `nil` with fewer than ``HealthBaselines/fewestDays``.
         private static func usualNight(levels: HealthLevels, at time: TimeInterval, in calendar: Calendar) -> UsualNight {
+            // Without sleep no past night answers, and working out 30 noons on the calendar for each
+            // hour costs as much as with it.
+            guard !levels[.sleep].isEmpty else { return UsualNight(start: nil, end: nil, deepSleep: nil) }
             let nights = (1 ... HealthBaselines.days).compactMap { days -> PastNight? in
                 guard let noon = calendar.noon(daysBefore: days, theDayOf: time) else { return nil }
                 return levels.mainSleep(at: noon).map { PastNight(night: $0, noon: noon, shift: Double(days) * day) }

@@ -505,6 +505,9 @@ MUTANTS = [
     Mutant("usualreadsthehour", "HealthSleepFeatures.swift", "levels.mainSleep(at: noon).map { PastNight(night: $0, noon: noon, shift: Double(days) * day) }", "levels.mainSleep(at: time - Double(days) * day).map { PastNight(night: $0, noon: noon, shift: Double(days) * day) }"),
     Mutant("usualstagesbythehour", "HealthSleepFeatures.swift", "levels.stages(of: past.night, endedBy: past.noon)", "levels.stages(of: past.night, endedBy: time)"),
     Mutant("usualincludestonight", "HealthSleepFeatures.swift", "(1 ... HealthBaselines.days)", "(0 ... HealthBaselines.days - 1)"),
+    # Skipped only without sleep, whatever other kinds the history holds.
+    Mutant("usualneedstimeinbed", "HealthSleepFeatures.swift", "!levels[.sleep].isEmpty", "!levels[.sleepInBed].isEmpty"),
+    Mutant("usualonlywithoutsleep", "HealthSleepFeatures.swift", "!levels[.sleep].isEmpty", "levels[.sleep].isEmpty"),
     Mutant("usualnotshifted", "HealthSleepFeatures.swift", "calendar.clockTime(of: $0.night.start) + $0.shift", "calendar.clockTime(of: $0.night.start)"),
     Mutant("usualinutc", "HealthSleepFeatures.swift", "time + Double(timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: time)))", "time"),
     Mutant("fromusualsigned", "HealthSleepFeatures.swift", "(calendar.clockTime(of: moment) - usualMoment) / hour", "(usualMoment - calendar.clockTime(of: moment)) / hour"),

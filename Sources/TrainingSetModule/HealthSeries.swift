@@ -36,6 +36,9 @@ struct HealthSeries {
         longestSample = kept.map { $0.time - $0.start }.max() ?? 0
     }
 
+    /// Whether the series holds no sample.
+    var isEmpty: Bool { times.isEmpty }
+
     /// The samples that count from after `lower` and no later than `upper`.
     func window(after lower: TimeInterval, through upper: TimeInterval) -> Range<Int> {
         let first = Self.firstIndex(in: times) { $0 > lower }

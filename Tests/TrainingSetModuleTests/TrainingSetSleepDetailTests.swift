@@ -101,6 +101,43 @@ struct TrainingSetSleepDetailTests {
         #expect(actual == expected)
     }
 
+    // Breathing disturbances and stages, but no sleep, as when the person shares some kinds alone. The
+    // breathing at 07:00 answers from noon on, 9 against a usual of 5 from the seven days before.
+    @Test func withoutSleepOnlyTheBreathingAnswersAndOnlyFromNoon() throws {
+        let midnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let entries = (0 ..< 24).map { hour in
+            PressureHistoryEntry.reading(PressureReading(
+                pressure: Measurement(value: 1_013, unit: .hectopascals),
+                timestamp: midnight.addingTimeInterval(Double(hour) * 3_600),
+                source: .weather
+            ))
+        }
+        func record(_ from: Double, _ to: Double, _ value: Double = 1) -> HealthSample {
+            HealthSample(start: midnight.addingTimeInterval(from * 3_600), end: midnight.addingTimeInterval(to * 3_600), value: value)
+        }
+        let before = (1 ... 7).map { Double(-24 * $0) }
+        let health = HealthSamples([
+            .deepSleep: ([0] + before).map { record($0 + 1, $0 + 3) },
+            .sleepInBed: ([0] + before).map { record($0 - 1, $0 + 7) },
+            .sleepingBreathingDisturbances: before.enumerated().map { record($1 + 6.5, $1 + 7, Double($0 + 2)) } + [record(6.5, 7, 9)]
+        ])
+        let morning = TrainingExample.HealthSleepFeatures()
+        let afternoon = TrainingExample.HealthSleepFeatures(
+            breathingDisturbances: TrainingExample.HealthValueFeatures(value: 9, fromUsual: 4)
+        )
+        let expected = Array(repeating: morning, count: 12) + Array(repeating: afternoon, count: 12)
+
+        let sut = try TrainingSet(
+            entries: entries,
+            migraineStarts: [],
+            hours: midnight ..< midnight.addingTimeInterval(24 * 3_600),
+            health: health
+        )
+
+        let actual = sut.examples.map(\.features.health.sleep)
+        #expect(actual == expected)
+    }
+
     // Seven nights before from 23:00 to 07:00 with 1, 1.5, 2, 2, 2, 2.5 and 3 hours of deep sleep
     // make a usual of 2, against tonight's 1. An eighth night with no stage recorded counts for
     // nothing: with six staged nights there is no usual, and tonight's deep sleep is still read.

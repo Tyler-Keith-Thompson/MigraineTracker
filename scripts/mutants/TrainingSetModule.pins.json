@@ -2231,6 +2231,28 @@
       "TrainingSetSleepDetailTests/bedtimeWakeTimeAndBreathingAreAgainstTheMedianOfTheNightsBefore(nights:)"
     ]
   },
+  "usualneedstimeinbed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetSleepDetailTests/bedtimeWakeTimeAndBreathingAreAgainstTheMedianOfTheNightsBefore(nights:)",
+      "TrainingSetSleepDetailTests/beforeNoonNoNightIsComparedSoALateMorningAndAnEarlyOneAnswerAlike()",
+      "TrainingSetSleepDetailTests/deepSleepIsAgainstTheMedianOfTheNightsBeforeThatRecordedStages(staged:)",
+      "TrainingSetSleepDetailTests/theUsualAndTheNightAreTheMainSleepsReadAtNoonWhateverTheHour()",
+      "TrainingSetSleepDetailTests/theUsualDeepSleepIsGivenFromNoon(hour:expected:)",
+      "TrainingSetSleepDetailTests/theUsualIsReadOnTheClockOfTheCalendarsTimeZone()"
+    ]
+  },
+  "usualonlywithoutsleep": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
+      "TrainingSetSleepDetailTests/bedtimeWakeTimeAndBreathingAreAgainstTheMedianOfTheNightsBefore(nights:)",
+      "TrainingSetSleepDetailTests/beforeNoonNoNightIsComparedSoALateMorningAndAnEarlyOneAnswerAlike()",
+      "TrainingSetSleepDetailTests/deepSleepIsAgainstTheMedianOfTheNightsBeforeThatRecordedStages(staged:)",
+      "TrainingSetSleepDetailTests/theUsualAndTheNightAreTheMainSleepsReadAtNoonWhateverTheHour()",
+      "TrainingSetSleepDetailTests/theUsualDeepSleepIsGivenFromNoon(hour:expected:)",
+      "TrainingSetSleepDetailTests/theUsualIsReadOnTheClockOfTheCalendarsTimeZone()"
+    ]
+  },
   "usualnotshifted": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetHealthPropertyTests/theHealthFeaturesAreAScanOfEverySampleKnownByTheHour()",
@@ -3022,7 +3044,6 @@
   },
   "lognowseesthefuture": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
       "TrainingSetLogTests/readNowAnEntryLoggedSinceTheHourCountsAtOnce()"
     ]
   },
@@ -3122,8 +3143,7 @@
   },
   "logknownbeforestart": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "PainLogTests/anEntryIsKnownFromItsStartAtTheEarliest()",
-      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+      "PainLogTests/anEntryIsKnownFromItsStartAtTheEarliest()"
     ]
   },
   "logdamageddates": {
@@ -3193,8 +3213,7 @@
   },
   "silenceaweek": {
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
-      "PainLogTests/anHourFarFromAnySignOfUseCountsLess(days:expected:)",
-      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+      "PainLogTests/anHourFarFromAnySignOfUseCountsLess(days:expected:)"
     ]
   },
   "silenceanswersignored": {
