@@ -14,6 +14,9 @@
 /// feature no example had, or that all had alike (one whose deviation is below
 /// ``smallestDeviation(around:)``), and the indicator of a feature every example had, or none did.
 /// Its weight learns nothing, so a value the training never saw can't move a prediction.
+///
+/// What the person logged (``FeatureGroup/isLogged``) is left on its own scale, a mean of 0 and a
+/// deviation of 1, and its indicators are never fitted.
 struct StandardScaler: Hashable, Sendable {
     // Five: a pressure or a change past five deviations from the person's own is rare enough that
     // its exact distance tells the model nothing more, and a number the training barely saw (the
@@ -36,16 +39,24 @@ struct StandardScaler: Hashable, Sendable {
         varies.count
     }
 
-    /// The scaler of `vectors`, the training examples' features, each of `count` numbers.
+    // Around the mean, a kind logged once a month would sit a little below 0 on every other day and
+    // far above it on the one after, and its uncertainty would widen every risk; at its own 0 it says
+    // nothing until something is logged.
+    // The log's numbers are missing only at the hours before the person began logging, and of those a
+    // model learns only from the ones an attack followed. An indicator would mark exactly the first
+    // attack's hours, and take the credit for whatever the weather did then.
+    /// The scaler of `vectors`, the training examples' features.
     ///
     /// - Complexity: O(*n*) for *n* vectors.
-    init(fitting vectors: [FeatureVector], count: Int) {
-        let columns = (0 ..< count).map { column in vectors.compactMap { $0.values[column] } }
-        means = columns.map(\.mean)
-        let spreads = zip(columns, means).map { column, mean in column.spread(around: mean) }
-        deviations = spreads.map { $0 ?? 1 }
+    init(fitting vectors: [FeatureVector]) {
+        let columns = (0 ..< FeatureVector.count).map { column in vectors.compactMap { $0.values[column] } }
+        let averages = columns.map(\.mean)
+        let spreads = zip(columns, averages).map { column, mean in column.spread(around: mean) }
+        let isLogged = FeatureGroup.columns.map(\.isLogged)
+        means = zip(averages, isLogged).map { $1 ? 0 : $0 }
+        deviations = zip(spreads, isLogged).map { $1 ? 1 : $0 ?? 1 }
         // An indicator varies when some examples have the feature and some don't.
-        varies = spreads.map { $0 != nil } + columns.map { !$0.isEmpty && $0.count < vectors.count }
+        varies = spreads.map { $0 != nil } + zip(columns, isLogged).map { !$1 && !$0.isEmpty && $0.count < vectors.count }
     }
 
     /// A scaler with the means, deviations and varying numbers given, as a stored model holds them.

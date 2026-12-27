@@ -20,10 +20,10 @@ import WeatherHistory
 @testable import MigraineRiskService
 
 // The medication doses' part in the risk: the real Health service over a mocked Health store, and
-// the real history, migraine log and model store, kept in memory. Thirty migraines, so the model
-// weighs Health with the conditions. Times count from 2026-12-16 00:00 UTC.
-// Fitting the model over thirty migraines takes about 35 s on a fast Mac, so the limit, there only
-// to end a hang, leaves room for a slower or busier machine.
+// the real history and model store, kept in memory, with the pain log mocked.
+// Times count from 2026-12-16 00:00 UTC.
+// Fitting a model to thirty migraines takes seconds in a debug build, so the limit, there only to
+// end a hang, leaves room for a slower or busier machine.
 @Suite(.timeLimit(.minutes(3)))
 struct MigraineRiskServiceMedicationTests {
     // A dose from a reminder each morning, one skipped every fifth, and a dose as needed half an hour
@@ -76,7 +76,6 @@ struct MigraineRiskServiceMedicationTests {
             let gmt = gregorian
             Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
-            Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             func reading(at hour: Int) -> PressureReading {
@@ -90,9 +89,17 @@ struct MigraineRiskServiceMedicationTests {
             let readings = (0 ..< 75 * 24).map(reading)
             let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
             try await Container.pressureHistoryStore().append(readings).execute()
-            for start in starts {
-                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
-            }
+            // Each entry known from its start, as the log would say of one logged at once.
+            let logged = starts.map { MigraineEntry(start: $0) }
+            let log = MockMigraineLogStore()
+            given(log).revision.willReturn(1)
+            given(log).entries(in: .any).willProduce { _ in DeferredTask { logged }.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { log }
+            let painLog = PainLog(
+                entries: starts.map { PainLog.Entry(start: $0, kind: .migraine, isOwnKind: true) },
+                ownKind: .migraine,
+                loggingStart: starts[0]
+            )
             let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
             let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
             let hours = trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
@@ -142,8 +149,14 @@ struct MigraineRiskServiceMedicationTests {
                 .filter { $0.logStatus == .taken }
                 .map { MedicationDose(date: $0.date, scheduleType: $0.scheduleType) }
             let entries = readings.map(PressureHistoryEntry.reading)
-            let withDoses = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours, health: HealthSamples(medicationDoses: taken))
-            let withoutDoses = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours)
+            let withDoses = try TrainingSet(
+                entries: entries,
+                migraineStarts: starts,
+                hours: hours,
+                health: HealthSamples(medicationDoses: taken),
+                log: painLog
+            )
+            let withoutDoses = try TrainingSet(entries: entries, migraineStarts: starts, hours: hours, log: painLog)
             let expected = MigrainePredictor(examples: withDoses.examples, migrainesLogged: 30, loggingStart: starts[0])
             let notExpected = MigrainePredictor(examples: withoutDoses.examples, migrainesLogged: 30, loggingStart: starts[0])
 

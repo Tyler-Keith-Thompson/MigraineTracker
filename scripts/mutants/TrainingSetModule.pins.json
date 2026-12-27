@@ -3000,5 +3000,231 @@
     "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
       "TrainingSetMovementTests/theLookBackReachesTheFirstHourTheChangeReads()"
     ]
+  },
+  "logknownlater": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogPropertyTests/whatTheLogComesToHoldLaterChangesNoEarlierHoursFeatures()",
+      "TrainingSetLogTests/anEntryAddedOrChangedLaterSaysNothingOfTheHoursBefore()"
+    ]
+  },
+  "logknownstrict": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/anEntryAddedOrChangedLaterSaysNothingOfTheHoursBefore()",
+      "TrainingSetLogTests/beforeTheLoggingAndWithoutALogEveryFeatureIsMissing()"
+    ]
+  },
+  "lognowwaitsforthechange": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogTests/readNowAnEntryLoggedSinceTheHourCountsAtOnce()"
+    ]
+  },
+  "lognowseesthefuture": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/readNowAnEntryLoggedSinceTheHourCountsAtOnce()"
+    ]
+  },
+  "logbeforeitsstart": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/beforeTheLoggingAndWithoutALogEveryFeatureIsMissing()"
+    ]
+  },
+  "logstartstrict": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/anEntryAddedOrChangedLaterSaysNothingOfTheHoursBefore()",
+      "TrainingSetLogTests/beforeTheLoggingAndWithoutALogEveryFeatureIsMissing()"
+    ]
+  },
+  "logdayclosed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aHandWorkedHourCountsEachKindAndTriggerLoggedBeforeIt()"
+    ]
+  },
+  "logweekclosed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "loghoursuncapped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "logearliestaslatest": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aHandWorkedHourCountsEachKindAndTriggerLoggedBeforeIt()"
+    ]
+  },
+  "logownamongkinds": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aHandWorkedHourCountsEachKindAndTriggerLoggedBeforeIt()"
+    ]
+  },
+  "lognamedkindsdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aNamedKindsModelReadsTheOtherNamedKindsApart()"
+    ]
+  },
+  "logtriggersweek": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aHandWorkedHourCountsEachKindAndTriggerLoggedBeforeIt()"
+    ]
+  },
+  "logtriggersclosed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aHandWorkedHourCountsEachKindAndTriggerLoggedBeforeIt()"
+    ]
+  },
+  "logownentriesnotattacks": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aHandWorkedHourCountsEachKindAndTriggerLoggedBeforeIt()"
+    ]
+  },
+  "logownamongtheother": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aNamedKindsModelReadsTheOtherNamedKindsApart()"
+    ]
+  },
+  "logfromlast": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/entriesWithinADayOfAnAttacksFirstAreThatAttack()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "logwindowclosed": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/entriesWithinADayOfAnAttacksFirstAreThatAttack()"
+    ]
+  },
+  "logwindowtwelve": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/entriesWithinADayOfAnAttacksFirstAreThatAttack()",
+      "PainLogTests/theOwnAttacksAreOfTheModelsKindAlone()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "logownattacksofall": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/theOwnAttacksAreOfTheModelsKindAlone()"
+    ]
+  },
+  "logknownbeforestart": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/anEntryIsKnownFromItsStartAtTheEarliest()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "logdamageddates": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/anEntryWhoseDateIsDamagedIsLeftOut()"
+    ]
+  },
+  "lognotsorted": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/theOwnAttacksAreOfTheModelsKindAlone()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aHandWorkedHourCountsEachKindAndTriggerLoggedBeforeIt()"
+    ]
+  },
+  "denialoverridesentry": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/anHourBeforeAnAttackCountsOne()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/eachExampleTakesItsWeightFromTheLog()"
+    ]
+  },
+  "denialofthepast": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/aNoAddsTheShareOfTheHoursDayThatHadPassed(hours:expected:)",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "denialanylater": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/aNoAddsTheShareOfTheHoursDayThatHadPassed(hours:expected:)",
+      "PainLogTests/theNoThatSaysMostCountsAlone()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/eachExampleTakesItsWeightFromTheLog()"
+    ]
+  },
+  "denialignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/aNoAddsTheShareOfTheHoursDayThatHadPassed(hours:expected:)",
+      "PainLogTests/anHourBeforeAnAttackCountsOne()",
+      "PainLogTests/theNoThatSaysMostCountsAlone()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/eachExampleTakesItsWeightFromTheLog()"
+    ]
+  },
+  "denialwhole": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/aNoAddsTheShareOfTheHoursDayThatHadPassed(hours:expected:)",
+      "PainLogTests/anHourBeforeAnAttackCountsOne()",
+      "PainLogTests/theNoThatSaysMostCountsAlone()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/eachExampleTakesItsWeightFromTheLog()"
+    ]
+  },
+  "silenceignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/anAnswerAboutAnotherKindEndsTheSilenceAndAddsNothing()",
+      "PainLogTests/anHourFarFromAnySignOfUseCountsLess(days:expected:)",
+      "PainLogTests/withNothingLoggedOrAnsweredAnHourCountsAQuarter()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "silencetonothing": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/anHourFarFromAnySignOfUseCountsLess(days:expected:)",
+      "PainLogTests/withNothingLoggedOrAnsweredAnHourCountsAQuarter()"
+    ]
+  },
+  "silenceaweek": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/anHourFarFromAnySignOfUseCountsLess(days:expected:)",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "silenceanswersignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/aNoAddsTheShareOfTheHoursDayThatHadPassed(hours:expected:)",
+      "PainLogTests/anAnswerAboutAnotherKindEndsTheSilenceAndAddsNothing()",
+      "PainLogTests/anHourBeforeAnAttackCountsOne()",
+      "PainLogTests/theNoThatSaysMostCountsAlone()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "silencedenialsignored": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "PainLogTests/anHourBeforeAnAttackCountsOne()",
+      "PainLogTests/theNoThatSaysMostCountsAlone()",
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()"
+    ]
+  },
+  "exampleweightone": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/eachExampleTakesItsWeightFromTheLog()"
+    ]
+  },
+  "examplelogdropped": {
+    "//Tests/TrainingSetModuleTests:TrainingSetModuleTests": [
+      "TrainingSetLogPropertyTests/anyLogMatchesTheReferenceInAnyOrder()",
+      "TrainingSetLogTests/aHandWorkedHourCountsEachKindAndTriggerLoggedBeforeIt()",
+      "TrainingSetLogTests/anEntryAddedOrChangedLaterSaysNothingOfTheHoursBefore()",
+      "TrainingSetLogTests/beforeTheLoggingAndWithoutALogEveryFeatureIsMissing()"
+    ]
   }
 }

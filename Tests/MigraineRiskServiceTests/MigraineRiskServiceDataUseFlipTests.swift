@@ -100,6 +100,7 @@ struct MigraineRiskServiceDataUseFlipTests {
             Container.pressureHistoryStore.register { history }
             let held = Mutex([PainKind.Category: StoredMigraineModel]())
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { held.withLock { $0 } }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { models in DeferredTask { held.withLock { $0 = models } }.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -194,6 +195,7 @@ struct MigraineRiskServiceDataUseFlipTests {
             Container.pressureHistoryStore.register { history }
             let held = Mutex([PainKind.Category: StoredMigraineModel]())
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { held.withLock { $0 } }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { models in DeferredTask { held.withLock { $0 = models } }.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -275,6 +277,7 @@ struct MigraineRiskServiceDataUseFlipTests {
             Container.pressureHistoryStore.register { history }
             let held = Mutex([PainKind.Category: StoredMigraineModel]())
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { held.withLock { $0 } }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { models in DeferredTask { held.withLock { $0 = models } }.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }

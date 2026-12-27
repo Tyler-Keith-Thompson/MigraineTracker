@@ -2818,5 +2818,38 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "PainKindTests/aKindTakesItsArticleAsTheObjectOfASentence(kind:expected:)"
     ]
+  },
+  "changedatdropped": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryChangedAtTests/aChangeMovesWhenTheEntryWasChanged(what:)",
+      "MigraineEntryChangedAtTests/anEntryReadsBackWithWhenItWasLogged()"
+    ]
+  },
+  "equalwhateverthetriggers": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryChangedAtTests/entriesThatDifferInAnyFieldGivenDiffer()"
+    ]
+  },
+  "equalwhatevertheend": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryChangedAtTests/entriesThatDifferInAnyFieldGivenDiffer()"
+    ]
+  },
+  "equalwhatevertheseverity": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryChangedAtTests/entriesThatDifferInAnyFieldGivenDiffer()",
+      "MigraineEntryTests/entriesDifferingInSeverityAreNotEqual()"
+    ]
+  },
+  "equalwhateverthekind": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryChangedAtTests/entriesThatDifferInAnyFieldGivenDiffer()",
+      "MigraineEntryTests/entriesDifferingInKindAreNotEqual()"
+    ]
+  },
+  "equalwhateverthestart": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "MigraineEntryChangedAtTests/entriesThatDifferInAnyFieldGivenDiffer()"
+    ]
   }
 }

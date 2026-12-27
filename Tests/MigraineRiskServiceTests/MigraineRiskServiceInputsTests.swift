@@ -92,6 +92,7 @@ struct MigraineRiskServiceInputsTests {
             given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { [PainKind.Category: StoredMigraineModel]() }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -186,6 +187,7 @@ struct MigraineRiskServiceInputsTests {
             given(history).entries(in: .any).willProduce { _ in DeferredTask { readings.map(PressureHistoryEntry.reading) }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { [PainKind.Category: StoredMigraineModel]() }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -294,6 +296,7 @@ struct MigraineRiskServiceInputsTests {
             given(history).entries(in: .any).willProduce { _ in DeferredTask { throw PressureHistoryError.cannotFetch }.eraseToAnyUnitOfWork() }
             Container.pressureHistoryStore.register { history }
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { [PainKind.Category: StoredMigraineModel]() }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }

@@ -6,6 +6,11 @@ import HealthService
 // what working the risk out costs. The access and the switch rather than the data they let in: the
 // calendar's and Health's data change on their own, and are read again when the hour moves; a
 // change of what the person shares is one they expect to see at once.
+// The hour rather than the minute: the risk reads how lately each kind was logged at the very time it
+// is worked out (Features.reading(_:now:)), so one given again later in the hour is up to an hour
+// behind on that. Accepted: a new entry changes the log's revision and counts at once, the number
+// halves only every 6 hours, and keying on the minute would work the risk out again at nearly every
+// look, which is what this saves.
 // The time zone and the region as plain values rather than the calendar: the service's calendar is
 // the autoupdating one, which compares equal to itself whatever zone or region it stands for, so a
 // move would give the risk of the days as they were counted before it. Rejected: keeping the

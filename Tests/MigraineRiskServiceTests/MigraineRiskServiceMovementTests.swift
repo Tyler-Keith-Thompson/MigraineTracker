@@ -73,7 +73,6 @@ struct MigraineRiskServiceMovementTests {
             let gmt = gregorian
             Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
-            Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             func reading(at hour: Int) -> PressureReading {
@@ -87,9 +86,17 @@ struct MigraineRiskServiceMovementTests {
             let readings = (0 ..< 75 * 24).map(reading)
             let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
             try await Container.pressureHistoryStore().append(readings).execute()
-            for start in starts {
-                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
-            }
+            // Each entry known from its start, as the log would say of one logged at once.
+            let logged = starts.map { MigraineEntry(start: $0) }
+            let log = MockMigraineLogStore()
+            given(log).revision.willReturn(1)
+            given(log).entries(in: .any).willProduce { _ in DeferredTask { logged }.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { log }
+            let painLog = PainLog(
+                entries: starts.map { PainLog.Entry(start: $0, kind: .migraine, isOwnKind: true) },
+                ownKind: .migraine,
+                loggingStart: starts[0]
+            )
             let movement = (35 * 24 ..< 75 * 24).map { hour in
                 ReceivedMovementHour(
                     hour: MovementHour(
@@ -135,7 +142,8 @@ struct MigraineRiskServiceMovementTests {
                 entries: entries,
                 migraineStarts: starts,
                 hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough,
-                movement: movement
+                movement: movement,
+                log: painLog
             )
             let expected = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30, loggingStart: starts[0])
             // The history up to now, as the service reads it, so nothing follows the hour.
@@ -144,7 +152,7 @@ struct MigraineRiskServiceMovementTests {
                 migraineStarts: [],
                 hours: now.addingTimeInterval(-3 * 3_600) ..< now,
                 movement: movement
-            ).examples.last?.features)
+            ).examples.last?.features.reading(painLog, now: now))
             guard case .bayesianLogisticRegression(let model) = expected else {
                 Issue.record("Thirty migraines and 75 days of weather fit no model")
                 return
@@ -223,7 +231,6 @@ struct MigraineRiskServiceMovementTests {
             let gmt = gregorian
             Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
-            Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             func reading(at hour: Int) -> PressureReading {
@@ -237,9 +244,17 @@ struct MigraineRiskServiceMovementTests {
             let readings = (0 ..< 75 * 24).map(reading)
             let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
             try await Container.pressureHistoryStore().append(readings).execute()
-            for start in starts {
-                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
-            }
+            // Each entry known from its start, as the log would say of one logged at once.
+            let logged = starts.map { MigraineEntry(start: $0) }
+            let log = MockMigraineLogStore()
+            given(log).revision.willReturn(1)
+            given(log).entries(in: .any).willProduce { _ in DeferredTask { logged }.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { log }
+            let painLog = PainLog(
+                entries: starts.map { PainLog.Entry(start: $0, kind: .migraine, isOwnKind: true) },
+                ownKind: .migraine,
+                loggingStart: starts[0]
+            )
             let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
             let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
             let calendarService = MockCalendarService()
@@ -261,7 +276,8 @@ struct MigraineRiskServiceMovementTests {
             let trainingSet = try TrainingSet(
                 entries: entries,
                 migraineStarts: starts,
-                hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+                hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough,
+                log: painLog
             )
             let withoutMovement = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 30, loggingStart: starts[0])
             // The history up to now, as the service reads it, so nothing follows the hour.
@@ -269,7 +285,7 @@ struct MigraineRiskServiceMovementTests {
                 entries: entries.filter { $0.timestamp <= now },
                 migraineStarts: [],
                 hours: now.addingTimeInterval(-3 * 3_600) ..< now
-            ).examples.last?.features)
+            ).examples.last?.features.reading(painLog, now: now))
             guard case .bayesianLogisticRegression(let model) = withoutMovement else {
                 Issue.record("Thirty migraines and 75 days of weather fit no model")
                 return

@@ -1,7 +1,8 @@
 import CalendarService
+import Distributions
 import TrainingSetModule
 
-/// One hour's features as the regression reads them: the numbers of a ``FeatureSet`` in a fixed
+/// One hour's features as the regression reads them: two hundred and fifteen numbers in a fixed
 /// order, each `nil` when the history doesn't have it.
 ///
 /// The order is the weather series' pressure level and its changes over 1, 3, 6, 12 and 24 hours,
@@ -10,15 +11,15 @@ import TrainingSetModule
 /// change over the next 6, 12 and 24 hours and its lowest pressure of the next 24 less the hour's,
 /// in hectopascals, then the temperature's changes over the next 6, 12 and 24 hours (degrees
 /// Celsius) and the relative humidity's (percent), each `nil` when neither the history nor the
-/// forecast gives it. With the conditions, the weather source's come next, four numbers
+/// forecast gives it. The weather source's other conditions come next, four numbers
 /// each: the temperature, the dew point, the apparent temperature (degrees Celsius), the relative
 /// humidity, the cloud cover (percent), the wind speed and the gusts (kilometers an hour), each its
-/// changes over 3, 6, 12 and 24 hours; and last the precipitation (millimeters), five numbers, the
+/// changes over 3, 6, 12 and 24 hours; and then the precipitation (millimeters), five numbers, the
 /// hour's and its totals over 3, 6, 12 and 24 hours. A condition's numbers are all `nil` for an
 /// hour it has no value at. After them comes the air, two numbers each, its level and its change
 /// over 24 hours: PM2.5, PM10, ozone and nitrogen dioxide (micrograms per cubic meter), the US Air
 /// Quality Index, and the alder, birch, grass, mugwort, olive and ragweed pollen (grains per cubic
-/// meter). A value's numbers are both `nil` for an hour it has none at. Last comes the context: the
+/// meter). A value's numbers are both `nil` for an hour it has none at. Then comes the context: the
 /// time, six numbers (the time of day's sine and cosine, the day of the week's, whether it is a
 /// weekend day and whether a holiday, each 1 or 0, the holiday `nil` where the holidays aren't
 /// known); the daylight, four (the day's length, sunrise and sunset in hours, and whether the sun is
@@ -52,26 +53,23 @@ import TrainingSetModule
 /// movement over the 24 hours before (thousandths of gravity) and the share of them the watch lay
 /// still (0 through 1), both `nil` under 3 hours worn that had reached the iPhone by the hour, then
 /// each one's change from the day before over the clock hours held on both, both `nil` under 3 of them.
+/// Last comes the log, twenty-seven numbers, all `nil` before the person began logging: the attacks of
+/// the model's own kind, then the entries of migraine, headache, joint pain, back pain and the kinds
+/// the person named, three numbers each (how many started in the last day, how many in the last 7
+/// days, and how lately the latest did, 1 at the hour and halved every ``recencyHalfLifeInHours``
+/// after, 0 from 7 days on), the model's own kind `nil` among the five; then how many entries of the
+/// last 3 days noted poor sleep, stress, alcohol, caffeine, a skipped meal, a period, bright light, a
+/// strong smell and a trigger the person named.
 struct FeatureVector: Hashable, Sendable {
-    /// How many numbers the pressure gives: each series' level and five changes.
-    static let pressureCount = 2 * seriesCount
-    /// How many numbers what follows the hour gives: the pressure's three changes and its low, and
-    /// the temperature's and the humidity's three changes each.
-    static let forecastCount = 4 + 2 * aheadCount
-    /// How many numbers the weather's other conditions give: four changes each, and the
-    /// precipitation's hour and four totals.
-    static let conditionsCount = 7 * changeCount + precipitationCount
-    /// How many numbers the air gives: each of its eleven values' level and change.
-    static let airQualityCount = 11 * airQualityValueCount
-    /// How many numbers the context gives: the time's, the daylight's, the travel's and the
-    /// calendar's.
-    static let contextCount = timeCount + daylightCount + travelCount + 2 * dayLoadCount
-    /// How many numbers Health gives: its five levels' two each, sixteen more, the doses', and its
-    /// detail's.
-    static let healthCount = 5 * healthLevelCount + healthOtherCount + medicationCount + healthDetailCount
-    /// How many numbers the watch's movement gives: the movement, the still share, and each one's
-    /// change over a day.
-    static let movementCount = 4
+    /// How many numbers an hour's features give.
+    static let count = FeatureGroup.columns.count
+
+    // Halved every 6 hours: what one pain says of the next is mostly said within the first half day,
+    // as a headache that turns into a migraine does within hours, and the count over 7 days carries
+    // the rest. As a share that fades to 0 rather than the hours themselves, so a kind not logged
+    // lately adds nothing to a prediction, neither to the risk nor to how unsure it is.
+    /// How many hours after an entry the number for how lately it started halves in: 6.
+    static let recencyHalfLifeInHours = 6.0
 
     /// How many numbers a pressure series gives: its level and five changes.
     private static let seriesCount = 6
@@ -89,51 +87,38 @@ struct FeatureVector: Hashable, Sendable {
     /// How many numbers the daylight gives: the day's length, sunrise, sunset, and whether the sun is
     /// up.
     private static let daylightCount = 4
-    /// How many numbers the travel gives: two shifts of the solar time and one of the height.
-    private static let travelCount = 3
     /// How many numbers a day of the calendar gives: the hours booked and the two counts.
     private static let dayLoadCount = 3
-    /// How many numbers a Health level gives: the level and its change.
-    private static let healthLevelCount = 2
-    /// How many numbers Health gives beside its levels: the sleep, seven amounts over the day, the
-    /// flow and the days since the period started, the mood and five symptoms.
-    private static let healthOtherCount = 16
-    /// How many numbers the medication doses give: a count and the hours since the last, for the
-    /// doses from a reminder and for those taken as needed.
-    private static let medicationCount = 4
-    /// How many numbers Health's detail gives: the sleep's eight, the symptoms' six, the cycle's
-    /// seven, the diet's thirteen, the vitals' fifteen, the mind's eight and the UV index.
-    private static let healthDetailCount = 8 + 6 + 7 + 13 + 15 + 8 + 1
+    /// How many numbers a kind of pain logged gives: two counts and how lately.
+    fileprivate static let loggedKindCount = 3
 
     /// The numbers, each `nil` when it is missing.
     let values: [Double?]
 
-    /// The vector of `features`' numbers in `set`.
-    init(_ features: TrainingExample.Features, set: FeatureSet) {
+    /// The vector of `features`' numbers.
+    init(_ features: TrainingExample.Features) {
+        // Typed parts rather than one sum, which the compiler takes too long to type-check.
         let forecast = features.forecast
-        let pressure = features.weather.values + (features.barometer?.values ?? Self.missing(Self.seriesCount))
-            + (forecast.pressure?.values ?? Self.missing(Self.aheadCount)) + [forecast.pressureLow?.change]
-            + (forecast.temperature?.values ?? Self.missing(Self.aheadCount))
-            + (forecast.relativeHumidity?.values ?? Self.missing(Self.aheadCount))
-        switch set {
-        case .pressure:
-            values = pressure
-        case .pressureAndConditions:
-            let conditions = features.conditions
-            values = pressure
-                + [
-                    conditions.temperature, conditions.dewPoint, conditions.apparentTemperature, conditions.relativeHumidity,
-                    conditions.cloudCover, conditions.windSpeed, conditions.windGusts
-                ].flatMap { $0?.values ?? Self.missing(Self.changeCount) }
-                + (conditions.precipitation?.values ?? Self.missing(Self.precipitationCount))
-                + features.airQuality.values.flatMap { $0?.values ?? Self.missing(Self.airQualityValueCount) }
-                + (features.time?.values ?? Self.missing(Self.timeCount))
-                + (features.daylight?.values ?? Self.missing(Self.daylightCount))
-                + features.travel.values
-                + [features.schedule.today, features.schedule.tomorrow].flatMap { $0?.values ?? Self.missing(Self.dayLoadCount) }
-                + features.health.values
-                + features.movement.values
+        let pressure: [Double?] = features.weather.values + (features.barometer?.values ?? Self.missing(Self.seriesCount))
+        let pressureAhead: [Double?] = (forecast.pressure?.values ?? Self.missing(Self.aheadCount)) + [forecast.pressureLow?.change]
+        let changesAhead: [Double?] = [forecast.temperature, forecast.relativeHumidity].flatMap { $0?.values ?? Self.missing(Self.aheadCount) }
+        let conditions = features.conditions
+        let conditionChanges: [Double?] = [
+            conditions.temperature, conditions.dewPoint, conditions.apparentTemperature, conditions.relativeHumidity,
+            conditions.cloudCover, conditions.windSpeed, conditions.windGusts
+        ].flatMap { $0?.values ?? Self.missing(Self.changeCount) }
+        let precipitation: [Double?] = conditions.precipitation?.values ?? Self.missing(Self.precipitationCount)
+        let air: [Double?] = features.airQuality.values.flatMap { $0?.values ?? Self.missing(Self.airQualityValueCount) }
+        let time: [Double?] = (features.time?.values ?? Self.missing(Self.timeCount))
+            + (features.daylight?.values ?? Self.missing(Self.daylightCount))
+        let calendar: [Double?] = [features.schedule.today, features.schedule.tomorrow].flatMap {
+            $0?.values ?? Self.missing(Self.dayLoadCount)
         }
+        let weather: [Double?] = pressure + pressureAhead + changesAhead + conditionChanges + precipitation + air
+        let context: [Double?] = time + features.travel.values + calendar
+        let body: [Double?] = features.health.values + features.movement.values
+        let logged: [Double?] = features.log.values
+        values = weather + context + body + logged
     }
 
     /// Whether every number it has is finite.
@@ -142,7 +127,7 @@ struct FeatureVector: Hashable, Sendable {
     }
 
     /// `count` missing numbers.
-    private static func missing(_ count: Int) -> [Double?] {
+    fileprivate static func missing(_ count: Int) -> [Double?] {
         Array(repeating: nil, count: count)
     }
 }
@@ -291,6 +276,28 @@ extension TrainingExample.MovementFeatures {
     /// The movement's numbers, in the vector's order.
     fileprivate var values: [Double?] {
         [movement, stillShare, movementChange, stillShareChange]
+    }
+}
+
+extension TrainingExample.LogFeatures {
+    /// The log's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        let others: [TrainingExample.PainKindFeatures?] = [kinds[.migraine], kinds[.headache], kinds[.jointPain], kinds[.backPain], kinds[.other]]
+        let kindValues: [Double?] = ([own] + others).flatMap { $0?.values ?? FeatureVector.missing(FeatureVector.loggedKindCount) }
+        let noted: [PainLog.Trigger] = [
+            .poorSleep, .stress, .alcohol, .caffeine, .skippedMeal, .period, .brightLight, .strongSmell, .other
+        ]
+        return kindValues + noted.map { trigger in triggers.map { Double($0[trigger] ?? 0) } }
+    }
+}
+
+extension TrainingExample.PainKindFeatures {
+    /// The kind's numbers, in the vector's order.
+    fileprivate var values: [Double?] {
+        // fdlibm's exponential, so the number is the same bits on every platform.
+        let halvings = hoursSinceLatest / FeatureVector.recencyHalfLifeInHours
+        let isPastWeek = hoursSinceLatest >= TrainingExample.LogFeatures.weekInHours
+        return [Double(lastDay), Double(lastWeek), isPastWeek ? 0 : Fdlibm.exp(-halvings * Fdlibm.log(2))]
     }
 }
 

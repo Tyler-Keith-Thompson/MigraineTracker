@@ -25,7 +25,8 @@ import WeatherHistory
 /// **One model a kind.** Each kind of pain the log holds (a ``/MigraineLog/PainKind/Category``: joint
 /// pain anywhere is one, another kind's name is compared without regard to case or whitespace) has a
 /// model of its own, which learns when that kind follows the weather from that kind's entries alone.
-/// Another kind counted with it would teach it the wrong thing.
+/// Another kind counted with it would teach it the wrong thing; what another kind says of this one,
+/// such as a headache some hours before a migraine, the model learns from its features.
 ///
 /// **Fitting.** A kind's model learns from the examples (``/TrainingSetModule/TrainingSet``) of the
 /// year of hours before the last whole hour less a day: the examples of the last day before now
@@ -44,8 +45,15 @@ import WeatherHistory
 /// (``/MigrainePrediction/RiskAssessment/insufficientData(_:)``) and no notification. It learns from
 /// the hours since the person's earliest entry of any kind, and an earlier hour only when an entry
 /// of its kind followed it (``/MigrainePrediction/MigrainePredictor/trainable(_:loggingStart:)``).
-/// A model weighs the pressure and the day after it alone until
-/// ``/MigrainePrediction/MigrainePredictor/conditionFeaturesMigraines`` entries of its kind are logged.
+/// From its first fit a model weighs all the app knows of an hour: the pressure and the day after it,
+/// the rest of the weather, the air, the calendar, Health, the watch's movement, and what the person
+/// had logged by then, of every kind, with the triggers they noted. For the risk, that is all the log
+/// holds now, so a headache logged a minute ago counts at once. Entries of the kind within a day of an
+/// attack's first are one attack (``/TrainingSetModule/PainLog/attackWindow``). A No the person gave to
+/// a question about the kind makes the hours it speaks for count more in the fit, and a long stretch
+/// with no entry and no answer less (``/TrainingSetModule/PainLog/weight(at:label:horizonInHours:)``).
+/// Answers that can't be read for now are left out, and a model fitted without them is fitted again
+/// next time.
 ///
 /// **The match.** Each risk carries how the weather around now, the day before it from the history and
 /// the day after from the weather source's forecast at the last place the weather fill knows,
@@ -83,7 +91,7 @@ import WeatherHistory
 /// log's and the history's revisions, the whole hour, the calendar's time zone and its locale's
 /// region, the calendar and Health access and switches, the match notification switch, and the hunches while
 /// their notification is on) is the last one given again, with no read and no notification; one
-/// that failed in part, was fitted without the Health data, or was worked out without the recent
+/// that failed in part, was fitted without the Health data or the No answers, or was worked out without the recent
 /// Health data or a forecast that couldn't be read or didn't answer in time, is always worked out
 /// again. A Health read that leaves out the same kinds or doses as the last that left something out
 /// counts as complete, so a kind HealthKit can never read costs one fit again rather than every
@@ -246,7 +254,7 @@ struct _MigraineRiskService: MigraineRiskService {
     // Given again while nothing they were worked out from has changed (RiskInputs), as Home asks
     // each time it appears: working them out reads a year of the history for the match, which on a
     // phone takes seconds. Kept only when every kind's risk was worked out and every model kept, so
-    // a failure, a record that couldn't be read, a fit without Health or movement, or a recent example
+    // a failure, a record that couldn't be read, a fit without Health, movement or the No answers, or a recent example
     // without either or a forecast that failed or timed out is tried again next time, as before. No place
     // known for the forecast still counts as settled: only a located reading, which changes the
     // history's revision, could change that. Rejected: keeping a risk for a fixed time (a new entry
@@ -300,7 +308,8 @@ struct _MigraineRiskService: MigraineRiskService {
             return AssessmentOutcome(assessments: .unavailable, isSettled: false)
         }
         // Newest first, so a kind of another name is keyed by the spelling the person used last.
-        let kinds = Dictionary(grouping: entries.sorted { $0.start > $1.start }, by: \.kind.category)
+        let newestFirst = entries.sorted { $0.start > $1.start }
+        let kinds = Dictionary(grouping: newestFirst, by: \.kind.category)
         let modelsRead = timing.begin("Reading the stored models")
         let read = await storedModels()
         timing.end(modelsRead)
@@ -310,7 +319,7 @@ struct _MigraineRiskService: MigraineRiskService {
         var kept: [PainKind.Category: StoredMigraineModel] = [:]
         let loggingStart = entries.loggingStart ?? now
         for kind in kinds.keys.sorted() {
-            let log = KindLog(entries: kinds[kind] ?? [], loggingStart: loggingStart)
+            let log = KindLog(kind, in: newestFirst, loggingStart: loggingStart)
             let assessed = await assess(kind, log: log, stored: read.models[kind], alert: alerts?[kind], reads: &reads)
             assessments[kind] = assessed.assessment
             kept[kind] = assessed.kept
@@ -323,7 +332,8 @@ struct _MigraineRiskService: MigraineRiskService {
         }
         // After the models are kept, which the hunches' record is sealed beside but never waits on.
         let isSettled = await notifyOfHunches(at: now, reads: &reads) && keptAll && !reads.fittedWithoutHealth
-            && !reads.fittedWithoutMovement && !reads.recentLeftOutAFailedRead && !assessments.values.contains(.unavailable)
+            && !reads.fittedWithoutMovement && !reads.negativeAnswers.wereLeftOut && !reads.recentLeftOutAFailedRead
+            && !assessments.values.contains(.unavailable)
             // A switch flipped during the pass leaves what it read under either value.
             && dataUseSwitches.now == reads.dataUse
         return AssessmentOutcome(assessments: .assessed(assessments), isSettled: isSettled)
@@ -363,7 +373,8 @@ struct _MigraineRiskService: MigraineRiskService {
                 loggingStart: log.loggingStart
             )
             let assessing = timing.begin("Assessing the risk")
-            let risk = fitted.risk(of: example.features, migrainesLogged: log.entries.count).matching(match)
+            let features = example.features.reading(log.painLog, now: now)
+            let risk = fitted.risk(of: features, migrainesLogged: log.entries.count).matching(match)
             timing.end(assessing)
             guard let alert else {
                 Self.logger.notice("An alert record couldn't be read, so no alert goes out")

@@ -113,10 +113,9 @@ struct MigraineRiskServiceTelemetryTests {
                     var weights = [Double](repeating: 0.1, count: 45)
                     weights[44] = -2
                     let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                        "featureSet": "pressure",
-                        "means": [Double](repeating: 0, count: 22),
-                        "deviations": [Double](repeating: 1, count: 22),
-                        "varies": [Bool](repeating: true, count: 44),
+                        "means": [Double](repeating: 0, count: 215),
+                        "deviations": [Double](repeating: 1, count: 215),
+                        "varies": (0 ..< 430).map { $0 % 215 < 22 },
                         "weights": weights,
                         "precision": (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } },
                         "usualProbability": 0.1
@@ -135,6 +134,7 @@ struct MigraineRiskServiceTelemetryTests {
                         alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
                     )
                     let store = MockMigraineModelStore()
+                    given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
                     given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
                     given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
                     Container.migraineModelStore.register { store }

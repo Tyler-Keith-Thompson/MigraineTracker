@@ -644,4 +644,11 @@ MUTANTS = [
     Mutant("repeataheadonly", E, "abs(now.timeIntervalSince(start))", "now.timeIntervalSince(start)", nth=1),
     Mutant("repeatwindowhour", E, "2 * 60 * 60", "60 * 60"),
     Mutant("nounphrasebare", D, '"a \\(name)"', "name"),
+    # When an entry was last changed, read back and no part of what makes two entries equal (MT-160).
+    Mutant("changedatdropped", R, "plaintext.modified.map(Date.init(timeIntervalSinceReferenceDate:))", "Date?.none"),
+    Mutant("equalwhateverthetriggers", E, "first.triggers == second.triggers", "true"),
+    Mutant("equalwhatevertheend", E, "first.end == second.end", "true"),
+    Mutant("equalwhatevertheseverity", E, "first.severity == second.severity", "true"),
+    Mutant("equalwhateverthekind", E, "first.kind == second.kind", "true"),
+    Mutant("equalwhateverthestart", E, "first.start == second.start", "true"),
 ]

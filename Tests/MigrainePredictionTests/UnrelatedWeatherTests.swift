@@ -14,8 +14,7 @@ struct UnrelatedWeatherTests {
     // Seeded, drawn through SwiftPRNG's platform-stable draws, so each seed is the same weather and
     // the same migraines on every platform. Each series wanders as weather does, each hour's value
     // most of the last one's plus a uniform step, and the migraines start at hours drawn apart from
-    // it. The predictor is fitted to the first days and asked about the 30 after, which it never saw;
-    // below 30 migraines it weighs the pressure and what follows it, at 30 the conditions too. One
+    // it. The predictor is fitted to the first days and asked about the 30 after, which it never saw. One
     // and two migraines in a week are where a person starts, and where a model that counts each
     // hour as a whole observation called about one hour in ten high.
     //

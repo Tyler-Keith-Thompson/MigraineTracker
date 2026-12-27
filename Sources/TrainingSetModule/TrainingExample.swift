@@ -10,6 +10,8 @@ public struct TrainingExample: Hashable, Sendable {
     /// Whether a logged migraine started after ``hour`` and no later than the training set's
     /// ``TrainingSet/horizonInHours`` after it.
     public let label: Bool
+    /// How much the example counts in a fit, against 1 for an ordinary hour, above 0.
+    public let weight: Double
 
     /// An example of `features` at `hour`, labelled `label`.
     ///
@@ -17,9 +19,11 @@ public struct TrainingExample: Hashable, Sendable {
     ///   - hour: The whole hour the example is for.
     ///   - features: The weather features known at the hour.
     ///   - label: Whether a migraine started within the horizon after the hour.
-    public init(hour: Date, features: Features, label: Bool) {
+    ///   - weight: How much the example counts in a fit, above 0; 1 unless given.
+    public init(hour: Date, features: Features, label: Bool, weight: Double = 1) {
         self.hour = hour
         self.features = features
         self.label = label
+        self.weight = weight
     }
 }

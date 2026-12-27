@@ -44,20 +44,29 @@ struct CholeskyFactor: Hashable, Sendable {
         self.init(dimension: dimension, packed: factor)
     }
 
-    /// *L*⁻¹ `vector`, by forward substitution.
+    // Run once for each hour fitted, for the usual chance, so over plain pointers, which a debug build
+    // reads far faster than a buffer's checked elements.
+    /// *L*⁻¹ `vector`, by forward substitution. Traps unless `vector` holds ``dimension`` numbers.
     ///
     /// - Complexity: O(*d*²).
     func forwardSubstituted(_ vector: [Double]) -> [Double] {
+        // The pointers below aren't checked, so a shorter vector would be read and written past its end
+        // without a word. A wrong length is a mistake in this module, never the person's data.
+        precondition(vector.count == dimension)
         var result = vector
         packed.withUnsafeBufferPointer { factor in
             result.withUnsafeMutableBufferPointer { result in
-                for row in 0 ..< dimension {
-                    let rowStart = row * (row + 1) / 2
-                    var sum = result[row]
-                    for inner in 0 ..< row {
-                        sum -= factor[rowStart + inner] * result[inner]
+                // Neither has an address when the dimension is 0, which leaves nothing to solve.
+                guard var row = factor.baseAddress, let solved = result.baseAddress else { return }
+                for index in 0 ..< dimension {
+                    var sum = solved[index]
+                    var inner = 0
+                    while inner < index {
+                        sum -= row[inner] * solved[inner]
+                        inner &+= 1
                     }
-                    result[row] = sum / factor[rowStart + row]
+                    solved[index] = sum / row[index]
+                    row += index + 1
                 }
             }
         }

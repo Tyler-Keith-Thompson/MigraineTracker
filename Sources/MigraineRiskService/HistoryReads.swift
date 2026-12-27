@@ -54,6 +54,8 @@ struct HistoryReads {
     let healthService: HealthService
     /// The hours of movement the watch sent, the service's own.
     let movementStore: MovementHourStore
+    /// The hours the person answered No to a question at, read when a model is first fitted.
+    var negativeAnswers: NegativeAnswersRead
     /// Where the person last was, the service's own.
     let locationService: LocationService
     /// The weather source's forecast, the service's own.
@@ -92,9 +94,9 @@ struct HistoryReads {
 
     // The person's calendar and its region, taken as each risk is worked out, so with the
     // autoupdating calendar a move to another time zone or region counts from the next risk on.
-    /// The reads of `history`, `calendarService`, `healthService`, `movementStore` and the forecast of
-    /// `forecastService` at the place `locationService` last knew, waited for on `clock`, for the
-    /// risks at `now`, the days counted in `calendar` and the holidays its locale's region keeps, if
+    /// The reads of `history`, `calendarService`, `healthService`, `movementStore`, `negativeAnswers`
+    /// and the forecast of `forecastService` at the place `locationService` last knew, waited for on
+    /// `clock`, for the risks at `now`, the days counted in `calendar` and the holidays its locale's region keeps, if
     /// known, each read and build timed by `timing`, a partial Health read compared with
     /// `lastHealthReadGaps`, under the switches `dataUse` as the pass began; nothing is read until
     /// asked for.
@@ -103,6 +105,7 @@ struct HistoryReads {
         calendarService: CalendarService,
         healthService: HealthService,
         movementStore: MovementHourStore,
+        negativeAnswers: NegativeAnswersRead,
         locationService: LocationService,
         forecastService: WeatherForecastService,
         clock: AnyClock<Duration>,
@@ -116,6 +119,7 @@ struct HistoryReads {
         self.calendarService = calendarService
         self.healthService = healthService
         self.movementStore = movementStore
+        self.negativeAnswers = negativeAnswers
         self.locationService = locationService
         self.forecastService = forecastService
         self.clock = clock
@@ -127,10 +131,11 @@ struct HistoryReads {
         holidays = PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)
     }
 
-    /// The training set a model of `hours` is fitted to, labelled by `migraineStarts`: the history
-    /// of `hours` and the feature span before them, the calendar's load of their days, and the
-    /// Health data and the watch's movement of `hours` and the spans before them it looks back over.
-    mutating func trainingSet(hours: Range<Date>, migraineStarts: [Date]) async throws -> TrainingSet {
+    /// The training set a model of `hours` is fitted to, labelled by the attacks of the own kind in
+    /// `log`: the history of `hours` and the feature span before them, the calendar's load of their
+    /// days, the Health data and the watch's movement of `hours` and the spans before them it looks
+    /// back over, and `log`.
+    mutating func trainingSet(hours: Range<Date>, log: PainLog) async throws -> TrainingSet {
         let entries = try await training(hours: hours)
         let calendarLoad = try await trainingCalendarLoad(hours: hours)
         let health = try await trainingHealthSamples(hours: hours) ?? HealthSamples()
@@ -139,13 +144,14 @@ struct HistoryReads {
         defer { timing.end(stage) }
         return try TrainingSet(
             entries: entries,
-            migraineStarts: migraineStarts,
+            migraineStarts: log.ownAttackStarts,
             hours: hours,
             calendar: calendar,
             holidays: holidays,
             calendarLoad: calendarLoad,
             health: health,
-            movement: movement
+            movement: movement,
+            log: log
         )
     }
 
@@ -342,24 +348,6 @@ struct HistoryReads {
         return try read.get()
     }
 
-    // The weather alone, without the calendar, Health or the watch's movement, which a match never
-    // reads: so working it out
-    // each time costs a build of the training set from the history the fit reads, and no other read.
-    // From the logging's start, before which there is no ordinary day and no episode.
-    /// How the weather around now compares with the windows of the episodes that started at
-    /// `episodeStarts`, by the examples of `hours`, the span a model is fitted to, from
-    /// `loggingStart` on.
-    mutating func match(episodeStarts: [Date], hours: Range<Date>, loggingStart: Date) async throws -> MigraineMatch {
-        guard let now = try await recentExample() else { return .cannotCompareYet }
-        return MigraineMatch(
-            examples: try await matchExamples(hours: hours, loggingStart: loggingStart),
-            episodeStarts: episodeStarts,
-            now: now,
-            loggingStart: loggingStart,
-            calendar: calendar
-        )
-    }
-
     /// The examples of `hours` from the whole hour before `loggingStart` on, with the weather alone,
     /// built once.
     private mutating func matchExamples(hours: Range<Date>, loggingStart: Date) async throws -> [TrainingExample] {
@@ -386,6 +374,23 @@ struct HistoryReads {
 }
 
 extension HistoryReads {
+    // The weather alone, without the calendar, Health or the watch's movement, which a match never
+    // reads: so working it out each time costs a build of the training set from the history the fit
+    // reads, and no other read. From the logging's start, before which there is no ordinary day and no episode.
+    /// How the weather around now compares with the windows of the episodes that started at
+    /// `episodeStarts`, by the examples of `hours`, the span a model is fitted to, from
+    /// `loggingStart` on.
+    mutating func match(episodeStarts: [Date], hours: Range<Date>, loggingStart: Date) async throws -> MigraineMatch {
+        guard let now = try await recentExample() else { return .cannotCompareYet }
+        return MigraineMatch(
+            examples: try await matchExamples(hours: hours, loggingStart: loggingStart),
+            episodeStarts: episodeStarts,
+            now: now,
+            loggingStart: loggingStart,
+            calendar: calendar
+        )
+    }
+
     /// The span the calendar is read in for `hours`: from their start to a day past their end, so
     /// the last hour has its next day.
     fileprivate static func daysOf(_ hours: Range<Date>) -> DateInterval {

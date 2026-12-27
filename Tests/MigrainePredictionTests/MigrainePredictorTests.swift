@@ -54,7 +54,7 @@ struct MigrainePredictorTests {
         }
         let start = Date(timeIntervalSince1970: 64 * 3_600)
         let expected = MigrainePredictor.bayesianLogisticRegression(
-            try BayesianLogisticRegression(fitting: MigrainePredictor.trainable(examples, loggingStart: start), featureSet: .pressure)
+            try BayesianLogisticRegression(fitting: MigrainePredictor.trainable(examples, loggingStart: start))
         )
 
         let actual = MigrainePredictor(examples: examples, migrainesLogged: 1, loggingStart: start)
@@ -62,38 +62,71 @@ struct MigrainePredictorTests {
         #expect(actual == expected)
     }
 
-    // The same examples, conditions and all: with 29 migraines logged the model weighs the pressure
-    // alone, and from 30 the conditions too.
-    @Test(arguments: [(29, FeatureSet.pressure), (30, .pressureAndConditions), (31, .pressureAndConditions)])
-    func theModelWeighsTheConditionsFromThirtyMigraines(migrainesLogged: Int, featureSet: FeatureSet) throws {
+    // Criterion 1 of MT-160: one number of each group varies, and with 1, 29, 30 or 31 migraines
+    // logged the same examples give the same model, which weighs every one of them.
+    @Test(arguments: [1, 29, 30, 31])
+    func fromItsFirstFitTheModelWeighsEveryGroupOfFeatures(migrainesLogged: Int) throws {
+        func number(_ hour: Int, _ cycle: Int) -> Double { Double(hour * cycle % 13) }
         let examples = (0 ..< 240).map { (hour: Int) -> TrainingExample in
-            TrainingExample(
+            func series(_ cycle: Int) -> TrainingExample.SeriesFeatures {
+                .init(
+                    level: 1_010, rateOfChange: nil, threeHourChange: number(hour, cycle), sixHourChange: nil, twelveHourChange: nil,
+                    twentyFourHourChange: nil
+                )
+            }
+            return TrainingExample(
                 hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
                 features: TrainingExample.Features(
-                    weather: .init(
-                        level: 1_010,
-                        rateOfChange: 0,
-                        threeHourChange: -Double(hour % 6),
-                        sixHourChange: nil,
-                        twelveHourChange: nil,
-                        twentyFourHourChange: nil
+                    weather: series(1),
+                    barometer: series(2),
+                    conditions: .init(
+                        relativeHumidity: .init(
+                            threeHourChange: number(hour, 3), sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil
+                        ),
+                        precipitation: .init(
+                            lastHour: number(hour, 4), threeHourTotal: nil, sixHourTotal: nil, twelveHourTotal: nil, twentyFourHourTotal: nil
+                        )
                     ),
-                    barometer: nil,
-                    conditions: .init(relativeHumidity: .init(
-                        threeHourChange: Double(hour % 5),
-                        sixHourChange: nil,
-                        twelveHourChange: nil,
-                        twentyFourHourChange: nil
-                    ))
+                    forecast: .init(pressureLow: .init(change: -number(hour, 5), hoursToLow: 3)),
+                    airQuality: .init(ozone: .init(level: number(hour, 6), twentyFourHourChange: nil)),
+                    time: .init(hourSine: number(hour, 7), hourCosine: 0, weekdaySine: 0, weekdayCosine: 0, isWeekend: false, isHoliday: nil),
+                    daylight: .init(dayLengthInHours: number(hour, 8), sunrise: nil, sunset: nil, isSunUp: true),
+                    travel: .init(elevationChangeOverDay: number(hour, 9)),
+                    schedule: .init(today: .init(bookedHours: number(hour, 10), timedEvents: 0, allDayEvents: 0)),
+                    health: .init(
+                        sleepHours: number(hour, 11),
+                        restingHeartRate: .init(level: number(hour, 12), twentyFourHourChange: nil),
+                        steps: number(hour, 14),
+                        caffeine: number(hour, 15),
+                        daysSincePeriodStarted: number(hour, 16),
+                        stateOfMindValence: number(hour, 17),
+                        nausea: hour * 18 % 13,
+                        scheduledDoses: hour * 19 % 13
+                    ),
+                    movement: .init(movement: number(hour, 20)),
+                    log: .init(
+                        own: .init(lastDay: hour * 21 % 13, lastWeek: 0, hoursSinceLatest: 168),
+                        triggers: [.stress: hour * 22 % 13]
+                    )
                 ),
                 label: hour % 6 == 5
             )
         }
-        let expected = MigrainePredictor.bayesianLogisticRegression(try BayesianLogisticRegression(fitting: examples, featureSet: featureSet))
+        let expectedGroups = Set(FeatureGroup.columns)
+        let expected = MigrainePredictor.bayesianLogisticRegression(try BayesianLogisticRegression(fitting: examples))
 
         let actual = MigrainePredictor(examples: examples, migrainesLogged: migrainesLogged, loggingStart: Date(timeIntervalSince1970: 0))
 
         #expect(actual == expected)
+        guard case .bayesianLogisticRegression(let model) = actual else {
+            Issue.record("Expected a fitted model, got \(actual)")
+            return
+        }
+        let weighed = FeatureGroup.columns.indices.filter { model.scaler.varies[$0] }
+        #expect(Set(weighed.map { FeatureGroup.columns[$0] }) == expectedGroups)
+        #expect(weighed.count == expectedGroups.count)
+        #expect(model.weights.count == expectedGroups.count + 1)
+        #expect(model.weights.allSatisfy { $0 != 0 })
     }
 
     @Test func noHourBeforeAMigraineFitsNoModelAndSaysSo() {
@@ -397,7 +430,7 @@ struct MigrainePredictorTests {
             MigrainePredictor.insufficientData(.migraines(remaining: 1)),
             .insufficientData(.migraineHours),
             .insufficientData(.loggingTooRecent),
-            .bayesianLogisticRegression(try BayesianLogisticRegression(fitting: examples, featureSet: .pressure))
+            .bayesianLogisticRegression(try BayesianLogisticRegression(fitting: examples))
         ]
 
         let actual = try JSONDecoder().decode([MigrainePredictor].self, from: JSONEncoder().encode(expected))

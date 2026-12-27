@@ -121,6 +121,12 @@ import WatchMovement
 ///   them. An hour of movement counts only when the watch looks worn, and only once it had both ended
 ///   and arrived on the iPhone by the example's hour: it arrives when the person next opens the watch
 ///   app, often to log a migraine, so one counted sooner would tell of what came after.
+/// - **The log** (``TrainingExample/LogFeatures``), from the ``PainLog`` given: for the attacks of the
+///   model's own kind and the entries of each other kind, how many started in the 24 hours and the 7
+///   days up to the hour and how long ago the latest did, and how often the entries of the last 3 days
+///   noted each trigger. An entry counts only at the hours from when it was logged or last
+///   changed, so one added or changed later says nothing of the hours before. All missing without a log and
+///   before the person began logging.
 ///
 /// A location's latitude outside -90 through 90 or longitude outside -180 through 180, or a height
 /// outside -500 through 9,000 meters, is damaged and doesn't count.
@@ -129,6 +135,10 @@ import WatchMovement
 /// ``horizonInHours`` after it. Every hour keeps its example, those during or just after a migraine
 /// included. The examples of the last ``horizonInHours`` before the migraine log was last read can
 /// still turn `true`, so the range should end that long before it.
+///
+/// **The weight** (``TrainingExample/weight``) is 1, or with a ``PainLog`` what it gives the hour
+/// (``PainLog/weight(at:label:horizonInHours:)``): more for an hour the person's No speaks for, less
+/// for one far from anything they logged or answered.
 ///
 /// A reading whose pressure isn't a finite number above 0 and below 2000 hPa, about twice the
 /// sea-level average and more than anywhere a person can be, or whose date isn't between
@@ -187,12 +197,14 @@ public struct TrainingSet: Hashable, Sendable {
     ///   - movement: How much the person's watch moved in each hour, and when each arrived, in any
     ///     order, from ``movementLookBack`` before `hours` so the first examples have their changes; none unless
     ///     given.
+    ///   - log: What the person logged, as a model of one kind reads it, or `nil` for examples
+    ///     without the log's features, each counting 1; `nil` unless given.
     /// - Throws: ``NonPositiveHorizon`` when `horizonInHours` is below 1.
     /// - Complexity: O(*n* + *e* log *e* + *m* log *m* + *s* log *s*) for *n* entries, the *e* hours
     ///   with a weather reading, *m* migraine starts and *s* Health samples, and O(*v*) for *v* hours of
     ///   movement; each example reads the
     ///   72 hours before it for the travel and the 48 before it for the movement, and each kind's samples in O(log *s*), the sleep's
-    ///   sessions around it in O(*k* log *k*) for those *k*.
+    ///   sessions around it in O(*k* log *k*) for those *k*, and the whole log.
     public init(
         entries: some Sequence<PressureHistoryEntry>,
         migraineStarts: some Sequence<Date>,
@@ -203,7 +215,8 @@ public struct TrainingSet: Hashable, Sendable {
         calendarLoad: CalendarLoad? = nil,
         health: HealthSamples = HealthSamples(),
         forecast: [PressureReading] = [],
-        movement: [ReceivedMovementHour] = []
+        movement: [ReceivedMovementHour] = [],
+        log: PainLog? = nil
     ) throws(NonPositiveHorizon) {
         guard horizonInHours > 0 else {
             throw NonPositiveHorizon()
@@ -234,10 +247,9 @@ public struct TrainingSet: Hashable, Sendable {
                 while nextStart < starts.endIndex, starts[nextStart] <= time {
                     nextStart += 1
                 }
-                guard let weatherFeatures = TrainingExample.SeriesFeatures(levels: weather, at: hour) else {
-                    return nil
-                }
+                guard let weatherFeatures = TrainingExample.SeriesFeatures(levels: weather, at: hour) else { return nil }
                 let date = Date(timeIntervalSince1970: time)
+                let label = nextStart < starts.endIndex && starts[nextStart] <= time + horizon
                 return TrainingExample(
                     hour: date,
                     features: TrainingExample.Features(
@@ -251,9 +263,11 @@ public struct TrainingSet: Hashable, Sendable {
                         travel: TrainingExample.TravelFeatures(track: track, at: hour),
                         schedule: TrainingExample.ScheduleFeatures(date, in: calendar, load: calendarLoad),
                         health: TrainingExample.HealthFeatures(levels: healthLevels, at: hour, horizon: horizon, in: calendar),
-                        movement: TrainingExample.MovementFeatures(levels: movementLevels, at: hour)
+                        movement: TrainingExample.MovementFeatures(levels: movementLevels, at: hour),
+                        log: log.map { TrainingExample.LogFeatures($0, at: date) } ?? TrainingExample.LogFeatures()
                     ),
-                    label: nextStart < starts.endIndex && starts[nextStart] <= time + horizon
+                    label: label,
+                    weight: log?.weight(at: date, label: label, horizonInHours: horizonInHours) ?? 1
                 )
             }
     }

@@ -41,6 +41,7 @@ extension _MigraineRiskService {
             calendarService: calendarService,
             healthService: healthService,
             movementStore: movementStore,
+            negativeAnswers: NegativeAnswersRead(from: modelStore),
             locationService: locationService,
             forecastService: forecastService,
             clock: waitClock,
@@ -73,7 +74,7 @@ extension _MigraineRiskService {
     /// `stored` when it holds a predictor fitted to the hours and the entries in `log` of the time
     /// `reads` are for, under the switches `reads` began with, and the model fitted to them and the hours
     /// since the log's start otherwise, with `alert` as its alert record (`stored` kept without
-    /// Health or movement).
+    /// Health, movement or the No answers).
     func currentModel(
         stored: StoredMigraineModel?,
         alert: HighRiskAlert,
@@ -94,14 +95,16 @@ extension _MigraineRiskService {
             // Nothing to read: with too few entries the predictor fits nothing.
             predictor = MigrainePredictor(examples: [], migrainesLogged: log.entries.count, loggingStart: log.loggingStart)
         } else {
-            let trainingSet = try await reads.trainingSet(hours: hours, migraineStarts: log.entries.map(\.start))
+            let answers = try await reads.negativeAnswers.hours()
+            let trainingSet = try await reads.trainingSet(hours: hours, log: log.painLog(negativeAnswers: answers))
             let fitting = timing.begin("Fitting the model")
             predictor = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: log.entries.count, loggingStart: log.loggingStart)
             timing.end(fitting)
-            // Health or movement that couldn't be read is left out of this risk alone: the one kept stays to be fitted again.
+            // Health, movement or answers that couldn't be read are left out of this risk alone: the one kept stays to be fitted again.
             // A switch flipped during the pass leaves the data read under either value, so the model
             // isn't kept; the next pass's inputs differ and fit it again.
-            guard !reads.fittedWithoutHealth, !reads.fittedWithoutMovement, dataUseSwitches.now == dataUse else {
+            guard !reads.fittedWithoutHealth, !reads.fittedWithoutMovement, !reads.negativeAnswers.wereLeftOut,
+                  dataUseSwitches.now == dataUse else {
                 return CurrentModel(predictor: predictor, stored: stored?.with(alert)
                     ?? StoredMigraineModel(predictor: nil, trainedThrough: .distantPast, migrainesLogged: log.entries.count, alert: alert))
             }

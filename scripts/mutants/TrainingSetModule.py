@@ -80,6 +80,10 @@ STARTS = "migraineStarts.map(\\.timeIntervalSince1970).filter(Sample.dates.conta
 FH = "ForecastHour.swift"
 MF = "MovementFeatures.swift"
 HV = "HourlyValues.swift"
+PL = "PainLog.swift"
+PW = "PainLog+Weight.swift"
+LF = "LogFeatures.swift"
+KF = "PainKindFeatures.swift"
 
 MUTANTS = [
     # The horizon.
@@ -634,4 +638,40 @@ MUTANTS = [
     Mutant("stillchangereversed", MF, "now.stillShare - dayBefore.stillShare", "dayBefore.stillShare - now.stillShare"),
     Mutant("movementdaybeforelate", MF, "known(index - 24, by: hour)", "known(index - 23, by: hour)"),
     Mutant("movementlookbackshort", T, "48 * 60 * 60", "24 * 60 * 60"),
+    # The log: what each hour knew of it, and what each hour counts (MT-160).
+    Mutant("logknownlater", LF, "$0.knownFrom <= hour", "$0.start <= hour"),
+    Mutant("logknownstrict", LF, "$0.knownFrom <= hour", "$0.knownFrom < hour"),
+    Mutant("lognowwaitsforthechange", LF, "$0.start <= now", "$0.knownFrom <= now"),
+    Mutant("lognowseesthefuture", LF, "$0.start <= now", "true"),
+    Mutant("logbeforeitsstart", LF, "hour >= log.loggingStart", "true"),
+    Mutant("logstartstrict", LF, "hour >= log.loggingStart", "hour > log.loggingStart"),
+    Mutant("logdayclosed", KF, "$0 < 24", "$0 <= 24"),
+    Mutant("logweekclosed", KF, "$0 < LogFeatures.weekInHours", "$0 <= LogFeatures.weekInHours"),
+    Mutant("loghoursuncapped", KF, "min(hoursSince.last ?? LogFeatures.weekInHours, LogFeatures.weekInHours)", "hoursSince.last ?? LogFeatures.weekInHours"),
+    Mutant("logearliestaslatest", KF, "hoursSince.last ?? LogFeatures.weekInHours", "hoursSince.first ?? LogFeatures.weekInHours", nth=1),
+    Mutant("logownamongkinds", LF, "$0 != log.ownKind || $0 == .other", "true"),
+    Mutant("lognamedkindsdropped", LF, "$0 != log.ownKind || $0 == .other", "$0 != log.ownKind"),
+    Mutant("logtriggersweek", LF, "72.0", "168.0"),
+    Mutant("logtriggersclosed", LF, "hour.timeIntervalSince($0.start) < Self.triggerSpanInHours * 60 * 60", "hour.timeIntervalSince($0.start) <= Self.triggerSpanInHours * 60 * 60"),
+    Mutant("logownentriesnotattacks", LF, "PainLog.attackStarts(of: entries.filter(\\.isOwnKind).map(\\.start))", "entries.filter(\\.isOwnKind).map(\\.start)"),
+    Mutant("logownamongtheother", LF, "!$0.isOwnKind && $0.kind == kind", "$0.kind == kind"),
+    Mutant("logfromlast", PL, "attacks.last", "attacks.first"),
+    Mutant("logwindowclosed", PL, "start.timeIntervalSince(latest) < attackWindow", "start.timeIntervalSince(latest) <= attackWindow"),
+    Mutant("logwindowtwelve", PL, "24 * 60 * 60", "12 * 60 * 60"),
+    Mutant("logownattacksofall", PL, "entries.filter(\\.isOwnKind).map(\\.start)", "entries.map(\\.start)"),
+    Mutant("logknownbeforestart", PL, "max(start, knownFrom ?? start)", "knownFrom ?? start"),
+    Mutant("logdamageddates", PL, "Sample.dates.contains($0.start.timeIntervalSince1970)", "true"),
+    Mutant("lognotsorted", PL, "$0.start < $1.start", "$0.start > $1.start"),
+    Mutant("denialoverridesentry", PW, "guard !label else { return 1 }", "", mode="stmt"),
+    Mutant("denialofthepast", PW, "$0 > 0", "true"),
+    Mutant("denialanylater", PW, "$0 <= horizon", "true"),
+    Mutant("denialignored", PW, "silenceWeight(at: hour) + denied / horizon", "silenceWeight(at: hour)"),
+    Mutant("denialwhole", PW, "denied / horizon", "(denied > 0 ? 1 : 0)", nth=0),
+    Mutant("silenceignored", PW, "max(Self.leastWeight, min(1, Self.fullWeightSpan / min(nearestEntry, nearestAnswer)))", "1"),
+    Mutant("silencetonothing", PW, "Self.leastWeight", "0.0"),
+    Mutant("silenceaweek", PW, "14 * 24 * 60 * 60", "7 * 24 * 60 * 60"),
+    Mutant("silenceanswersignored", PW, "min(nearestEntry, nearestAnswer)", "nearestEntry"),
+    Mutant("silencedenialsignored", PW, "(answers + ownKindDenials)", "answers"),
+    Mutant("exampleweightone", T, "log?.weight(at: date, label: label, horizonInHours: horizonInHours) ?? 1", "1"),
+    Mutant("examplelogdropped", T, "log.map { TrainingExample.LogFeatures($0, at: date) } ?? TrainingExample.LogFeatures()", "TrainingExample.LogFeatures()"),
 ]

@@ -37,7 +37,7 @@ struct UnfamiliarWeatherTests {
         let examples = (0 ..< 720).map { hour in
             TrainingExample(hour: Date(timeIntervalSince1970: Double(hour) * 3_600), features: features(hour), label: hour >= 176 && hour < 200)
         }
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples)
         let unfamiliar = TrainingExample.Features(
             weather: .init(level: 1_060, rateOfChange: 10, threeHourChange: 30, sixHourChange: 40, twelveHourChange: 50, twentyFourHourChange: 60),
             barometer: nil,

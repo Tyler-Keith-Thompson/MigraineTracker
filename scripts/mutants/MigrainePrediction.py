@@ -53,9 +53,9 @@ WF = "WindowFeature.swift"
 # The weather's conditions in the vector's order, whole, so a mutant can swap two of them.
 CONDITIONS = (
     "[\n"
-    "                    conditions.temperature, conditions.dewPoint, conditions.apparentTemperature, conditions.relativeHumidity,\n"
-    "                    conditions.cloudCover, conditions.windSpeed, conditions.windGusts\n"
-    "                ]"
+    "            conditions.temperature, conditions.dewPoint, conditions.apparentTemperature, conditions.relativeHumidity,\n"
+    "            conditions.cloudCover, conditions.windSpeed, conditions.windGusts\n"
+    "        ]"
 )
 
 
@@ -80,23 +80,33 @@ MUTANTS = [
     Mutant("notfiniteaccepted", B, "guard vectors.allSatisfy(\\.isFinite) else { throw .notFinite }", "", mode="stmt"),
     Mutant("missingasnotfinite", V, "$0?.isFinite ?? true", "$0?.isFinite ?? false"),
     Mutant("labelsflipped", B, "$0.label ? 1.0 : 0.0", "$0.label ? 0.0 : 1.0"),
-    Mutant("untempered", B, "Self.observationWeight", "1"),
+    Mutant("untempered", B, "$0.weight * Self.observationWeight", "$0.weight"),
+    Mutant("exampleweightignored", B, "$0.weight * Self.observationWeight", "Self.observationWeight"),
+    Mutant("attacksbyhour", B, "positives * Self.observationWeight", "positives"),
     Mutant("allcolumnsfitted", B, "full.indices.filter { varies[$0] }", "Array(full.indices)"),
     Mutant("nointercept", B, "[1]", "[0]"),
     Mutant("usualfirsthour", B, "usual.reduce(0, +) / Double(usual.count)", "usual[0]"),
-    Mutant("featuresetignored", B, "FeatureVector($0.features, set: featureSet)", "FeatureVector($0.features, set: .pressure)"),
-    Mutant("predictsotherfeatures", B, "FeatureVector(features, set: featureSet)", "FeatureVector(features, set: .pressureAndConditions)"),
     # The predictive risk.
     Mutant("noprobit", B, "mean / (1 + Double.pi * variance / 8).squareRoot()", "mean"),
     Mutant("intervalnarrower", B, "1.2815515655446004", "1.0"),
     Mutant("varianceasdeviation", B, "variance.squareRoot()", "variance"),
     Mutant("intervalnovariance", B, "LogisticFunction.value(at: mean - intervalQuantile * deviation)", "LogisticFunction.value(at: mean)"),
     # The priors.
-    Mutant("informedpriorsignored", FP, "column < count ? informed[column] ?? uninformed : uninformed", "uninformed"),
+    Mutant("informedpriorsignored", FP, "informed[column.feature] ?? uninformed", "uninformed"),
     # The table's means of -0.1 are the columns 2, 5, 14 and 15 in that order: the weather's 24-hour
     # fall is the second, the low ahead the fourth.
     Mutant("pressurefallpriorflipped", FP, "-0.1", "0.1", nth=1),
     Mutant("lowaheadpriorflipped", FP, "-0.1", "0.1", nth=3),
+    # A group's budget, shared by what varies of it, and the log's own widths.
+    Mutant("groupmeandropped", FP, "column.isIndicator ? 0 : informed[column.feature]?.mean ?? 0", "0"),
+    Mutant("indicatortakesthemean", FP, "column.isIndicator ? 0 : informed[column.feature]?.mean ?? 0", "informed[column.feature]?.mean ?? 0"),
+    Mutant("budgetfixed", FP, "groupVariancePerAttack * attacks / Double(size)", "groupVariancePerAttack / Double(size)"),
+    Mutant("budgetnotshared", FP, "groupVariancePerAttack * attacks / Double(size)", "groupVariancePerAttack * attacks"),
+    Mutant("budgetuncapped", FP, "min(uninformedDeviation, share.squareRoot())", "share.squareRoot()"),
+    Mutant("budgetofeverycolumn", FP, "columns.filter(\\.sharesBudget)", "columns"),
+    Mutant("budgetgrouped", FP, "0.00025", "0.0025"),
+    Mutant("loggedplaceignored", FP, "column.placeInGroup % loggedPainVariances.count", "0"),
+    Mutant("loggedtriggerwide", FP, "loggedTriggerVariance.squareRoot()", "uninformedDeviation"),
     Mutant("interceptpriornarrow", FP, "FeaturePrior(mean: 0, deviation: 10)", "FeaturePrior(mean: 0, deviation: 0.25)"),
     # The first 0.25, the declaration's; interceptpriornarrow's replacement, after it, holds the other.
     Mutant("uninformedwider", FP, "0.25", "1.0", nth=0),
@@ -117,11 +127,18 @@ MUTANTS = [
     Mutant("dotfirstdropped", LP, "indices.reduce(0) { $0 + self[$1] * other[$1] }", "indices.dropFirst().reduce(0) { $0 + self[$1] * other[$1] }"),
     # The Cholesky factor.
     Mutant("choleskynosubtraction", CF, "sum -= factor[rowStart + inner] * factor[columnStart + inner]", "", mode="stmt"),
-    Mutant("forwardnodivision", CF, "result[row] = sum / factor[rowStart + row]", "result[row] = sum", mode="stmt"),
+    Mutant("forwardnodivision", CF, "sum / row[index]", "sum"),
     Mutant("backnolater", CF, "sum -= factor[later * (later + 1) / 2 + row] * result[later]", "", mode="stmt"),
     Mutant("quadraticnotsquared", CF, "$0 + $1 * $1", "$0 + $1"),
     Mutant("validzerodiagonal", CF, "packed[$0 * ($0 + 1) / 2 + $0] > 0", "packed[$0 * ($0 + 1) / 2 + $0] >= 0"),
     Mutant("validinfinite", CF, "packed.allSatisfy(\\.isFinite)", "true"),
+    # The rows' own shares of the slope and the Hessian, four at a time.
+    Mutant("slopeunweighed", LP, "weight * (labels[index] - probability)", "labels[index] - probability"),
+    Mutant("curvatureunweighed", LP, "weight * probability * (1 - probability)", "probability * (1 - probability)"),
+    Mutant("valueunweighed", LP, "observationWeights[index] * (labels[index] * score - LaplacePosterior.softplus(score))", "(labels[index] * score - LaplacePosterior.softplus(score))"),
+    Mutant("fourthrowdropped", LP, "(third * three[column] + fourth * four[column])", "third * three[column]"),
+    Mutant("secondrowdropped", LP, "(first * one[column] + second * two[column])", "first * one[column]"),
+    Mutant("batchcurvatureofthefirst", LP, "curvatures[first...]", "curvatures[0...]"),
     # Scaling and missing values.
     Mutant(
         "missingasone", S,
@@ -143,9 +160,12 @@ MUTANTS = [
     Mutant("clampnofloor", S, "Swift.min(Swift.max(self, -limit), limit)", "Swift.min(self, limit)"),
     # Numbers that didn't vary over the training.
     Mutant("constantvaluesvary", S, "spreads.map { $0 != nil }", "spreads.map { _ in true }"),
-    Mutant("constantindicatorsvary", S, "columns.map { !$0.isEmpty && $0.count < vectors.count }", "columns.map { _ in true }"),
+    Mutant("constantindicatorsvary", S, "!$1 && !$0.isEmpty && $0.count < vectors.count", "true"),
     Mutant("indicatorofnonevaries", S, "!$0.isEmpty && $0.count < vectors.count", "$0.count < vectors.count"),
     Mutant("indicatorofallvaries", S, "!$0.isEmpty && $0.count < vectors.count", "!$0.isEmpty"),
+    # What the person logged keeps its scale and has no indicator.
+    Mutant("loggedcentred", S, "$1 ? 0 : $0", "$0"),
+    Mutant("loggedscaled", S, "$1 ? 1 : $0 ?? 1", "$0 ?? 1"),
     Mutant("variesunapplied", S, "varies ? number : 0", "number"),
     Mutant(
         "sampledeviation", S,
@@ -190,7 +210,6 @@ MUTANTS = [
     Mutant("invalidfactoraccepted", C, "precision.isValid", "true"),
     Mutant("usualzeroaccepted", C, "usualProbability > 0", "usualProbability >= 0"),
     Mutant("usualoneaccepted", C, "usualProbability < 1", "usualProbability <= 1"),
-    Mutant("featuresetencodedwrong", C, "try container.encode(featureSet.rawValue, forKey: .featureSet)", "try container.encode(\"pressure\", forKey: .featureSet)", mode="stmt"),
     Mutant("variesencodedwrong", C, "try container.encode(scaler.varies, forKey: .varies)", "try container.encode(scaler.varies.map { _ in true }, forKey: .varies)", mode="stmt"),
     Mutant("precisionencodedwrong", C, "try container.encode(precision.packed, forKey: .precision)", "try container.encode(precision.packed.map { $0 * 2 }, forKey: .precision)", mode="stmt"),
     Mutant("usualencodedwrong", C, "try container.encode(usualProbability, forKey: .usualProbability)", "try container.encode(0.5, forKey: .usualProbability)", mode="stmt"),
@@ -323,10 +342,6 @@ MUTANTS = [
     Mutant("toofewmigrainesashours", P, "self = .insufficientData(.migraines(remaining: Self.migrainesNeeded - migrainesLogged))", "self = .insufficientData(.migraineHours)", mode="stmt"),
     Mutant("toofewhoursasmigraines", P, "self = .insufficientData(.migraineHours)", "self = .insufficientData(.migraines(remaining: 0))", mode="stmt", nth=1),
     Mutant("remainingall", P, "Self.migrainesNeeded - migrainesLogged", "Self.migrainesNeeded + 1"),
-    Mutant("conditionsfrom29", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "migrainesLogged >= Self.conditionFeaturesMigraines - 1"),
-    Mutant("conditionsfrom31", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "migrainesLogged > Self.conditionFeaturesMigraines", nth=1),
-    Mutant("conditionsfromthefirstfit", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "true", nth=1),
-    Mutant("conditionsnever", P, "migrainesLogged >= Self.conditionFeaturesMigraines", "false", nth=1),
     # The hours before the person began logging.
     Mutant("loggingstartignored", P, "$0.label || $0.hour >= loggingStart", "true"),
     Mutant("positivesbeforestartdropped", P, "$0.label || $0.hour >= loggingStart", "$0.hour >= loggingStart"),
@@ -400,27 +415,21 @@ MUTANTS = [
     Mutant("temperaturenextaslast", WF, "\\.forecast.temperature?.sixHourChange", "\\.conditions.temperature?.sixHourChange"),
     Mutant("humiditynextastemperature", WF, "\\.forecast.relativeHumidity?.twentyFourHourChange", "\\.forecast.temperature?.twentyFourHourChange"),
     Mutant("lookupwrongfeature", WF, "Self.keyPaths[self]", "Self.keyPaths[.pressureLowLevel]"),
-    # What follows the hour (FeatureVector.swift, FeatureSet.swift).
+    # What follows the hour (FeatureVector.swift).
     Mutant("forecastpressureleftout", V, "(forecast.pressure?.values ?? Self.missing(Self.aheadCount))", "Self.missing(Self.aheadCount)"),
     Mutant("lowleftout", V, "[forecast.pressureLow?.change]", "[Double?.none]"),
-    Mutant("forecastconditionsswapped", V, "(forecast.temperature?.values ?? Self.missing(Self.aheadCount))", "(forecast.relativeHumidity?.values ?? Self.missing(Self.aheadCount))"),
+    Mutant("forecastconditionsswapped", V, "[forecast.temperature, forecast.relativeHumidity]", "[forecast.relativeHumidity, forecast.temperature]"),
     Mutant("aheadchangesswapped", V, "[sixHourChange, twelveHourChange, twentyFourHourChange]", "[twelveHourChange, sixHourChange, twentyFourHourChange]"),
-    # The first, the pressure set's.
-    Mutant("forecastwidthnotcounted", "FeatureSet.swift", "FeatureVector.pressureCount + FeatureVector.forecastCount", "FeatureVector.pressureCount", nth=0),
     Mutant("airqualityleftout", V, "features.airQuality.values.flatMap { $0?.values ?? Self.missing(Self.airQualityValueCount) }", "Self.missing(22)"),
     Mutant("airqualitylevelandchangeswapped", V, "[level, twentyFourHourChange]", "[twentyFourHourChange, level]"),
-    Mutant("airqualityfewer", V, "11 * airQualityValueCount", "10 * airQualityValueCount"),
-    Mutant("airqualitywidthnotcounted", "FeatureSet.swift", "FeatureVector.conditionsCount + FeatureVector.airQualityCount", "FeatureVector.conditionsCount"),
     Mutant(
         "pm10ozoneswapped",
         V,
         "[pm25, pm10, ozone, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]",
         "[pm25, ozone, pm10, nitrogenDioxide, usAirQualityIndex, alderPollen, birchPollen, grassPollen, mugwortPollen, olivePollen, ragweedPollen]",
     ),
-    # The context's columns (FeatureVector.swift, FeatureSet.swift).
-    Mutant("contextwidthnotcounted", "FeatureSet.swift", "FeatureVector.contextCount", "0"),
-    Mutant("contextoneday", V, "2 * dayLoadCount", "dayLoadCount"),
-    Mutant("travelleftout", V, "features.travel.values", "Self.missing(Self.travelCount)"),
+    # The context's columns (FeatureVector.swift).
+    Mutant("travelleftout", V, "features.travel.values", "Self.missing(3)"),
     Mutant("shiftsigned", V, "timeZoneShiftOverDay.map(abs)", "timeZoneShiftOverDay"),
     Mutant("elevationsize", V, "elevationChangeOverDay", "elevationChangeOverDay.map(abs)"),
     Mutant("tomorrowastoday", V, "[features.schedule.today, features.schedule.tomorrow]", "[features.schedule.today, features.schedule.today]"),
@@ -431,7 +440,7 @@ MUTANTS = [
     Mutant("unknownholidayasnone", V, "isHoliday?.number", "(isHoliday ?? false).number", nth=1),
     Mutant("sunriseassunset", V, "[dayLengthInHours, sunrise, sunset, isSunUp.number]", "[dayLengthInHours, sunset, sunset, isSunUp.number]"),
     # Health's columns, last and in their order.
-    Mutant("healthleftout", V, "features.health.values", "Self.missing(Self.healthCount)"),
+    Mutant("healthleftout", V, "features.health.values", "Self.missing(88)"),
     Mutant("healthlevelchangedropped", V, "[$0?.level, $0?.twentyFourHourChange]", "[$0?.level, $0?.level]"),
     Mutant("dosesleftout", V, "symptoms + doses", "symptoms + [nil, nil, nil, nil]"),
     Mutant("dosesswapped", V, "[scheduledDoses.map(Double.init), hoursSinceScheduledDose, asNeededDoses.map(Double.init), hoursSinceAsNeededDose]", "[asNeededDoses.map(Double.init), hoursSinceAsNeededDose, scheduledDoses.map(Double.init), hoursSinceScheduledDose]"),
@@ -444,7 +453,6 @@ MUTANTS = [
     Mutant("symptomsreordered", V, "[nausea, dizziness, fatigue, appetiteChanges, moodChanges]", "[dizziness, nausea, fatigue, appetiteChanges, moodChanges]"),
     Mutant("sleepdropped", V, "[sleepHours]", "[Double?.none]"),
     # Health's detail (MT-98): after the doses, each part in its order.
-    Mutant("detailwidthnotcounted", V, "medicationCount + healthDetailCount", "medicationCount"),
     Mutant("detailleftout", V, "self.sleep.values + self.symptoms.values + cycle.values + diet.values + vitals.values + mind.values + [uvIndex]", "[Double?](repeating: nil, count: 59)"),
     # The copy in detailleftout's else branch.
     Mutant("detailcyclebeforesymptoms", V, "self.sleep.values + self.symptoms.values + cycle.values + diet.values + vitals.values + mind.values + [uvIndex]", "self.sleep.values + cycle.values + self.symptoms.values + diet.values + vitals.values + mind.values + [uvIndex]"),
@@ -468,8 +476,16 @@ MUTANTS = [
         mode="stmt",
     ),
     Mutant("matchesofcomparisondropped", MM, "comparison.matches", "[EpisodeMatch]()"),
-    # The watch's movement, last in the widest set.
-    Mutant("movementleftout", V, "features.movement.values", "Self.missing(Self.movementCount)"),
+    # The watch's movement, after Health's.
+    Mutant("movementleftout", V, "features.movement.values", "Self.missing(4)"),
     Mutant("movementreordered", V, "[movement, stillShare, movementChange, stillShareChange]", "[movement, movementChange, stillShare, stillShareChange]"),
-    Mutant("movementwidthnotcounted", "FeatureSet.swift", "FeatureVector.movementCount", "0"),
+    # What the person logged, last (FeatureVector.swift).
+    Mutant("logleftout", V, "features.log.values", "Self.missing(27)"),
+    Mutant("logkindsswapped", V, "[kinds[.migraine], kinds[.headache], kinds[.jointPain], kinds[.backPain], kinds[.other]]", "[kinds[.headache], kinds[.migraine], kinds[.jointPain], kinds[.backPain], kinds[.other]]"),
+    Mutant("logownlast", V, "[own] + others", "others + [own]"),
+    Mutant("logtriggermissing", V, "triggers.map { Double($0[trigger] ?? 0) }", "triggers?[trigger].map(Double.init) ?? 1"),
+    Mutant("logtriggersswapped", V, "[\n            .poorSleep, .stress, .alcohol, .caffeine, .skippedMeal, .period, .brightLight, .strongSmell, .other\n        ]", "[\n            .stress, .poorSleep, .alcohol, .caffeine, .skippedMeal, .period, .brightLight, .strongSmell, .other\n        ]"),
+    Mutant("logweekasday", V, "Double(lastWeek)", "Double(lastDay)"),
+    Mutant("logpastweekcounts", V, "isPastWeek ? 0 : Fdlibm.exp(-halvings * Fdlibm.log(2))", "Fdlibm.exp(-halvings * Fdlibm.log(2))"),
+    Mutant("loghalflifetwelve", V, "6.0", "12.0"),
 ]

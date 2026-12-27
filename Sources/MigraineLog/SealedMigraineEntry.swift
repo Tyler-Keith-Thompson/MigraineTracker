@@ -315,7 +315,8 @@ extension MigraineEntry {
             end: plaintext.end.map(Date.init(timeIntervalSinceReferenceDate:)),
             severity: Severity(code: plaintext.severity),
             kind: plaintext.kind,
-            triggers: plaintext.triggers
+            triggers: plaintext.triggers,
+            changedAt: plaintext.modified.map(Date.init(timeIntervalSinceReferenceDate:))
         )
     }
 }

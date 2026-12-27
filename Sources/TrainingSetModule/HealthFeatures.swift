@@ -282,8 +282,7 @@ extension TrainingExample {
         // told apart from one who shares none. A dose from a reminder comes when the schedule says, not when pain
         // does, so its doses count up to the hour. Rejected: as-needed doses up to the hour (the
         // label's own attack), leaving as-needed doses out (frequent use over weeks is what comes
-        // before medication overuse headache). The features join the other Health data in the full
-        // set alone, past 30 migraines, so few migraines never fit them.
+        // before medication overuse headache).
         /// How far back a dose from a reminder is looked for: 72 hours.
         private static let scheduledDoseSpan: TimeInterval = 3 * day
         /// How long before the day before the hour the doses taken as needed are counted over: 30

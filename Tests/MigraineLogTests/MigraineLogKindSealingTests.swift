@@ -197,6 +197,7 @@ struct MigraineLogKindSealingTests {
         }
 
         #expect(actual == expected)
+        #expect(actual.allSatisfy { $0.changedAt == nil })
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 

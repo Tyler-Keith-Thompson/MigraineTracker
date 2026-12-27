@@ -27,7 +27,7 @@
 # mutant before it counts as caught (120 by default).
 
 TESTS = ["MigraineRiskServiceTests"]
-# The bundle fits models over thirty migraines in several suites, about 40 s alone on a fast Mac and
+# The bundle fits models over thirty migraines in several suites, about a minute alone on a fast Mac and
 # more beside other mutants' runs, so 120 s would count a mutant caught by the clock alone.
 LIMIT = 600
 
@@ -52,16 +52,19 @@ HN = "_MigraineRiskService+Hunches.swift"
 HW = "LocalNotification+HunchHolds.swift"
 HP = "HunchNotificationPreference.swift"
 S = "StoredMigraineModel.swift"
+KL = "KindLog.swift"
+NA = "NegativeAnswersRead.swift"
 
 TRAINING_SET = """        return try TrainingSet(
             entries: entries,
-            migraineStarts: migraineStarts,
+            migraineStarts: log.ownAttackStarts,
             hours: hours,
             calendar: calendar,
             holidays: holidays,
             calendarLoad: calendarLoad,
             health: health,
-            movement: movement
+            movement: movement,
+            log: log
         )"""
 
 MUTANTS = [
@@ -83,14 +86,14 @@ MUTANTS = [
         "now.addingTimeInterval(-_MigraineRiskService.freshness) ..< now",
     ),
     Mutant("firstexample", H, "read = .success(examples.last)", "read = .success(examples.first)", mode="stmt"),
-    Mutant("countignored", R, "fitted.risk(of: example.features, migrainesLogged: log.entries.count)", "fitted.risk(of: example.features, migrainesLogged: 0)"),
+    Mutant("countignored", R, "fitted.risk(of: features, migrainesLogged: log.entries.count)", "fitted.risk(of: features, migrainesLogged: 0)"),
     Mutant("insufficientasnoweather", R, "return KindAssessment(assessment: .insufficientData(missing), kept: current.stored)", "return KindAssessment(assessment: .noRecentWeather, kept: current.stored)", mode="stmt"),
     Mutant("failureasnoweather", R, "return KindAssessment(assessment: .unavailable, kept: kept)", "return KindAssessment(assessment: .noRecentWeather, kept: kept)", mode="stmt"),
     # The second of the log read's three failures, after the cancellation.
     Mutant("logunreadableasnone", R, "            return AssessmentOutcome(assessments: .unavailable, isSettled: false)",
            "            return AssessmentOutcome(assessments: .assessed([:]), isSettled: false)", mode="stmt", nth=1),
     # Each kind from its own entries and its own model.
-    Mutant("everykindseesall", R, "kinds[kind] ?? []", "entries"),
+    Mutant("everykindseesall", KL, "log.filter { $0.kind.category == kind }", "log"),
     Mutant("migrainesmodelforall", R, "read.models[kind]", "read.models[PainKind.migraine.category]"),
     Mutant("oldestspelling", R, "$0.start > $1.start", "$0.start < $1.start"),
     # The model kept and fitted again.
@@ -114,7 +117,6 @@ MUTANTS = [
         "wholeHour(before: now)",
     ),
     Mutant("hournotwhole", "MigraineRiskService+WholeHour.swift", "(date.timeIntervalSince1970 / 3_600).rounded(.down) * 3_600", "date.timeIntervalSince1970"),
-    Mutant("nomigrainelabels", RD, "log.entries.map(\\.start)", "[Date]()"),
     Mutant("alertforgotten", R, "alert ?? HighRiskAlert()", "HighRiskAlert()", nth=0),
     # The history read once for every kind.
     Mutant("trainingnotreused", H, "if let trainingEntries { return try trainingEntries.get() }", "", mode="stmt"),
@@ -230,6 +232,8 @@ MUTANTS = [
     Mutant("recentloaddropped", H, "calendarService.load(in: Self.daysOf(hours), calendar: calendar).execute()", "Optional<CalendarLoad>.none", nth=1),
     Mutant("holidaysdropped", H, "PublicHolidays.known(in: calendar.locale ?? .autoupdatingCurrent)", "nil"),
     Mutant("trainingcalendargmt", H, TRAINING_SET, TRAINING_SET.replace("calendar: calendar,", "calendar: TrainingSet.gregorianInGMT,"), mode="stmt"),
+    # The copy in trainingcalendargmt's else branch.
+    Mutant("nomigrainelabels", H, "log.ownAttackStarts", "[Date]()", nth=1),
     Mutant("trainingloaddropped", H, "trainingCalendarLoad(hours: hours)", "Optional<CalendarLoad>.none"),
     Mutant("featurespanoneday", R, "73 * 60 * 60", "25 * 60 * 60"),
     # Health, read once for the models and once for the risks, over the look back (HistoryReads.swift).
@@ -423,4 +427,16 @@ MUTANTS = [
     Mutant("recentmovementfailuresettles", H, "recentWithoutMovement = movement == nil", "recentWithoutMovement = false"),
     Mutant("fittedwithoutmovementkept", RD, "!reads.fittedWithoutMovement", "true"),
     Mutant("movementnotcompared", RD, "movementStore.revision", "0"),
+    # The log as each kind's model reads it, and the No answers (MT-160).
+    Mutant("lognotreadnow", R, "example.features.reading(log.painLog, now: now)", "example.features"),
+    Mutant("logofthewholehour", R, "example.features.reading(log.painLog, now: now)", "example.features.reading(log.painLog, now: example.hour)"),
+    Mutant("denialsnotread", NA, "store.negativeAnswers().execute()", "[PainKind.Category: [Date]]()"),
+    Mutant("fittedwithoutanswerskept", RD, "!reads.negativeAnswers.wereLeftOut", "true"),
+    Mutant("answersfailuresettles", R, "!reads.negativeAnswers.wereLeftOut", "true"),
+    Mutant("answersnotreused", NA, "if let read { return try read.get() }", "", mode="stmt"),
+    Mutant("lostanswerswaitedfor", NA, "error.losesTheModel", "false"),
+    Mutant("cancelledanswersleftout", NA, "read = .failure(CancellationError())", "read = .success([:])", mode="stmt"),
+    Mutant("denialsofanykind", KL, "negativeAnswers[kind] ?? []", "negativeAnswers.values.flatMap(\\.self)"),
+    Mutant("changedatignored", KL, "entry.changedAt", "Date?.none"),
+    Mutant("namedtriggerdropped", KL, "entry.triggers.other == nil ? [] : [.other]", "[]"),
 ]

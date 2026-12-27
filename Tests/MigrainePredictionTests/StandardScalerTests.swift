@@ -19,7 +19,7 @@ struct StandardScalerTests {
                 twentyFourHourChange: nil
             ),
             barometer: nil
-        ), set: .pressure)
+        ))
         let second = FeatureVector(TrainingExample.Features(
             weather: .init(level: 1_010, rateOfChange: 2, threeHourChange: -4, sixHourChange: nil, twelveHourChange: nil, twentyFourHourChange: nil),
             barometer: .init(
@@ -30,20 +30,20 @@ struct StandardScalerTests {
                 twelveHourChange: nil,
                 twentyFourHourChange: nil
             )
-        ), set: .pressure)
-        let expectedMeans: [Double] = [1_005, 0, -4, 0, 0, 0, 990, 0, 0, 0, 0, 0] + [Double](repeating: 0, count: 10)
+        ))
+        let expectedMeans: [Double] = [1_005, 0, -4, 0, 0, 0, 990, 0, 0, 0, 0, 0] + [Double](repeating: 0, count: 203)
         // A feature only one example has, or none, doesn't vary, and is divided by 1.
-        let expectedDeviations: [Double] = [5, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] + [Double](repeating: 1, count: 10)
+        let expectedDeviations: [Double] = [5, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] + [Double](repeating: 1, count: 203)
         // The weather's level and last-hour change vary; of the indicators, only those of the
         // features one example has and the other doesn't: the three-hour change and the barometer's
         // level.
-        let expectedVaries = [true, true] + [Bool](repeating: false, count: 20)
-            + [false, false, true, false, false, false, true] + [Bool](repeating: false, count: 15)
-        let expectedFirstRow: [Double] = [-1, -1] + [Double](repeating: 0, count: 20)
-            + [0, 0, 1, 0, 0, 0, 1] + [Double](repeating: 0, count: 15)
-        let expectedSecondRow = [Double](repeating: 0, count: 44).enumerated().map { $0.offset < 2 ? 1.0 : $0.element }
+        let expectedVaries = [true, true] + [Bool](repeating: false, count: 213)
+            + [false, false, true, false, false, false, true] + [Bool](repeating: false, count: 208)
+        let expectedFirstRow: [Double] = [-1, -1] + [Double](repeating: 0, count: 213)
+            + [0, 0, 1, 0, 0, 0, 1] + [Double](repeating: 0, count: 208)
+        let expectedSecondRow = [Double](repeating: 0, count: 430).enumerated().map { $0.offset < 2 ? 1.0 : $0.element }
 
-        let sut = StandardScaler(fitting: [first, second], count: FeatureSet.pressure.count)
+        let sut = StandardScaler(fitting: [first, second])
         let actualRows = [sut.row(first), sut.row(second)]
 
         #expect(sut.means == expectedMeans)
@@ -53,11 +53,11 @@ struct StandardScalerTests {
     }
 
     @Test func aScalerOfNoExamplesLeavesEveryFeatureAsItIsAndNoneVaries() {
-        let expectedMeans = [Double](repeating: 0, count: 188)
-        let expectedDeviations = [Double](repeating: 1, count: 188)
-        let expectedVaries = [Bool](repeating: false, count: 376)
+        let expectedMeans = [Double](repeating: 0, count: 215)
+        let expectedDeviations = [Double](repeating: 1, count: 215)
+        let expectedVaries = [Bool](repeating: false, count: 430)
 
-        let sut = StandardScaler(fitting: [], count: FeatureSet.pressureAndConditions.count)
+        let sut = StandardScaler(fitting: [])
 
         #expect(sut.means == expectedMeans)
         #expect(sut.deviations == expectedDeviations)
@@ -78,12 +78,12 @@ struct StandardScalerTests {
                     twentyFourHourChange: nil
                 ),
                 barometer: nil
-            ), set: .pressure)
+            ))
         }
         let expectedDeviation = 1.0
         let expectedScaled = 0.0
 
-        let sut = StandardScaler(fitting: Array(repeating: weather(at: 980.1), count: 7), count: FeatureSet.pressure.count)
+        let sut = StandardScaler(fitting: Array(repeating: weather(at: 980.1), count: 7))
         let actual = sut.row(weather(at: 980.2))[0]
 
         #expect(sut.deviations[0] == expectedDeviation)
@@ -106,7 +106,7 @@ struct StandardScalerTests {
                     twentyFourHourChange: nil
                 ),
                 barometer: nil
-            ), set: .pressure)
+            ))
         }
         let expectedLevelDeviation = 1.0
         let expectedRateDeviation = 1.0
@@ -115,7 +115,7 @@ struct StandardScalerTests {
         let sut = StandardScaler(fitting: [
             weather(at: 1_000, changing: 0, threeHours: 0),
             weather(at: 1_000.000_000_02, changing: 1e-10, threeHours: 1e-8)
-        ], count: FeatureSet.pressure.count)
+        ])
 
         #expect(sut.deviations[0] == expectedLevelDeviation)
         #expect(sut.deviations[1] == expectedRateDeviation)
@@ -143,13 +143,13 @@ struct StandardScalerTests {
                     twelveHourChange: nil,
                     twentyFourHourChange: nil
                 )
-            ), set: .pressure)
+            ))
         }
         let expectedLow = -5.0
         let expectedHigh = 5.0
         let expectedWithin = 2.0
 
-        let sut = StandardScaler(fitting: [barometer(at: 1_000), barometer(at: 1_000.4)], count: FeatureSet.pressure.count)
+        let sut = StandardScaler(fitting: [barometer(at: 1_000), barometer(at: 1_000.4)])
         let actualLow = sut.row(barometer(at: 840))[6]
         let actualHigh = sut.row(barometer(at: 1_002))[6]
         let actualWithin = sut.row(barometer(at: 1_000.6))[6]
@@ -159,4 +159,37 @@ struct StandardScalerTests {
         #expect(abs(actualWithin - expectedWithin) < 1e-9)
     }
 
+    // Two hours of three have a log: 2 and 0 headaches the day before. The count keeps its scale, a
+    // mean of 0 and a deviation of 1, and that the first hour has none marks nothing, while the
+    // sleep, on the same hours, is scaled and marked.
+    @Test func whatThePersonLoggedKeepsItsOwnScaleAndItsAbsenceIsNotMarked() {
+        func hour(headaches: Int?, sleep: Double?) -> FeatureVector {
+            FeatureVector(TrainingExample.Features(
+                weather: .init(
+                    level: 1_013,
+                    rateOfChange: nil,
+                    threeHourChange: nil,
+                    sixHourChange: nil,
+                    twelveHourChange: nil,
+                    twentyFourHourChange: nil
+                ),
+                barometer: nil,
+                health: .init(sleepHours: sleep),
+                log: headaches.map { .init(kinds: [.headache: .init(lastDay: $0, lastWeek: 0, hoursSinceLatest: 168)]) } ?? .init()
+            ))
+        }
+        let headacheDay = 188 + 6
+        let sleep = 96
+        let expectedVarying = [sleep, headacheDay, 215 + sleep]
+
+        let sut = StandardScaler(fitting: [hour(headaches: nil, sleep: nil), hour(headaches: 4, sleep: 8), hour(headaches: 0, sleep: 6)])
+        let actual = sut.row(hour(headaches: 3, sleep: 7))
+
+        #expect(sut.varies.indices.filter { sut.varies[$0] } == expectedVarying)
+        #expect(sut.means[headacheDay] == 0)
+        #expect(sut.deviations[headacheDay] == 1)
+        #expect(sut.means[sleep] == 7)
+        #expect(actual[headacheDay] == 3)
+        #expect(actual[sleep] == 0)
+    }
 }

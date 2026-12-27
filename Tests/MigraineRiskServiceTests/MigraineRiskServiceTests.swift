@@ -25,8 +25,8 @@ import WeatherHistory
 // count from 2026-12-16 00:00 UTC, a whole hour; the risk is asked for 20 minutes past an hour, as a
 // fill would leave it. Each test takes the first risk `risks()` gives, the one worked out for the
 // call, and drops the stream, which ends its task.
-// Fitting the model over thirty migraines takes about 35 s on a fast Mac, so the limit, there only
-// to end a hang, leaves room for a slower or busier machine.
+// Fitting a model to thirty migraines takes seconds in a debug build, so the limit, there only to
+// end a hang, leaves room for a slower or busier machine.
 @Suite(.timeLimit(.minutes(3)))
 struct MigraineRiskServiceTests {
     // A fall a fitted model might well call high: four migraines, but the history's two readings are
@@ -376,10 +376,9 @@ struct MigraineRiskServiceTests {
             weights[44] = -2
             let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
             let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "featureSet": "pressure",
-                "means": [Double](repeating: 0, count: 22),
-                "deviations": [Double](repeating: 1, count: 22),
-                "varies": [Bool](repeating: true, count: 44),
+                "means": [Double](repeating: 0, count: 215),
+                "deviations": [Double](repeating: 1, count: 215),
+                "varies": (0 ..< 430).map { $0 % 215 < 22 },
                 "weights": weights,
                 "precision": precision,
                 "usualProbability": 0.1
@@ -484,10 +483,9 @@ struct MigraineRiskServiceTests {
             weights[44] = -2
             let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
             let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "featureSet": "pressure",
-                "means": [Double](repeating: 0, count: 22),
-                "deviations": [Double](repeating: 1, count: 22),
-                "varies": [Bool](repeating: true, count: 44),
+                "means": [Double](repeating: 0, count: 215),
+                "deviations": [Double](repeating: 1, count: 215),
+                "varies": (0 ..< 430).map { $0 % 215 < 22 },
                 "weights": weights,
                 "precision": precision,
                 "usualProbability": 0.1
@@ -744,7 +742,6 @@ struct MigraineRiskServiceTests {
             let gmt = gregorian
             Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
-            Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             let readings = (0 ..< 24 * 24).map { hour in
@@ -758,9 +755,17 @@ struct MigraineRiskServiceTests {
             }
             let starts = [1, 3, 5, 7, 9].map { midnight.addingTimeInterval(Double($0 * 24 + 10) * 3_600) }
             try await Container.pressureHistoryStore().append(readings).execute()
-            for start in starts {
-                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
-            }
+            // Each entry known from its start, as the log would say of one logged at once.
+            let logged = starts.map { MigraineEntry(start: $0) }
+            let log = MockMigraineLogStore()
+            given(log).revision.willReturn(1)
+            given(log).entries(in: .any).willProduce { _ in DeferredTask { logged }.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { log }
+            let painLog = PainLog(
+                entries: starts.map { PainLog.Entry(start: $0, kind: .migraine, isOwnKind: true) },
+                ownKind: .migraine,
+                loggingStart: starts[0]
+            )
             // 23 days and 9 hours: the last fall, at 09:00 on day 23, is the hour the risk is for.
             let now = midnight.addingTimeInterval((23 * 24 + 9) * 3_600 + 20 * 60)
             let clock = MockWallClock()
@@ -774,7 +779,8 @@ struct MigraineRiskServiceTests {
             let trainingSet = try TrainingSet(
                 entries: entries,
                 migraineStarts: starts,
-                hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
+                hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough,
+                log: painLog
             )
             let expectedPredictor = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 5, loggingStart: starts[0])
             // The history up to now, as the service reads it, so nothing follows the hour.
@@ -782,7 +788,7 @@ struct MigraineRiskServiceTests {
                 entries: entries.filter { $0.timestamp <= now },
                 migraineStarts: [],
                 hours: now.addingTimeInterval(-3 * 3_600) ..< now
-            ).examples.last?.features)
+            ).examples.last?.features.reading(painLog, now: now))
             guard case .bayesianLogisticRegression(let expectedModel) = expectedPredictor else {
                 Issue.record("Five migraines and 24 days of weather fit no model")
                 return
@@ -874,10 +880,9 @@ struct MigraineRiskServiceTests {
             weights[44] = -2
             let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
             let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "featureSet": "pressure",
-                "means": [Double](repeating: 0, count: 22),
-                "deviations": [Double](repeating: 1, count: 22),
-                "varies": [Bool](repeating: true, count: 44),
+                "means": [Double](repeating: 0, count: 215),
+                "deviations": [Double](repeating: 1, count: 215),
+                "varies": (0 ..< 430).map { $0 % 215 < 22 },
                 "weights": weights,
                 "precision": precision,
                 "usualProbability": 0.1
@@ -899,6 +904,7 @@ struct MigraineRiskServiceTests {
                 alert: HighRiskAlert(lastLevel: .low, lastSent: nil, lastMatched: false)
             )
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -1011,6 +1017,7 @@ struct MigraineRiskServiceTests {
                 alert: alert
             )
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -1112,6 +1119,7 @@ struct MigraineRiskServiceTests {
                 alert: HighRiskAlert(lastLevel: .high, lastSent: midnight.addingTimeInterval(-3_600))
             )
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -1205,6 +1213,7 @@ struct MigraineRiskServiceTests {
                 alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
             )
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -1301,6 +1310,7 @@ struct MigraineRiskServiceTests {
                 alert: HighRiskAlert(lastLevel: .low, lastSent: nil)
             )
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { [PainKind.migraine.category: kept] }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -1325,8 +1335,8 @@ struct MigraineRiskServiceTests {
     }
 
     // Seventy-five days of weather with the humidity, and a migraine every 60 hours. A model kept
-    // for 29 of them weighs the pressure alone; the 30th fits it again, weighing the conditions too.
-    @Test func theThirtiethMigraineFitsTheModelAgainWithTheConditions() async throws {
+    // for the first 29 is fitted again to all 30.
+    @Test func aMigraineLoggedSinceTheModelWasKeptFitsItAgain() async throws {
         try await withTestContainer {
             Container.migraineRiskService.useProduction()
             Container.movementHourStore.useProduction()
@@ -1383,7 +1393,6 @@ struct MigraineRiskServiceTests {
             let gmt = gregorian
             Container.migraineRiskCalendar.register { gmt }
             Container.pressureHistoryStore.useProduction()
-            Container.migraineLogStore.useProduction()
             Container.migraineModelStore.useProduction()
             let midnight = Date(timeIntervalSince1970: 1_797_379_200)
             func reading(at hour: Int) -> PressureReading {
@@ -1399,17 +1408,31 @@ struct MigraineRiskServiceTests {
             let readings = (0 ..< 75 * 24).map(reading)
             let starts = (0 ..< 30).map { (index: Int) -> Date in midnight.addingTimeInterval(Double(index * 60 + 10) * 3_600) }
             try await Container.pressureHistoryStore().append(readings).execute()
-            for start in starts {
-                try await Container.migraineLogStore().append(MigraineEntry(start: start)).execute()
-            }
+            // Each entry known from its start, as the log would say of one logged at once.
+            let logged = starts.map { MigraineEntry(start: $0) }
+            let log = MockMigraineLogStore()
+            given(log).revision.willReturn(1)
+            given(log).entries(in: .any).willProduce { _ in DeferredTask { logged }.eraseToAnyUnitOfWork() }
+            Container.migraineLogStore.register { log }
+            let painLog = PainLog(
+                entries: starts.map { PainLog.Entry(start: $0, kind: .migraine, isOwnKind: true) },
+                ownKind: .migraine,
+                loggingStart: starts[0]
+            )
             let now = midnight.addingTimeInterval((74 * 24 + 9) * 3_600 + 20 * 60)
             let trainedThrough = midnight.addingTimeInterval((73 * 24 + 9) * 3_600)
             let trainingSet = try TrainingSet(
                 entries: readings.map(PressureHistoryEntry.reading),
                 migraineStarts: starts,
+                hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough,
+                log: painLog
+            )
+            let firstTwentyNine = try TrainingSet(
+                entries: readings.map(PressureHistoryEntry.reading),
+                migraineStarts: starts.dropLast(),
                 hours: trainedThrough.addingTimeInterval(-365 * 24 * 3_600) ..< trainedThrough
             )
-            let keptFor29 = MigrainePredictor(examples: trainingSet.examples, migrainesLogged: 29, loggingStart: starts[0])
+            let keptFor29 = MigrainePredictor(examples: firstTwentyNine.examples, migrainesLogged: 29, loggingStart: starts[0])
             try await Container.migraineModelStore().keep([PainKind.migraine.category: StoredMigraineModel(
                 predictor: keptFor29,
                 trainedThrough: trainedThrough,
@@ -1501,6 +1524,7 @@ struct MigraineRiskServiceTests {
                 PressureReading(pressure: Measurement(value: 1_014, unit: .hectopascals), timestamp: midnight, source: .weather)
             ]).execute()
             let store = MockMigraineModelStore()
+            given(store).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(store).models().willProduce { DeferredTask { throw MigraineModelStoreError.damaged }.eraseToAnyUnitOfWork() }
             given(store).keep(.any).willProduce { _ in DeferredTask { throw MigraineModelStoreError.cannotSave }.eraseToAnyUnitOfWork() }
             Container.migraineModelStore.register { store }
@@ -1588,10 +1612,9 @@ struct MigraineRiskServiceTests {
             weights[44] = -2
             let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
             let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "featureSet": "pressure",
-                "means": [Double](repeating: 0, count: 22),
-                "deviations": [Double](repeating: 1, count: 22),
-                "varies": [Bool](repeating: true, count: 44),
+                "means": [Double](repeating: 0, count: 215),
+                "deviations": [Double](repeating: 1, count: 215),
+                "varies": (0 ..< 430).map { $0 % 215 < 22 },
                 "weights": weights,
                 "precision": precision,
                 "usualProbability": 0.1
@@ -1709,10 +1732,9 @@ struct MigraineRiskServiceTests {
             weights[44] = -2
             let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
             let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "featureSet": "pressure",
-                "means": [Double](repeating: 0, count: 22),
-                "deviations": [Double](repeating: 1, count: 22),
-                "varies": [Bool](repeating: true, count: 44),
+                "means": [Double](repeating: 0, count: 215),
+                "deviations": [Double](repeating: 1, count: 215),
+                "varies": (0 ..< 430).map { $0 % 215 < 22 },
                 "weights": weights,
                 "precision": precision,
                 "usualProbability": 0.1
@@ -1821,10 +1843,9 @@ struct MigraineRiskServiceTests {
             weights[44] = -2
             let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
             let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "featureSet": "pressure",
-                "means": [Double](repeating: 0, count: 22),
-                "deviations": [Double](repeating: 1, count: 22),
-                "varies": [Bool](repeating: true, count: 44),
+                "means": [Double](repeating: 0, count: 215),
+                "deviations": [Double](repeating: 1, count: 215),
+                "varies": (0 ..< 430).map { $0 % 215 < 22 },
                 "weights": weights,
                 "precision": precision,
                 "usualProbability": 0.1
@@ -1941,10 +1962,9 @@ struct MigraineRiskServiceTests {
             weights[44] = -2
             let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
             let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "featureSet": "pressure",
-                "means": [Double](repeating: 0, count: 22),
-                "deviations": [Double](repeating: 1, count: 22),
-                "varies": [Bool](repeating: true, count: 44),
+                "means": [Double](repeating: 0, count: 215),
+                "deviations": [Double](repeating: 1, count: 215),
+                "varies": (0 ..< 430).map { $0 % 215 < 22 },
                 "weights": weights,
                 "precision": precision,
                 "usualProbability": 0.1
@@ -2068,10 +2088,9 @@ struct MigraineRiskServiceTests {
             weights[44] = -2
             let precision = (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } }
             let model = try JSONDecoder().decode(BayesianLogisticRegression.self, from: JSONSerialization.data(withJSONObject: [
-                "featureSet": "pressure",
-                "means": [Double](repeating: 0, count: 22),
-                "deviations": [Double](repeating: 1, count: 22),
-                "varies": [Bool](repeating: true, count: 44),
+                "means": [Double](repeating: 0, count: 215),
+                "deviations": [Double](repeating: 1, count: 215),
+                "varies": (0 ..< 430).map { $0 % 215 < 22 },
                 "weights": weights,
                 "precision": precision,
                 "usualProbability": 0.1

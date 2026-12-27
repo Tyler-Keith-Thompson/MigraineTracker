@@ -3,8 +3,8 @@ import Foundation
 /// One pain the person logged, a migraine unless they said another kind: when it started, and, once
 /// they say, when it ended, how bad it was and what came before it.
 ///
-/// Two entries are equal when every field is, their identifiers included; two migraines logged at
-/// the same moment are two entries.
+/// Two entries are equal when every field the person gave is, their identifiers included, whenever
+/// each was last changed; two migraines logged at the same moment are two entries.
 public struct MigraineEntry: Sendable, Hashable, Identifiable {
     /// How bad a migraine was, in the three steps HealthKit records a headache's severity in.
     public enum Severity: Sendable, Hashable, CaseIterable {
@@ -25,6 +25,12 @@ public struct MigraineEntry: Sendable, Hashable, Identifiable {
     public let kind: PainKind
     /// What the person said came before it; none until they say.
     public let triggers: Triggers
+    // On the entry rather than from a second read of the log, which could see another version of it.
+    // The log's own, as an entry not read back from it hasn't been kept.
+    /// When the person last changed the entry, on whichever of their devices, as the log keeps it:
+    /// when they logged it, if they haven't since. `nil` for an entry not read from the log, and for
+    /// one kept before the log held that time.
+    public let changedAt: Date?
 
     /// Pain of `kind` that started at `start`, with no end, severity or triggers yet.
     ///
@@ -40,13 +46,38 @@ public struct MigraineEntry: Sendable, Hashable, Identifiable {
     // (MT-21), whose API decides what an end before the start means; until then only the store,
     // reading back what it kept, and the tests make an entry with them.
     /// The entry with every field given.
-    package init(id: UUID, start: Date, end: Date?, severity: Severity?, kind: PainKind = .migraine, triggers: Triggers = Triggers()) {
+    package init(
+        id: UUID,
+        start: Date,
+        end: Date?,
+        severity: Severity?,
+        kind: PainKind = .migraine,
+        triggers: Triggers = Triggers(),
+        changedAt: Date? = nil
+    ) {
         self.id = id
         self.start = start
         self.end = end
         self.severity = severity
         self.kind = kind
         self.triggers = triggers
+        self.changedAt = changedAt
+    }
+
+    // Without changedAt: the log keeps an entry as it was given and says when it did, so what it
+    // reads back is the same entry.
+    public static func == (first: MigraineEntry, second: MigraineEntry) -> Bool {
+        first.id == second.id && first.start == second.start && first.end == second.end && first.severity == second.severity
+            && first.kind == second.kind && first.triggers == second.triggers
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(start)
+        hasher.combine(end)
+        hasher.combine(severity)
+        hasher.combine(kind)
+        hasher.combine(triggers)
     }
 
     /// This entry with `triggers` in place of its own, and every other field as it is.

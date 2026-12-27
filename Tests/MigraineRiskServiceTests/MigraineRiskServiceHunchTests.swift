@@ -1019,6 +1019,7 @@ struct MigraineRiskServiceHunchTests {
             Container.pressureHistoryStore.useProduction()
             Container.migraineLogStore.useProduction()
             let modelStore = MockMigraineModelStore()
+            given(modelStore).negativeAnswers().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(modelStore).models().willProduce { DeferredTask { [:] }.eraseToAnyUnitOfWork() }
             given(modelStore).hunchAlerts().willProduce {
                 DeferredTask { () throws -> [UUID: Date] in throw MigraineModelStoreError.cannotRead }.eraseToAnyUnitOfWork()

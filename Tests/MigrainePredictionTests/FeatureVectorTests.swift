@@ -6,10 +6,10 @@ import TrainingSetModule
 
 @Suite
 struct FeatureVectorTests {
-    // What follows the hour sits after the barometer's six, in both sets: the pressure's changes
+    // What follows the hour sits after the barometer's six: the pressure's changes
     // over the next 6, 12 and 24 hours and its low less the hour's, then the temperature's three and
     // the humidity's; a quantity the forecast doesn't give is three missing numbers.
-    @Test func whatFollowsTheHourTakesTheTenColumnsAfterTheBarometerInEverySet() {
+    @Test func whatFollowsTheHourTakesTheTenColumnsAfterTheBarometer() {
         let features = TrainingExample.Features(
             weather: .init(
                 level: 1_000,
@@ -29,14 +29,12 @@ struct FeatureVectorTests {
         )
         let expected: [Double?] = [1_000] + [Double?](repeating: nil, count: 11) + [-2, -4.5, nil, -6] + [nil, nil, nil] + [10, 15, 20]
 
-        let actualPressure = FeatureVector(features, set: .pressure).values
-        let actualWithConditions = Array(FeatureVector(features, set: .pressureAndConditions).values.prefix(22))
+        let actual = Array(FeatureVector(features).values.prefix(22))
 
-        #expect(actualPressure == expected)
-        #expect(actualWithConditions == expected)
+        #expect(actual == expected)
     }
 
-    @Test func eachSetGivesTheNumbersItsCountSays() {
+    @Test func anHourGivesTwoHundredAndFifteenNumbersEachOfOneGroup() {
         let features = TrainingExample.Features(
             weather: .init(
                 level: 1_000,
@@ -48,17 +46,17 @@ struct FeatureVectorTests {
             ),
             barometer: nil
         )
-        let expected = [22, 188]
+        let expected = 215
 
-        let actual = [FeatureSet.pressure, .pressureAndConditions].map { FeatureVector(features, set: $0).values.count }
+        let actual = FeatureVector(features).values.count
 
         #expect(actual == expected)
-        #expect([FeatureSet.pressure.count, FeatureSet.pressureAndConditions.count] == expected)
+        #expect(FeatureVector.count == expected)
     }
 
     // Each condition's four changes sit where the vector's order puts them, after the twenty-two of the
     // pressure and what follows it, in degrees Celsius, percent and kilometers an hour as given, and the precipitation's
-    // five last; the pressure alone leaves them all out.
+    // five last.
     @Test func eachConditionTakesItsOwnColumnsAfterThePressure() {
         func condition(_ base: Double) -> TrainingExample.ConditionFeatures {
             TrainingExample.ConditionFeatures(
@@ -94,19 +92,16 @@ struct FeatureVectorTests {
         }
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 21)
         let missing = [Double?](repeating: nil, count: 4)
-        let expectedWithConditions: [Double?] = pressure + four(10) + four(20) + missing + four(40) + four(50) + four(60) + four(70)
-            + [1, 2, nil, 4, 5] + [Double?](repeating: nil, count: 22 + 19 + 88 + 4)
-        let expectedPressure = pressure
+        let expected: [Double?] = pressure + four(10) + four(20) + missing + four(40) + four(50) + four(60) + four(70)
+            + [1, 2, nil, 4, 5] + [Double?](repeating: nil, count: 22 + 19 + 88 + 4 + 27)
 
-        let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
-        let actualPressure = FeatureVector(features, set: .pressure).values
+        let actual = FeatureVector(features).values
 
-        #expect(actualWithConditions == expectedWithConditions)
-        #expect(actualPressure == expectedPressure)
+        #expect(actual == expected)
     }
 
     // Each air quality value's level and change sit where the vector's order puts them, after the
-    // conditions' 33, in the order the features name them; the pressure alone leaves them all out.
+    // conditions' 33, in the order the features name them.
     @Test func eachAirQualityValueTakesItsOwnTwoColumnsAfterTheConditions() {
         func value(_ base: Double) -> TrainingExample.AirQualityValueFeatures {
             TrainingExample.AirQualityValueFeatures(level: base, twentyFourHourChange: base + 0.5)
@@ -140,21 +135,18 @@ struct FeatureVectorTests {
         }
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 21)
         let conditions = [Double?](repeating: nil, count: 33)
-        let expectedWithConditions: [Double?] = pressure + conditions + two(1) + two(2) + two(3) + two(4) + two(5) + [nil, nil]
-            + two(7) + two(8) + two(9) + two(10) + [11, nil] + [Double?](repeating: nil, count: 19 + 88 + 4)
-        let expectedPressure = pressure
+        let expected: [Double?] = pressure + conditions + two(1) + two(2) + two(3) + two(4) + two(5) + [nil, nil]
+            + two(7) + two(8) + two(9) + two(10) + [11, nil] + [Double?](repeating: nil, count: 19 + 88 + 4 + 27)
 
-        let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
-        let actualPressure = FeatureVector(features, set: .pressure).values
+        let actual = FeatureVector(features).values
 
-        #expect(actualWithConditions == expectedWithConditions)
-        #expect(actualPressure == expectedPressure)
+        #expect(actual == expected)
     }
 
     // The context's nineteen numbers sit after the air's 22 and before Health's 88 and the movement's 4: the time (a Saturday at 06:00,
     // not a holiday), the daylight (a polar day: no sunrise or sunset), the travel (a shift of 5
     // hours west in a day, 9 east in three, by their size; 600 m down in a day) and the calendar (the
-    // day's load, the next day's missing); the pressure alone leaves them all out.
+    // day's load, the next day's missing).
     @Test func theContextTakesTheNineteenColumnsAfterTheAirAndTheShiftsTheirSize() {
         let features = TrainingExample.Features(
             weather: .init(
@@ -173,15 +165,12 @@ struct FeatureVectorTests {
         )
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 21)
         let weatherAndAir = [Double?](repeating: nil, count: 33 + 22)
-        let expectedWithConditions: [Double?] = pressure + weatherAndAir + [1, 0, -0.75, 0.5, 1, 0] + [24, nil, nil, 1] + [5, 9, -600]
-            + [3.5, 4, 1] + [nil, nil, nil] + [Double?](repeating: nil, count: 88 + 4)
-        let expectedPressure = pressure
+        let expected: [Double?] = pressure + weatherAndAir + [1, 0, -0.75, 0.5, 1, 0] + [24, nil, nil, 1] + [5, 9, -600]
+            + [3.5, 4, 1] + [nil, nil, nil] + [Double?](repeating: nil, count: 88 + 4 + 27)
 
-        let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
-        let actualPressure = FeatureVector(features, set: .pressure).values
+        let actual = FeatureVector(features).values
 
-        #expect(actualWithConditions == expectedWithConditions)
-        #expect(actualPressure == expectedPressure)
+        #expect(actual == expected)
     }
 
     // Health's first thirty numbers sit after the context's 19: the hours asleep; the heart rate
@@ -189,7 +178,7 @@ struct FeatureVectorTests {
     // temperature, each its level and change; the seven amounts of the day; the flow (1 or 0) and the
     // days since the period started; the mood; the five symptoms' counts; and the doses, from a
     // reminder and as needed, each a count and the hours since the last. The detail's 58 and the movement's 4
-    // follow, missing here. The pressure alone leaves them all out.
+    // follow, missing here.
     @Test func healthTakesThirtyColumnsAfterTheContextInItsOrder() {
         let features = TrainingExample.Features(
             weather: .init(
@@ -238,22 +227,19 @@ struct FeatureVectorTests {
             + [0, 12.5, -0.5]
             + [1, nil, 2, nil, 3]
             + [2, 4.5, nil, 30]
-            + [Double?](repeating: nil, count: 58 + 4)
-        let expectedWithConditions = pressure + beforeHealth + travel + calendar + health
-        let expectedPressure = pressure
+            + [Double?](repeating: nil, count: 58 + 4 + 27)
+        let expected = pressure + beforeHealth + travel + calendar + health
 
-        let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
-        let actualPressure = FeatureVector(features, set: .pressure).values
+        let actual = FeatureVector(features).values
 
-        #expect(actualWithConditions == expectedWithConditions)
-        #expect(actualPressure == expectedPressure)
+        #expect(actual == expected)
     }
 
     // Health's detail takes fifty-eight columns, before the movement's four: the sleep's eight (in bed, deep, REM, awake,
     // bedtime and wake time against the usual, the breathing disturbances and their difference from
     // the usual), the symptoms' six, the cycle's seven (true as 1, false as 0), the diet's six
     // amounts, then their six differences from the usual, then the hours since food, the vitals'
-    // fifteen, the mind's eight and the UV index. The pressure alone leaves them all out.
+    // fifteen, the mind's eight and the UV index.
     @Test func healthsDetailTakesFiftyEightColumnsAfterTheRestOfHealthInItsOrder() {
         let features = TrainingExample.Features(
             weather: .init(
@@ -337,19 +323,53 @@ struct FeatureVectorTests {
         let diet: [Double?] = [1_800, 60, nil, 220, 70, 65] + [-400, nil, nil, 20, -5, 10] + [7]
         let vitals: [Double?] = [128, 8, nil, nil, 105, 40, 37.1, 98, 151, 1, 38.5, 3.5, 210, 540, -1.5]
         let mind: [Double?] = [10, 2, 0, nil, 1, 2, 0, 72]
-        let expectedWithConditions = pressure + beforeDetail + sleep + symptoms + cycle + diet + vitals + mind + [6] + [nil, nil, nil, nil]
-        let expectedPressure = pressure
+        let expected = pressure + beforeDetail + sleep + symptoms + cycle + diet + vitals + mind + [6] + [Double?](repeating: nil, count: 4 + 27)
 
-        let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
-        let actualPressure = FeatureVector(features, set: .pressure).values
+        let actual = FeatureVector(features).values
 
-        #expect(actualWithConditions == expectedWithConditions)
-        #expect(actualPressure == expectedPressure)
+        #expect(actual == expected)
     }
 
-    // The movement's four numbers are the widest set's last: the movement, the still share, then each
-    // one's change over a day. The pressure alone leaves them out.
-    @Test func theWatchsMovementTakesTheLastFourColumnsInItsOrder() {
+    // Each kind's three numbers come in the order own, migraine, headache, joint pain, back pain,
+    // other: its last day, its last week and how lately, halved every 6 hours, so 12 hours ago is a
+    // quarter, and 0 from 7 days on. A kind the features don't give, the model's own among them, is
+    // three missing numbers. The triggers' nine counts follow.
+    @Test func theLogTakesTheLastTwentySevenColumnsInItsOrder() {
+        let features = TrainingExample.Features(
+            weather: .init(
+                level: 1_000,
+                rateOfChange: nil,
+                threeHourChange: nil,
+                sixHourChange: nil,
+                twelveHourChange: nil,
+                twentyFourHourChange: nil
+            ),
+            barometer: nil,
+            log: .init(
+                own: .init(lastDay: 1, lastWeek: 2, hoursSinceLatest: 0),
+                kinds: [
+                    .headache: .init(lastDay: 3, lastWeek: 4, hoursSinceLatest: 12),
+                    .jointPain: .init(lastDay: 0, lastWeek: 0, hoursSinceLatest: 168),
+                    .backPain: .init(lastDay: 0, lastWeek: 5, hoursSinceLatest: 30),
+                    .other: .init(lastDay: 6, lastWeek: 7, hoursSinceLatest: 6)
+                ],
+                triggers: [
+                    .poorSleep: 1, .stress: 2, .alcohol: 3, .caffeine: 4, .skippedMeal: 5, .period: 6, .brightLight: 7, .strongSmell: 8, .other: 9
+                ]
+            )
+        )
+        let expected: [Double] = [1, 2, 1] + [-1, -1, -1] + [3, 4, 0.25] + [0, 0, 0] + [0, 5, 0.03125] + [6, 7, 0.5] + [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+        // -1 for a missing number, which none of these is, so each can be compared within rounding.
+        let actual = FeatureVector(features).values.suffix(27).map { $0 ?? -1 }
+
+        #expect(zip(actual, expected).allSatisfy { abs($0 - $1) < 1e-12 }, "\(actual)")
+        #expect(FeatureVector(features).values[187] == nil)
+    }
+
+    // The movement's four numbers come after Health's: the movement, the still share, then each
+    // one's change over a day.
+    @Test func theWatchsMovementTakesTheFourColumnsAfterHealthInItsOrder() {
         let features = TrainingExample.Features(
             weather: .init(
                 level: 1_000,
@@ -364,14 +384,12 @@ struct FeatureVectorTests {
             movement: TrainingExample.MovementFeatures(movement: 24.5, stillShare: 0.25, movementChange: -8, stillShareChange: 0.125)
         )
         let pressure: [Double?] = [1_000] + [Double?](repeating: nil, count: 21)
-        let expectedWithConditions: [Double?] = pressure + [Double?](repeating: nil, count: 33 + 22 + 19 + 87) + [6] + [24.5, 0.25, -8, 0.125]
-        let expectedPressure = pressure
+        let expected: [Double?] = pressure + [Double?](repeating: nil, count: 33 + 22 + 19 + 87) + [6]
+            + [24.5, 0.25, -8, 0.125] + [Double?](repeating: nil, count: 27)
 
-        let actualWithConditions = FeatureVector(features, set: .pressureAndConditions).values
-        let actualPressure = FeatureVector(features, set: .pressure).values
+        let actual = FeatureVector(features).values
 
-        #expect(actualWithConditions == expectedWithConditions)
-        #expect(actualPressure == expectedPressure)
+        #expect(actual == expected)
     }
 
     // Where the holidays aren't known, the holiday's number is missing and the rest of the time is
@@ -391,7 +409,7 @@ struct FeatureVectorTests {
         )
         let expected: [Double?] = [0, 1, 0, 1, 0, nil]
 
-        let actual = Array(FeatureVector(features, set: .pressureAndConditions).values[77 ..< 83])
+        let actual = Array(FeatureVector(features).values[77 ..< 83])
 
         #expect(actual == expected)
     }
@@ -413,7 +431,7 @@ struct FeatureVectorTests {
         )
         let expected: [Double?] = [12.75, 6.5, 19.25, 0]
 
-        let actual = Array(FeatureVector(features, set: .pressureAndConditions).values[83 ..< 87])
+        let actual = Array(FeatureVector(features).values[83 ..< 87])
 
         #expect(actual == expected)
     }

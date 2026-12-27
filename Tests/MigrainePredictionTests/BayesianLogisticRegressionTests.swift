@@ -25,7 +25,7 @@ struct BayesianLogisticRegressionTests {
         }
 
         #expect(throws: BayesianLogisticRegression.TrainingError.tooFewHours) {
-            try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+            try BayesianLogisticRegression(fitting: examples)
         }
     }
 
@@ -48,7 +48,7 @@ struct BayesianLogisticRegressionTests {
             )
         }
 
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples)
 
         #expect(sut.usualProbability > 0 && sut.usualProbability < 1)
     }
@@ -74,7 +74,7 @@ struct BayesianLogisticRegressionTests {
         }
 
         #expect(throws: BayesianLogisticRegression.TrainingError.oneLabel) {
-            try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+            try BayesianLogisticRegression(fitting: examples)
         }
     }
 
@@ -99,7 +99,7 @@ struct BayesianLogisticRegressionTests {
         }
 
         #expect(throws: BayesianLogisticRegression.TrainingError.notFinite) {
-            try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+            try BayesianLogisticRegression(fitting: examples)
         }
     }
 
@@ -127,7 +127,7 @@ struct BayesianLogisticRegressionTests {
         }
         func logistic(_ value: Double) -> Double { 1 / (1 + exp(-value)) }
 
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples)
         let mode = try #require(sut.weights.first)
         let slope = (6 - 30 * logistic(mode)) / 24 - mode / 100
         let precision = 30 * logistic(mode) * (1 - logistic(mode)) / 24 + 0.01
@@ -176,7 +176,7 @@ struct BayesianLogisticRegressionTests {
             )
         }
         let warming = TrainingExample.ConditionFeatures(threeHourChange: 12, sixHourChange: 20, twelveHourChange: nil, twentyFourHourChange: -30)
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressureAndConditions)
+        let sut = try BayesianLogisticRegression(fitting: examples)
         let expected = [
             sut.risk(of: hour(change: -5, temperature: nil, barometer: false), migrainesLogged: 40),
             sut.risk(of: hour(change: 1, temperature: nil, barometer: false), migrainesLogged: 40)
@@ -215,7 +215,7 @@ struct BayesianLogisticRegressionTests {
         let expectedWeights = 3
         let expectedFactor = 6
 
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples)
 
         #expect(sut.weights.count == expectedWeights)
         #expect(sut.precision.packed.count == expectedFactor)
@@ -251,7 +251,7 @@ struct BayesianLogisticRegressionTests {
             )
         }
 
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples)
         let fall = sut.risk(of: hour(change: -6), migrainesLogged: 28)
         let rise = sut.risk(of: hour(change: 6), migrainesLogged: 28)
 
@@ -298,7 +298,7 @@ struct BayesianLogisticRegressionTests {
             )
         }
 
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples)
         let falling = sut.risk(of: features(1_036), migrainesLogged: 2)
         let rising = sut.risk(of: features(1_064), migrainesLogged: 2)
         let every = (1_000 ..< 1_084).map { sut.risk(of: features($0), migrainesLogged: 2) }
@@ -351,7 +351,7 @@ struct BayesianLogisticRegressionTests {
             )
         }
 
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples)
         let actual = sut.risk(of: features(1_036), migrainesLogged: migraines)
 
         #expect(actual.certainty == expectedCertainty)
@@ -381,11 +381,48 @@ struct BayesianLogisticRegressionTests {
             TrainingExample(hour: Date(timeIntervalSince1970: Double(hour) * 3_600), features: features(hour), label: hour >= 18 && hour < 42)
         }
 
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples)
         let every = (1_000 ..< 1_084).map { sut.risk(of: features($0), migrainesLogged: 1) }
 
         #expect(every.allSatisfy { $0.level != .high })
         #expect(sut.risk(of: features(1_036), migrainesLogged: 1).probability > sut.risk(of: features(1_064), migrainesLogged: 1).probability)
+    }
+
+    // Nothing varies but the weights: 10 of 40 hours before a migraine, each at 1, and the 30 others
+    // at a half or at 2. The intercept alone is fitted, so its mode is where the weighed slope is 0:
+    // halved, the hours without a migraine make the risk higher than it is at 1, and doubled lower.
+    @Test func anHourCountsAsMuchAsItsWeight() throws {
+        func examples(weighing weight: Double) -> [TrainingExample] {
+            (0 ..< 40).map { (hour: Int) -> TrainingExample in
+                TrainingExample(
+                    hour: Date(timeIntervalSince1970: Double(hour) * 3_600),
+                    features: .init(
+                        weather: .init(
+                            level: 1_010,
+                            rateOfChange: nil,
+                            threeHourChange: nil,
+                            sixHourChange: nil,
+                            twelveHourChange: nil,
+                            twentyFourHourChange: nil
+                        ),
+                        barometer: nil
+                    ),
+                    label: hour < 10,
+                    weight: hour < 10 ? 1 : weight
+                )
+            }
+        }
+
+        let intercepts = try [0.5, 1, 2].map { (weight: Double) -> Double in
+            let intercept = try BayesianLogisticRegression(fitting: examples(weighing: weight)).weights[0]
+            let risk = 1 / (1 + exp(-intercept))
+            let slope = (10 * (1 - risk) - weight * 30 * risk) / 24 - intercept / 100
+            #expect(abs(slope) < 1e-6)
+            return intercept
+        }
+
+        #expect(intercepts[0] > intercepts[1])
+        #expect(intercepts[1] > intercepts[2])
     }
 
     // No seed and no randomness: the same examples give the same model, and a different one a
@@ -412,9 +449,9 @@ struct BayesianLogisticRegressionTests {
             }
         }
 
-        let sut = try BayesianLogisticRegression(fitting: examples(shift: 0), featureSet: .pressure)
-        let again = try BayesianLogisticRegression(fitting: examples(shift: 0), featureSet: .pressure)
-        let other = try BayesianLogisticRegression(fitting: examples(shift: 1), featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples(shift: 0))
+        let again = try BayesianLogisticRegression(fitting: examples(shift: 0))
+        let other = try BayesianLogisticRegression(fitting: examples(shift: 1))
 
         #expect(sut == again)
         #expect(sut != other)
@@ -452,9 +489,9 @@ struct BayesianLogisticRegressionTests {
                 label: before
             )
         }
-        let expected: [UInt64] = [4_602_634_810_447_084_141, 13_808_605_863_942_329_183, 4_578_467_350_582_503_024]
+        let expected: [UInt64] = [4_602_634_610_020_416_228, 13_808_605_767_501_971_282, 4_578_258_076_674_817_244]
 
-        let sut = try BayesianLogisticRegression(fitting: examples, featureSet: .pressure)
+        let sut = try BayesianLogisticRegression(fitting: examples)
         let actual = [sut.usualProbability, sut.weights.first ?? 0, sut.weights.last ?? 0].map(\.bitPattern)
 
         #expect(actual == expected)

@@ -46,7 +46,6 @@ struct MigrainePredictorHealthDetailTests {
             return
         }
         let actual = model.risk(of: now, migrainesLogged: 40)
-        #expect(model.featureSet == .pressureAndConditions)
         #expect(actual.probability.isFinite)
         #expect(actual.probability > 0 && actual.probability < 1)
     }

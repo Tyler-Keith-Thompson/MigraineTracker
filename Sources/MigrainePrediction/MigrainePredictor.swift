@@ -8,9 +8,9 @@ import TrainingSetModule
 // stored model keeps it (and isn't fitted again at every risk while it waits) and the screen can say
 // what it waits for.
 /// What works out the risk: the model fitted to the person's history from their first migraine on,
-/// and what it lacks until then. The model weighs the pressure and what follows it alone until
-/// ``conditionFeaturesMigraines`` are logged, and the weather's other conditions, the air, the
-/// context beyond the weather and the Health data the person shares too from then on.
+/// and what it lacks until then. From its first fit the model weighs everything an hour is known by: the
+/// pressure and what follows it, the weather's other conditions, the air, the context beyond the
+/// weather, the Health data the person shares, how much their watch moved and what they had logged.
 public enum MigrainePredictor: Hashable, Sendable, Codable {
     /// No model can be fitted yet, for want of this.
     case insufficientData(InsufficientData)
@@ -19,17 +19,6 @@ public enum MigrainePredictor: Hashable, Sendable, Codable {
 
     /// How many migraines the person logs before the model is fitted.
     public static let migrainesNeeded = 1
-
-    // Thirty: the conditions, the air, the context and Health add a hundred and four features to the
-    // pressure's twenty-two, and fitted to a few migraines, which any weather's hours before them
-    // can tell apart from the rest, the many columns let chance weather stand out even under their
-    // tight priors. Thirty migraines give about 720 hours before one, and the chance pattern of a
-    // few migraines no longer stands out. Rejected: the conditions from the first fit, with the
-    // priors alone holding them back.
-    /// How many migraines the person logs before the model weighs the weather's other conditions, the
-    /// air, the context and Health beside the pressure (``FeatureSet/pressureAndConditions``); with
-    /// fewer it weighs the pressure alone (``FeatureSet/pressure``).
-    public static let conditionFeaturesMigraines = 30
 
     // Every way a fit with a migraine fails comes to too few hours: fewer than the minimum, or none
     // before a migraine (the history began after them), or none without one after it. The last is
@@ -43,7 +32,7 @@ public enum MigrainePredictor: Hashable, Sendable, Codable {
     /// The predictor for a person who has logged `migrainesLogged` migraines and began logging at
     /// `loggingStart`: the model fitted to the ``trainable(_:loggingStart:)`` part of `examples` once
     /// they number ``migrainesNeeded`` or more and it can be fitted
-    /// (``BayesianLogisticRegression/init(fitting:featureSet:)``); ``InsufficientData/migraines(remaining:)``
+    /// (``BayesianLogisticRegression/init(fitting:)``); ``InsufficientData/migraines(remaining:)``
     /// with fewer migraines; ``InsufficientData/loggingTooRecent`` when the fit fails for too few
     /// hours or one label and the trainable examples, at least one of them, are all labelled `true`
     /// and before a day past `loggingStart`; and
@@ -56,14 +45,13 @@ public enum MigrainePredictor: Hashable, Sendable, Codable {
     ///     kind.
     /// - Complexity: That of the fit, and O(1) with fewer migraines than ``migrainesNeeded``.
     public init(examples: some Collection<TrainingExample>, migrainesLogged: Int, loggingStart: Date) {
-        let featureSet: FeatureSet = migrainesLogged >= Self.conditionFeaturesMigraines ? .pressureAndConditions : .pressure
         guard migrainesLogged >= Self.migrainesNeeded else {
             self = .insufficientData(.migraines(remaining: Self.migrainesNeeded - migrainesLogged))
             return
         }
         let trainable = Self.trainable(examples, loggingStart: loggingStart)
         do {
-            self = .bayesianLogisticRegression(try BayesianLogisticRegression(fitting: trainable, featureSet: featureSet))
+            self = .bayesianLogisticRegression(try BayesianLogisticRegression(fitting: trainable))
         } catch where Self.loggingIsTooRecent(trainable, loggingStart: loggingStart) {
             self = .insufficientData(.loggingTooRecent)
         } catch {

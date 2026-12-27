@@ -46,9 +46,11 @@ actor MigraineLogModelActor: ModelActor {
         return key
     }
 
-    // The time a change is made is read here, where it is sealed: it is the version the person's
-    // devices keep the last of (LastWriterWins.swift), a value rather than a dependency to swap, and
-    // no screen shows it.
+    // The time a change is made is read here, where it is sealed, rather than from a clock a test
+    // swaps. It is the version the person's devices keep the last of (LastWriterWins.swift), and, as
+    // the entry's changedAt, the time the risk's models count the entry from, so it must be the time
+    // of the change itself: the device's own clock, whatever the caller dated the entry by. No screen
+    // shows it, and a test that needs an entry changed at a given time makes one with a changedAt.
     /// Saves `entry`, changed now.
     ///
     /// - Throws: ``MigraineLogError/cannotSave`` when it can't be sealed or the store can't be

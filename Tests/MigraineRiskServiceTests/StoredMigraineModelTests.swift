@@ -21,12 +21,11 @@ struct StoredMigraineModelTests {
             predictor: .bayesianLogisticRegression(try JSONDecoder().decode(
                 BayesianLogisticRegression.self,
                 from: JSONSerialization.data(withJSONObject: [
-                    "featureSet": "pressureAndConditions",
-                    "means": [Double](repeating: 0.25, count: 188),
-                    "deviations": [Double](repeating: 1.5, count: 188),
-                    "varies": [Bool](repeating: true, count: 376),
-                    "weights": [Double](repeating: 0.5, count: 377),
-                    "precision": (0 ..< 377).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
+                    "means": [Double](repeating: 0.25, count: 215),
+                    "deviations": [Double](repeating: 1.5, count: 215),
+                    "varies": [Bool](repeating: true, count: 430),
+                    "weights": [Double](repeating: 0.5, count: 431),
+                    "precision": (0 ..< 431).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
                     "usualProbability": 0.125
                 ])
             )),
@@ -64,10 +63,9 @@ struct StoredMigraineModelTests {
         )
         var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
         stored["predictor"] = ["bayesianLogisticRegression": ["_0": [
-            "featureSet": "pressure",
-            "means": [Double](repeating: 0.25, count: 22),
-            "deviations": [Double](repeating: 1.5, count: 21) + [0],
-            "varies": [Bool](repeating: true, count: 44),
+            "means": [Double](repeating: 0.25, count: 215),
+            "deviations": [Double](repeating: 1.5, count: 214) + [0],
+            "varies": (0 ..< 430).map { $0 % 215 < 22 },
             "weights": [Double](repeating: 0.5, count: 45),
             "precision": (0 ..< 45).flatMap { row in (0 ... row).map { $0 == row ? 4.0 : 0 } },
             "usualProbability": 0.125
@@ -92,7 +90,6 @@ struct StoredMigraineModelTests {
         )
         var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
         stored["predictor"] = ["logisticRegression": ["_0": [
-            "featureSet": "pressure",
             "means": [Double](repeating: 0.25, count: 12),
             "deviations": [Double](repeating: 1.5, count: 12),
             "varies": [Bool](repeating: true, count: 24),
@@ -162,9 +159,10 @@ struct StoredMigraineModelTests {
         #expect(actual == expected)
     }
 
-    // A model of the pressure's features at a width this version no longer fits is refused, so it
-    // reads without its predictor, to be fitted again, and keeps the rest.
-    @Test func aModelOfAnotherWidthReadsWithoutItsPredictorAndKeepsItsAlertRecord() throws {
+    // A model an earlier version kept, of the pressure alone (12 numbers, then 22, below 30 entries)
+    // or of all it read (188), reads without its predictor, to be fitted again, and keeps the rest.
+    @Test(arguments: [(12, "pressure"), (22, "pressure"), (188, "pressureAndConditions")])
+    func aModelOfAnotherWidthReadsWithoutItsPredictorAndKeepsItsAlertRecord(width: Int, featureSet: String) throws {
         let alert = HighRiskAlert(lastLevel: .moderate, lastSent: Date(timeIntervalSince1970: 1_797_300_000))
         let current = StoredMigraineModel(
             predictor: nil,
@@ -174,12 +172,12 @@ struct StoredMigraineModelTests {
         )
         var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
         stored["predictor"] = ["bayesianLogisticRegression": ["_0": [
-            "featureSet": "pressure",
-            "means": [Double](repeating: 0, count: 12),
-            "deviations": [Double](repeating: 1, count: 12),
-            "varies": [Bool](repeating: true, count: 24),
-            "weights": [Double](repeating: 0.1, count: 25),
-            "precision": (0 ..< 25).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } },
+            "featureSet": featureSet,
+            "means": [Double](repeating: 0, count: width),
+            "deviations": [Double](repeating: 1, count: width),
+            "varies": [Bool](repeating: true, count: 2 * width),
+            "weights": [Double](repeating: 0.1, count: 2 * width + 1),
+            "precision": (0 ..< 2 * width + 1).flatMap { row in (0 ... row).map { $0 == row ? 100.0 : 0 } },
             "usualProbability": 0.1
         ] as [String: Any]]]
         let expected = current

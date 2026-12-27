@@ -5,7 +5,8 @@ extension TrainingExample {
     /// weather goes on after the hour, the air
     /// quality source's air, the barometer's pressure when it recorded at the hour, and the context
     /// beyond the weather: the time of day and week, the daylight, the person's travel, how busy
-    /// their calendar is, what the Health data they share says, and how much their watch moved.
+    /// their calendar is, what the Health data they share says, how much their watch moved, and what
+    /// they had logged.
     public struct Features: Hashable, Sendable {
         /// The weather source's sea-level pressure features.
         public let weather: SeriesFeatures
@@ -35,9 +36,11 @@ extension TrainingExample {
         public let health: HealthFeatures
         /// How much the person's watch moved before the hour, each missing unless they wore it.
         public let movement: MovementFeatures
+        /// What the person had logged before the hour, each missing without a log.
+        public internal(set) var log: LogFeatures
 
         /// The features of both series, the weather's conditions and the hours after, the air, the
-        /// context, Health and the watch's movement.
+        /// context, Health, the watch's movement and the log.
         ///
         /// - Parameters:
         ///   - weather: The weather source's pressure features.
@@ -51,6 +54,7 @@ extension TrainingExample {
         ///   - schedule: The calendar's load; both days missing unless given.
         ///   - health: What Health says; every feature missing unless given.
         ///   - movement: The watch's movement; every feature missing unless given.
+        ///   - log: What the person had logged; every feature missing unless given.
         public init(
             weather: SeriesFeatures,
             barometer: SeriesFeatures?,
@@ -62,7 +66,8 @@ extension TrainingExample {
             travel: TravelFeatures = TravelFeatures(),
             schedule: ScheduleFeatures = ScheduleFeatures(),
             health: HealthFeatures = HealthFeatures(),
-            movement: MovementFeatures = MovementFeatures()
+            movement: MovementFeatures = MovementFeatures(),
+            log: LogFeatures = LogFeatures()
         ) {
             self.weather = weather
             self.barometer = barometer
@@ -75,6 +80,7 @@ extension TrainingExample {
             self.schedule = schedule
             self.health = health
             self.movement = movement
+            self.log = log
         }
     }
 }

@@ -4,9 +4,9 @@ import Distributions
 // regression under Gaussian priors is strictly concave, so Newton's steps reach its mode in a
 // handful of iterations with no learning rate or seed to choose, and the same matrix at the mode is
 // the Laplace approximation's precision, which a diagonal would make overconfident wherever two
-// features move together, as the pressure's changes do. A row of the widest set has about 245
-// numbers; the matrix costs O(n·k²) an iteration for the k nonzero numbers of a row, and a year of
-// hours fits in well under a second in an optimised build. Each step halves until the log posterior
+// features move together, as the pressure's changes do. A row has up to about 400
+// numbers; the matrix costs O(n·d²) an iteration for the d numbers of a row, and a year of
+// hours fits in about a second in an optimised build. Each step halves until the log posterior
 // is finite and doesn't fall, and a step that can't get there ends the fit where it stands: rounding
 // near the mode, or a row no finite weights can score, can't send it astray or take a number that
 // isn't one. The mode and the matrix are checked once the fit ends, so a model is never kept with a
@@ -29,21 +29,21 @@ struct LaplacePosterior: Hashable, Sendable {
     let precision: CholeskyFactor
 
     /// The posterior of the weights given `rows`, each of the same width, labelled by `labels` (1 or
-    /// 0) and each counting `weight` of an observation, under `priors`, one for each of a row's
-    /// numbers; the fit starts from `start`.
+    /// 0) and each counting as much of an observation as its number of `weights`, under `priors`,
+    /// one for each of a row's numbers; the fit starts from `start`.
     ///
     /// - Throws: ``BayesianLogisticRegression/TrainingError/notFinite`` when the mode or the precision
     ///   at it holds a number that isn't finite, as from a row no finite weights can score.
-    /// - Complexity: O(*i* · (*n* · *k*² + *d*³)) for *n* rows of *d* numbers, *k* of them not 0, and
-    ///   *i* iterations, a handful in practice.
+    /// - Complexity: O(*i* · (*n* · *d*² + *d*³)) for *n* rows of *d* numbers and *i* iterations, a
+    ///   handful in practice.
     init(
         rows: [[Double]],
         labels: [Double],
-        weight: Double,
+        weights observationWeights: [Double],
         priors: [FeaturePrior],
         start: [Double]
     ) throws(BayesianLogisticRegression.TrainingError) {
-        let objective = Objective(rows: rows, labels: labels, weight: weight, priors: priors)
+        let objective = Objective(rows: rows, labels: labels, observationWeights: observationWeights, priors: priors)
         var weights = start
         var value = objective.value(at: weights)
         for _ in 0 ..< Self.maximumIterations {
@@ -88,29 +88,27 @@ struct LaplacePosterior: Hashable, Sendable {
     /// The log posterior of the weights, up to a constant, over one set of rows, labels and priors.
     private struct Objective {
         let rows: [[Double]]
-        /// The columns of each row that aren't 0, which alone add to the Hessian.
-        let nonzero: [[Int]]
         let labels: [Double]
-        let weight: Double
+        /// How much of an observation each row counts.
+        let observationWeights: [Double]
         let means: [Double]
         let precisions: [Double]
 
-        init(rows: [[Double]], labels: [Double], weight: Double, priors: [FeaturePrior]) {
+        init(rows: [[Double]], labels: [Double], observationWeights: [Double], priors: [FeaturePrior]) {
             self.rows = rows
-            nonzero = rows.map { row in row.indices.filter { row[$0] != 0 } }
             self.labels = labels
-            self.weight = weight
+            self.observationWeights = observationWeights
             means = priors.map(\.mean)
             precisions = priors.map(\.precision)
         }
 
-        /// The log posterior of `weights`: the log likelihood of the labels, each counting the
+        /// The log posterior of `weights`: the log likelihood of the labels, each counting its
         /// weight, and the log prior density.
         func value(at weights: [Double]) -> Double {
             var total = 0.0
-            for (row, label) in zip(rows, labels) {
-                let score = row.dot(weights)
-                total += weight * (label * score - LaplacePosterior.softplus(score))
+            for index in rows.indices {
+                let score = rows[index].dot(weights)
+                total += observationWeights[index] * (labels[index] * score - LaplacePosterior.softplus(score))
             }
             for index in weights.indices {
                 let distance = weights[index] - means[index]
@@ -124,27 +122,67 @@ struct LaplacePosterior: Hashable, Sendable {
         func derivatives(at weights: [Double]) -> Derivatives {
             let width = weights.count
             var gradient = weights.indices.map { -precisions[$0] * (weights[$0] - means[$0]) }
+            var curvatures: [Double] = []
+            curvatures.reserveCapacity(rows.count)
+            for index in rows.indices {
+                let row = rows[index]
+                let probability = LogisticFunction.value(at: row.dot(weights))
+                let weight = observationWeights[index]
+                let residual = weight * (labels[index] - probability)
+                curvatures.append(weight * probability * (1 - probability))
+                for column in 0 ..< width {
+                    gradient[column] += residual * row[column]
+                }
+            }
             var hessian = [Double](repeating: 0, count: width * width)
+            for first in stride(from: 0, to: rows.count, by: Self.batch) {
+                add(rows[first ..< min(first + Self.batch, rows.count)], curvatures[first...], to: &hessian, width: width)
+            }
+            for index in 0 ..< width {
+                hessian[index * width + index] += precisions[index]
+            }
+            return Derivatives(gradient: gradient, hessian: hessian)
+        }
+
+        /// How many rows add to the Hessian at a time.
+        private static let batch = 4
+
+        // Nearly all of a fit's time, so four rows at a time over plain memory: the compiler does the
+        // inner sum several columns at once, and the Hessian is read and written a fourth as often.
+        // Each entry's sum is taken in one order, whatever the machine, so the bits are the same on
+        // every platform. Rejected: Accelerate's syrk, which isn't on every platform and promises no
+        // such order.
+        /// Adds to the lower triangle of `hessian` the product with itself of each of `rows`, at most
+        /// ``batch`` of them, times its own of `curvatures`, which begin at the first row's.
+        private func add(_ rows: ArraySlice<[Double]>, _ curvatures: ArraySlice<Double>, to hessian: inout [Double], width: Int) {
+            // A batch short of rows is filled with ones of zeros, which add nothing.
+            var values = rows.flatMap(\.self)
+            values.append(contentsOf: repeatElement(0, count: Self.batch * width - values.count))
+            var weights = Array(curvatures.prefix(rows.count))
+            weights.append(contentsOf: repeatElement(0, count: Self.batch - weights.count))
             hessian.withUnsafeMutableBufferPointer { hessian in
-                for index in rows.indices {
-                    let row = rows[index]
-                    let probability = LogisticFunction.value(at: row.dot(weights))
-                    let residual = weight * (labels[index] - probability)
-                    let curvature = weight * probability * (1 - probability)
-                    let columns = nonzero[index]
-                    for first in columns {
-                        gradient[first] += residual * row[first]
-                        let scaled = curvature * row[first]
-                        for second in columns where second <= first {
-                            hessian[first * width + second] += scaled * row[second]
+                values.withUnsafeBufferPointer { values in
+                    // Neither is empty, as the intercept makes every row at least one number wide.
+                    guard let entries = hessian.baseAddress, let one = values.baseAddress else { return }
+                    let two = one + width
+                    let three = two + width
+                    let four = three + width
+                    for row in 0 ..< width {
+                        let first = weights[0] * one[row]
+                        let second = weights[1] * two[row]
+                        let third = weights[2] * three[row]
+                        let fourth = weights[3] * four[row]
+                        // Most indicators are 0 in every row of a batch.
+                        if first == 0, second == 0, third == 0, fourth == 0 { continue }
+                        let entry = entries + row * width
+                        var column = 0
+                        while column <= row {
+                            entry[column] += (first * one[column] + second * two[column]) + (third * three[column] + fourth * four[column])
+                            column &+= 1
                         }
                     }
                 }
-                for index in 0 ..< width {
-                    hessian[index * width + index] += precisions[index]
-                }
             }
-            return Derivatives(gradient: gradient, hessian: hessian)
         }
     }
 
