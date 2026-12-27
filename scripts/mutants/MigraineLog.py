@@ -55,10 +55,13 @@
 # one entry come to the same. Its zeroed kind and triggers aren't planted either: no read opens
 # them, and the zeros keep a tombstone from saying what was deleted, which only its plaintext shows.
 #
+# Not planted: the append keeping the entry when the hour can't be fetched, which needs SQLite to
+# fail between the open and the save, both of which must succeed for the entry to be kept.
+#
 # Not planted: the removal's own rollback, which runs only when sealing a tombstone fails after
 # another was sealed, which only a broken random source causes (as for the `.cannotSave` above).
 #
-# Not planted: the append's time. An entry is appended once, so its first version is only ever
+# Not planted: the append's time. The log keeps an entry once, so its first version is only ever
 # compared with a later change or a tombstone, whose times are planted (updatetriggersdatedepoch,
 # and the tombstone mutants).
 #
@@ -108,6 +111,7 @@ Y = "Triggers.swift"
 Z = "TriggerName.swift"
 X = "Trigger+Words.swift"
 B = "SealedMigraineEntry+Triggers.swift"
+AP = "MigraineLogModelActor+Append.swift"
 U = "MigraineLogModelActor+Triggers.swift"
 ST = "MigraineLogModelActor+Start.swift"
 KD = "MigraineLogModelActor+Kind.swift"
@@ -145,6 +149,8 @@ TRIGGERS_WORK = """DeferredTask {
             guard let modelActor = try await handle.modelActorWithoutMakingAKey() else { throw MigraineLogError.entryNotFound }
             try await modelActor.updateTriggers(of: entry, to: triggers)
         }"""
+# How an append tells whether a record filed in the entry's hour holds the entry already.
+HELD = "(try? record.opened(with: key(of: record)).id) == entry.id"
 
 MUTANTS = [
     # The store and how it is kept.
@@ -297,6 +303,14 @@ MUTANTS = [
     # Reading and writing through the model actor.
     Mutant("insertdropped", A, "modelContext.insert(try SealedMigraineEntry(entry, modified: Date(), sealedWith: dataKey))",
            "_ = try SealedMigraineEntry(entry, modified: Date(), sealedWith: dataKey)", mode="stmt"),
+    # Keeping an entry once. The mutants of the comparison keep it in their else branch, so each
+    # finds it once.
+    Mutant("appendheldagain", A, "guard !holds(entry) else { return }", "", mode="stmt"),
+    Mutant("appendlookswronghour", AP, "SealedMigraineEntry.hour(of: entry.start)", "SealedMigraineEntry.hour(of: entry.start) - 1"),
+    Mutant("appendanyheldskips", AP, HELD, "true"),
+    Mutant("appendremovedagain", AP, HELD, "(try? record.entry(openedWith: key(of: record)))?.id == entry.id"),
+    Mutant("appendunopenedrefuses", AP, HELD, "((try? record.opened(with: key(of: record)))?.id ?? entry.id) == entry.id"),
+    Mutant("appendotherkeyunread", AP, HELD, "(try? record.opened(with: dataKey).id) == entry.id"),
     Mutant("savedropped", A, "try modelContext.save()", "", mode="stmt"),
     # The removal's own rollback comes first in the file; this is the save's.
     Mutant("rollbackdropped", A, "modelContext.rollback()", "", mode="stmt", nth=1),

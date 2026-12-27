@@ -49,7 +49,7 @@ public protocol MigraineSender: Sendable {
     ///
     /// - Parameter entry: The migraine to keep and send.
     /// - Returns: Work that keeps and sends it, and throws a ``/MigraineLog/MigraineLogError`` when the
-    ///   watch's log couldn't read or keep it, when nothing is sent, or `CancellationError` when it
+    ///   watch's log couldn't keep it, when nothing is sent, or `CancellationError` when it
     ///   was cancelled before it was kept.
     func keep(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void>
 
@@ -111,17 +111,13 @@ struct _MigraineSender: MigraineSender {
         }
     }
 
-    // The log is read at the entry's start alone, as MigraineReceiver reads the iPhone's: a copy of
-    // it carries the same start. The send runs in a task of its own (`send`), so it ends even when
-    // the caller stops waiting.
+    // The log keeps an entry once, so one it holds already needs no look here first. The send runs in
+    // a task of its own (`send`), so it ends even when the caller stops waiting.
     func keep(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let migraineLog = migraineLog
         let sender = self
         return DeferredTask {
-            let held = try await migraineLog.entries(in: DateInterval(start: entry.start, duration: 0)).execute()
-            if !held.contains(where: { $0.id == entry.id }) {
-                try await migraineLog.append(entry).execute()
-            }
+            try await migraineLog.append(entry).execute()
             await sender.send(entry)
         }
     }

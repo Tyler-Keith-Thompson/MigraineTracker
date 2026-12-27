@@ -62,6 +62,29 @@ struct MigraineLogStartUpdateTests {
         }
     }
 
+    @Test func anEntryHeldTwiceHasBothCopiesMoved() async throws {
+        try await withTestContainer {
+            Container.migraineLogStore.useProduction()
+            let entry = MigraineEntry(start: Date(timeIntervalSince1970: 3_700))
+            let start = Date(timeIntervalSince1970: 9_000)
+            let interval = DateInterval(start: .distantPast, end: .distantFuture)
+            let expected = [entry.replacingStart(with: start), entry.replacingStart(with: start)]
+
+            let sut = Container.migraineLogStore()
+            // The same sealed entry under a second name, as a log can hold it in two records.
+            try await sut.append(entry).execute()
+            let record = try #require(try await sut.unsyncedRecords(limit: 10).execute().first)
+            let copy = MigraineLogRecord(name: "copy", hour: record.hour, keyIdentifier: record.keyIdentifier, sealed: record.sealed)
+            try await sut.receive([copy]).execute()
+            let kept = try await sut.entries(in: interval).execute()
+            try await sut.updateStart(of: entry, to: start).execute()
+            let actual = try await sut.entries(in: interval).execute()
+
+            #expect(kept == [entry, entry])
+            #expect(actual == expected)
+        }
+    }
+
     // Moved, then found by its new start: the second change looks in the new hour.
     @Test func anEntryMovedTwiceIsFoundByTheStartItWasMovedTo() async throws {
         try await withTestContainer {

@@ -52,22 +52,6 @@ struct MigraineLogStoreTests {
         }
     }
 
-    @Test func anEntryAppendedTwiceIsKeptTwice() async throws {
-        try await withTestContainer {
-            Container.migraineLogStore.useProduction()
-            let entry = MigraineEntry(start: Date(timeIntervalSince1970: 5))
-            let interval = DateInterval(start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 10))
-            let expected = [entry, entry]
-
-            let sut = Container.migraineLogStore()
-            try await sut.append(entry).execute()
-            try await sut.append(entry).execute()
-            let actual = try await sut.entries(in: interval).execute()
-
-            #expect(actual == expected)
-        }
-    }
-
     @Test func twoMigrainesLoggedAtTheSameMomentAreTwoEntries() async throws {
         try await withTestContainer {
             Container.migraineLogStore.useProduction()
@@ -305,9 +289,8 @@ struct MigraineLogStoreTests {
         }
     }
 
-    // An eager append would keep the entry once on its own and again when executed. The extra read
-    // after execute() goes through the same model actor, so an eager run that started first has
-    // finished before the final read.
+    // An eager append would keep the entry before the work is executed. The extra read goes through
+    // the same model actor, so an eager run that started first has finished before the next read.
     @Test func nothingRunsUntilTheWorkIsExecuted() async throws {
         try await withTestContainer {
             Container.migraineLogStore.useProduction()
@@ -318,9 +301,9 @@ struct MigraineLogStoreTests {
 
             let sut = Container.migraineLogStore()
             let work = sut.append(entry)
+            _ = try await sut.entries(in: interval).execute()
             let actualBefore = try await sut.entries(in: interval).execute()
             try await work.execute()
-            _ = try await sut.entries(in: interval).execute()
             let actualAfter = try await sut.entries(in: interval).execute()
 
             #expect(actualBefore == expectedBefore)

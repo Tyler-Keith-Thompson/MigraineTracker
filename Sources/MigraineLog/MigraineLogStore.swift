@@ -30,8 +30,13 @@ public protocol MigraineLogStore: Sendable {
 
     /// Keeps `entry`, as work that runs when it is executed.
     ///
-    /// Every entry is kept, one already kept included: the log holds it twice. The first entry
-    /// makes the data key when the device holds none, even while the
+    /// An entry is kept once, by its identifier. Appending one the log holds already changes nothing,
+    /// whatever was changed in it since, and appending one that was removed leaves it removed. Either
+    /// is looked for among the entries that started in the same hour as `entry`, so one whose start
+    /// was moved to another hour since isn't found, and is kept again. A record in that hour that
+    /// can't be opened never stops `entry` from being kept.
+    ///
+    /// The first entry makes the data key when the device holds none, even while the
     /// ``/EnvelopeEncryption/DataKeyCreationGate`` is held: the person's own log never waits for
     /// another of their devices.
     ///
@@ -49,8 +54,8 @@ public protocol MigraineLogStore: Sendable {
     // to open, so a removal opens that hour's entries rather than the whole log.
     /// Removes `entry`, as work that runs when it is executed.
     ///
-    /// The kept entry with the identifier of `entry` is removed, every copy of it when it was
-    /// appended more than once; its record holds its tombstone after, which no read gives back, so
+    /// The kept entry with the identifier of `entry` is removed, every copy of it when the
+    /// log holds more than one; its record holds its tombstone after, which no read gives back, so
     /// the removal reaches the person's other devices. It is looked for among the entries that
     /// started in the same hour as `entry`, so pass the entry as it was appended or read back.
     ///
@@ -71,7 +76,7 @@ public protocol MigraineLogStore: Sendable {
     /// Puts `triggers` in place of the kept entry's, as work that runs when it is executed.
     ///
     /// The kept entry with the identifier of `entry` keeps everything else it holds, every copy of it
-    /// when it was appended more than once; it is looked for among the entries that started in the
+    /// when the log holds more than one; it is looked for among the entries that started in the
     /// same hour as `entry`, so pass the entry as it was appended or read back.
     ///
     /// - Parameters:
@@ -93,7 +98,7 @@ public protocol MigraineLogStore: Sendable {
     /// Puts `start` in place of the kept entry's start, as work that runs when it is executed.
     ///
     /// The kept entry with the identifier of `entry` keeps everything else it holds, every copy of it
-    /// when it was appended more than once, and is read back by its new start from then on; it is
+    /// when the log holds more than one, and is read back by its new start from then on; it is
     /// looked for among the entries that started in the same hour as `entry`, so pass the entry as it
     /// was appended or read back. The change reaches the person's other devices as one, the last
     /// change winning there.
@@ -110,7 +115,7 @@ public protocol MigraineLogStore: Sendable {
     /// Puts `kind` in place of the kept entry's kind, as work that runs when it is executed.
     ///
     /// The kept entry with the identifier of `entry` keeps everything else it holds, every copy of it
-    /// when it was appended more than once; it is looked for among the entries that started in the
+    /// when the log holds more than one; it is looked for among the entries that started in the
     /// same hour as `entry`, so pass the entry as it was appended or read back. The change reaches the
     /// person's other devices as one, the last change winning there.
     ///

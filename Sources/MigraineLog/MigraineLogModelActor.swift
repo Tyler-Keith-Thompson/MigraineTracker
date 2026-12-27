@@ -51,18 +51,22 @@ actor MigraineLogModelActor: ModelActor {
     // the entry's changedAt, the time the risk's models count the entry from, so it must be the time
     // of the change itself: the device's own clock, whatever the caller dated the entry by. No screen
     // shows it, and a test that needs an entry changed at a given time makes one with a changedAt.
-    /// Saves `entry`, changed now.
+    // The look and the insertion are one synchronous call, so of two appends of one entry at once the
+    // second finds the first's record. Rejected: a unique identifier in the model, which would keep it
+    // in the clear.
+    /// Saves `entry`, changed now, or does nothing when ``holds(_:)`` finds it.
     ///
     /// - Throws: ``MigraineLogError/cannotSave`` when it can't be sealed or the store can't be
     ///   written; the entry is then dropped.
     func append(_ entry: MigraineEntry) throws(MigraineLogError) {
+        guard !holds(entry) else { return }
         modelContext.insert(try SealedMigraineEntry(entry, modified: Date(), sealedWith: dataKey))
         try save()
     }
 
     // Found by opening the records filed in the hour the entry started in, since the identifier is
     // sealed: one indexed fetch and a few decrypts, where a scan would open the whole log. Every
-    // record with the identifier goes, as an entry appended twice is one migraine kept twice.
+    // record with the identifier goes, as a log can hold one entry in more than one record.
     // A record in that hour that won't open throws, as a read of the hour would, rather than be
     // passed over: it may be the very entry asked for, and nothing is removed while that's unknown.
     // Each is sealed again as a tombstone rather than deleted, so the removal reaches the person's

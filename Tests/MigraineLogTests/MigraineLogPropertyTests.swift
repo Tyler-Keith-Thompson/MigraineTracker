@@ -117,10 +117,11 @@ struct MigraineLogPropertyTests {
     }
 
     // Appends and removals in a random order, against an array kept by hand: an append adds the
-    // entry, a removal takes out every entry with its identifier or, when there is none, throws
-    // entryNotFound and changes nothing. A removal picks a kept entry most of the time, one already
-    // removed or never kept otherwise, and the starts crowd a few hours so most removals open an
-    // hour holding other entries. Same seeding as above.
+    // entry unless it was ever added, removed since or not, a removal takes out every entry with its
+    // identifier or, when there is none, throws entryNotFound and changes nothing. Some appends are of
+    // an entry added before. A removal picks a kept entry most of the time, one already removed or
+    // never kept otherwise, and the starts crowd a few hours so most calls open an hour holding other
+    // entries. Same seeding as above.
     @Test("Appends and removals keep what an array would", .tags(.randomized))
     func appendsAndRemovalsKeepWhatAnArrayWould() async {
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
@@ -143,6 +144,8 @@ struct MigraineLogPropertyTests {
                     let entry = MigraineEntry(start: Date(timeIntervalSince1970: start))
                     made.append(entry)
                     steps.append(.append(entry))
+                } else if generator.bernoulli(0.2) {
+                    steps.append(.append(made[generator.integer(in: 0 ... made.count - 1)]))
                 } else if generator.bernoulli(0.9) {
                     steps.append(.remove(made[generator.integer(in: 0 ... made.count - 1)]))
                 } else {
@@ -155,10 +158,14 @@ struct MigraineLogPropertyTests {
         func naive(_ steps: [Step]) -> (entries: [MigraineEntry], errors: [MigraineLogError?]) {
             var entries: [MigraineEntry] = []
             var errors: [MigraineLogError?] = []
+            var added: [MigraineEntry] = []
             for step in steps {
                 switch step {
                 case .append(let entry):
-                    entries.append(entry)
+                    if !added.contains(where: { $0.id == entry.id }) {
+                        added.append(entry)
+                        entries.append(entry)
+                    }
                 case .remove(let entry):
                     let found = entries.contains { $0.id == entry.id }
                     entries.removeAll { $0.id == entry.id }

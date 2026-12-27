@@ -24,6 +24,9 @@ import WatchTransfer
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct WatchHomeViewRepeatTests {
+    /// A tap whose question isn't on the screen yet.
+    private struct QuestionNotAsked: Error {}
+
     @Test func aMigraineAfterAHeadacheAndAnotherMigraineAsksAndLogAnotherLogsIt() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -47,7 +50,7 @@ struct WatchHomeViewRepeatTests {
                 Container.migraineLogClock.register { clock }
                 Container.announcementService.useProduction()
                 let expectedQuestion = "You logged a migraine at 3:00\u{202F}PM. Log another?"
-                var actualQuestion: String?
+                let actualQuestion = Mutex<String?>(nil)
                 let sut = WatchHomeView()
                 let inspection = sut.inspection
 
@@ -80,14 +83,21 @@ struct WatchHomeViewRepeatTests {
                         until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "undoMigraine") }) == nil,
                         timeout: .seconds(5)
                     )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        let dialog = try view.find(ViewType.ConfirmationDialog.self)
-                        actualQuestion = try dialog.title().string()
-                        try dialog.find(button: "Log another").tap()
-                    }
+                    // Undo's ten seconds pass at once here, so the sheet can still be closing, and SwiftUI
+                    // then takes the question away as soon as it is asked: the button is tapped again
+                    // until its question is there to answer.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            guard let dialog = try? view.find(ViewType.ConfirmationDialog.self) else {
+                                try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
+                                throw QuestionNotAsked()
+                            }
+                            let question = try dialog.title().string()
+                            actualQuestion.withLock { $0 = question }
+                            try dialog.find(button: "Log another").tap()
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: "Migraine logged at 3:00\u{202F}PM") }) != nil,
                         timeout: .seconds(5)
@@ -100,7 +110,7 @@ struct WatchHomeViewRepeatTests {
                 let kept = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
                 let actualKinds = kept.map(\.kind)
 
-                #expect(actualQuestion == expectedQuestion)
+                #expect(actualQuestion.withLock { $0 } == expectedQuestion)
                 #expect(actualKinds.count == 3)
                 #expect(actualKinds.count { $0 == .migraine } == 2)
             }
@@ -130,7 +140,7 @@ struct WatchHomeViewRepeatTests {
                 Container.migraineLogClock.register { clock }
                 Container.announcementService.useProduction()
                 let expectedQuestion = "You logged a migraine at 3:00\u{202F}PM. Log another?"
-                var actualQuestion: String?
+                let actualQuestion = Mutex<String?>(nil)
                 var closed: Bool?
                 let sut = WatchHomeView()
                 let inspection = sut.inspection
@@ -164,21 +174,28 @@ struct WatchHomeViewRepeatTests {
                         until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "undoMigraine") }) == nil,
                         timeout: .seconds(5)
                     )
-                    try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
-                    }
-                    try await sut.inspection.inspect { view in
-                        let dialog = try view.find(ViewType.ConfirmationDialog.self)
-                        actualQuestion = try dialog.title().string()
-                        try dialog.find(button: "Cancel").tap()
-                    }
+                    // Undo's ten seconds pass at once here, so the sheet can still be closing, and SwiftUI
+                    // then takes the question away as soon as it is asked: the button is tapped again
+                    // until its question is there to answer.
+                    try await wait(
+                        until: (try? await inspection.inspect { view in
+                            guard let dialog = try? view.find(ViewType.ConfirmationDialog.self) else {
+                                try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
+                                throw QuestionNotAsked()
+                            }
+                            let question = try dialog.title().string()
+                            actualQuestion.withLock { $0 = question }
+                            try dialog.find(button: "Cancel").tap()
+                        }) != nil,
+                        timeout: .seconds(5)
+                    )
                     try await sut.inspection.inspect { view in
                         closed = (try? view.find(ViewType.ConfirmationDialog.self)) == nil
                     }
                 }
                 let kept = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
 
-                #expect(actualQuestion == expectedQuestion)
+                #expect(actualQuestion.withLock { $0 } == expectedQuestion)
                 #expect(closed == true)
                 #expect(kept.count == 2)
             }

@@ -138,7 +138,8 @@ public struct WatchHomeView: View {
         }
         // Started by a tap through the state, as the iPhone's home screen does: a new state ends the
         // last one's work, so Undo's time stops when it is tapped. Saves and removals run to the end
-        // whatever happens to this task.
+        // whatever happens to this task. SwiftUI starts it again for the same state when a sheet that
+        // covered the screen goes away, so a save can run twice; the log keeps an entry once.
         .task(id: logState) {
             let started = logState
             guard let next = await sender.next(after: started), !Task.isCancelled else { return }

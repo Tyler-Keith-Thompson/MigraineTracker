@@ -78,7 +78,7 @@ struct TimelineChart: View {
             // Keyed by each entry's identifier rather than its place in the list: the segments'
             // ForEach (TimelineLine) is keyed by offset too, and keys two ForEach share give Swift Charts no
             // way to tell their marks apart as the content changes around them (the moment's rule
-            // going, MT-124). An entry appended twice is one mark, as it is one start.
+            // going, MT-124). An entry the log holds twice is one mark, as it is one start.
             ForEach(marks.uniqueMarked, id: \.id) { entry in
                 let style = PainMarkStyle(entry.kind.category)
                 // The symbol only once the kinds need telling apart, so a log of migraines alone

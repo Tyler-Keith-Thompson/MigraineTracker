@@ -132,7 +132,7 @@ struct MigraineLogTriggerUpdateTests {
         }
     }
 
-    @Test func anEntryAppendedTwiceHasBothCopiesChanged() async throws {
+    @Test func anEntryHeldTwiceHasBothCopiesChanged() async throws {
         try await withTestContainer {
             Container.migraineLogStore.useProduction()
             let entry = MigraineEntry(start: Date(timeIntervalSince1970: 5))
@@ -141,11 +141,16 @@ struct MigraineLogTriggerUpdateTests {
             let expected = [entry.replacingTriggers(with: triggers), entry.replacingTriggers(with: triggers)]
 
             let sut = Container.migraineLogStore()
+            // The same sealed entry under a second name, as a log can hold it in two records.
             try await sut.append(entry).execute()
-            try await sut.append(entry).execute()
+            let record = try #require(try await sut.unsyncedRecords(limit: 10).execute().first)
+            let copy = MigraineLogRecord(name: "copy", hour: record.hour, keyIdentifier: record.keyIdentifier, sealed: record.sealed)
+            try await sut.receive([copy]).execute()
+            let kept = try await sut.entries(in: interval).execute()
             try await sut.updateTriggers(of: entry, to: triggers).execute()
             let actual = try await sut.entries(in: interval).execute()
 
+            #expect(kept == [entry, entry])
             #expect(actual == expected)
         }
     }

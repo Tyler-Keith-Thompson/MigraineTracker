@@ -111,8 +111,7 @@
   },
   "lookupelsewhere": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineReceiverTests/aMigraineIsLookedUpAmongThoseThatStartedAtTheSameMoment()",
-      "MigraineReceiverTests/aMigraineTheLogAlreadyHoldsIsNotLoggedAgain()"
+      "MigraineReceiverTests/aMigraineIsLookedUpAmongThoseThatStartedAtTheSameMoment()"
     ]
   },
   "anysamestartskips": {
@@ -140,7 +139,6 @@
   },
   "idsnotinserted": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineReceiverTests/aMigraineDeletedOnThePhoneIsNotKeptAgainWhenTheWatchSendsItAgainButIsAcknowledged()",
       "MigraineReceiverTests/aMigraineTheLogAlreadyHoldsHasItsIdentifierKeptAndIsAcknowledged()",
       "MigraineReceiverTests/aMigraineWhoseIdentifierCouldNotBeKeptGetsNoReceipt()"
     ]
@@ -1131,16 +1129,6 @@
       "PressureReadingBatchTests/userInfoLaidOutByHandReadsBackAsItsReadings()",
       "WatchInboxTests/aBatchOfReadingsGoesToTheReadingsReceiverAlone()",
       "WatchInboxTests/eachDeliveryWaitsUntilTheOneBeforeItIsKept()"
-    ]
-  },
-  "keepheldignored": {
-    "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineSenderKeepTests/aMigraineTheWatchsLogHoldsAlreadyIsSentAgainButNotKeptTwice()"
-    ]
-  },
-  "keepanyheldskips": {
-    "//Tests/WatchTransferTests:WatchTransferTests": [
-      "MigraineSenderKeepTests/anotherMigraineAtTheSameStartDoesntStopItBeingKept()"
     ]
   },
   "keepnotsent": {

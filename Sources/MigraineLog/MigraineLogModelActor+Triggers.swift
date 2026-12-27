@@ -2,8 +2,8 @@ import Foundation
 
 extension MigraineLogModelActor {
     // Found as a removal finds its entry, among the records filed in the hour the entry started in,
-    // and for the same reasons: every copy changes, as an entry appended twice is one migraine kept
-    // twice, and a record in that hour that won't open throws, as it may be the very entry asked
+    // and for the same reasons: every copy changes, as a log can hold one entry in more than one
+    // record, and a record in that hour that won't open throws, as it may be the very entry asked
     // for. What else the entry holds is taken from the record, not from the entry passed, so a caller
     // holding an older copy changes nothing but the triggers. Apart from the actor's own file, whose
     // planted bugs count the occurrences of what it holds.

@@ -346,11 +346,9 @@ MUTANTS = [
     # The mutant before this one wraps the first `.iPhone`; the received reading's is the second.
     Mutant("receivedasipad", "PressureReadingBatch.swift", ".iPhone", "DeviceFamily.iPad", nth=1),
 
-    # A migraine the person logged by answering a question on the watch (keep(_:)): kept once in the
-    # watch's log, whatever else started then, and sent.
+    # A migraine the person logged by answering a question on the watch (keep(_:)): kept in the
+    # watch's log, which keeps it once, and sent.
     Mutant("keepnotappended", S, "try await migraineLog.append(entry).execute()", "", mode="stmt", nth=0),
-    Mutant("keepheldignored", S, "!held.contains(where: { $0.id == entry.id })", "true"),
-    Mutant("keepanyheldskips", S, "$0.id == entry.id", "true"),
     Mutant("keepnotsent", S, "await sender.send(entry)", "", mode="stmt"),
 
     # An answer to a question as it travels to the iPhone.
