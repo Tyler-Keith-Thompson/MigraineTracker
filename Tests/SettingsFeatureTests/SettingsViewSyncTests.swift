@@ -2,6 +2,7 @@ import Afluent
 import AfluentTesting
 import Announcements
 import CalendarService
+import Clocks
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
@@ -106,6 +107,7 @@ struct SettingsViewSyncTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -196,6 +198,7 @@ struct SettingsViewSyncTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let release = SingleValueSubject<Void>()
                 let deviceSync = MockDeviceSync()
@@ -297,6 +300,7 @@ struct SettingsViewSyncTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -388,6 +392,7 @@ struct SettingsViewSyncTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -480,6 +485,7 @@ struct SettingsViewSyncTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let (updates, continuation) = AsyncStream.makeStream(of: SyncStatus.self)
                 let deviceSync = MockDeviceSync()

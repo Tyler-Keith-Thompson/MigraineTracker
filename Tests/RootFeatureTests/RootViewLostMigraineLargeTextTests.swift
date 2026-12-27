@@ -149,6 +149,7 @@ struct RootViewLostMigraineLargeTextTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -354,6 +355,7 @@ struct RootViewLostMigraineLargeTextTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -570,6 +572,7 @@ struct RootViewLostMigraineLargeTextTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)

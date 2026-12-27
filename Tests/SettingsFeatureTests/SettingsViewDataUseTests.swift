@@ -2,6 +2,7 @@ import Afluent
 import AfluentTesting
 import Announcements
 import CalendarService
+import Clocks
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
@@ -89,6 +90,7 @@ struct SettingsViewDataUseTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -201,6 +203,7 @@ struct SettingsViewDataUseTests {
                     Container.medicationUsePreference.register { medicationUse }
                     let urlOpener = MockURLOpener()
                     given(urlOpener).canOpen(.any).willReturn(true)
+                    Container.settingsClock.register { AnyClock(TestClock()) }
                     Container.settingsURLOpener.register { urlOpener }
                     let deviceSync = MockDeviceSync()
                     given(deviceSync)
@@ -213,8 +216,13 @@ struct SettingsViewDataUseTests {
                     Container.healthService.register { healthService }
                     let expectedWords = switch source {
                     case .calendar: "To remove Headfront's access for good, turn off Calendars for Headfront in Settings."
-                    case .health, .medications:
+                    case .health:
                         "To remove Headfront's access for good, open the Health app, tap your picture, then Apps, then Headfront."
+                    case .medications:
+                        """
+                        To remove Headfront's access for good, open Medications in the Health app, pick each one, tap Data \
+                        Sources & Access, then turn Headfront off.
+                        """
                     }
                     var actualValue: String?
                     var actualWords: String?
@@ -320,6 +328,7 @@ struct SettingsViewDataUseTests {
                     Container.medicationUsePreference.register { medicationUse }
                     let urlOpener = MockURLOpener()
                     given(urlOpener).canOpen(.any).willReturn(true)
+                    Container.settingsClock.register { AnyClock(TestClock()) }
                     Container.settingsURLOpener.register { urlOpener }
                     let deviceSync = MockDeviceSync()
                     given(deviceSync)
@@ -437,6 +446,7 @@ struct SettingsViewDataUseTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -547,6 +557,7 @@ struct SettingsViewDataUseTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -650,6 +661,7 @@ struct SettingsViewDataUseTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -758,6 +770,7 @@ struct SettingsViewDataUseTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true).open(.any).willProduce { url in try? opened.send(url) }
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -865,6 +878,7 @@ struct SettingsViewDataUseTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(false)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -968,6 +982,7 @@ struct SettingsViewDataUseTests {
                     Container.medicationUsePreference.register { medicationUse }
                     let urlOpener = MockURLOpener()
                     given(urlOpener).canOpen(.any).willReturn(true)
+                    Container.settingsClock.register { AnyClock(TestClock()) }
                     Container.settingsURLOpener.register { urlOpener }
                     let deviceSync = MockDeviceSync()
                     given(deviceSync)
@@ -1079,6 +1094,7 @@ struct SettingsViewDataUseTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)

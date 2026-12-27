@@ -20,8 +20,14 @@ extension DataUseSwitched.Source {
     var removalWords: String {
         switch self {
         case .calendar: "To remove Headfront's access for good, turn off Calendars for Headfront in Settings."
-        case .health, .medications:
+        case .health:
             "To remove Headfront's access for good, open the Health app, tap your picture, then Apps, then Headfront."
+        // Health's list of apps leaves out one that reads only medications.
+        case .medications:
+            """
+            To remove Headfront's access for good, open Medications in the Health app, pick each one, tap Data Sources & \
+            Access, then turn Headfront off.
+            """
         }
     }
 

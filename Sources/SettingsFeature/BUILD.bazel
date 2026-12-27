@@ -35,6 +35,7 @@ swift_library(
         "@swiftpkg_traffluent//:SwiftUITracking",
         "@swiftpkg_traffluent//:Trackers",
         "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_swift_clocks//:Clocks",
     ],
     target_compatible_with = ["@platforms//os:ios"],
     visibility = ["//visibility:public"],

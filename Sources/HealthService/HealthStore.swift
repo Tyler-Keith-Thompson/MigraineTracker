@@ -98,7 +98,8 @@ package protocol HealthStore: Sendable {
     func samples(of type: HealthDataType, in interval: DateInterval) async throws -> [HealthSample]
 
     /// Asks the person, with HealthKit's own sheet, which of the medications they keep in Health
-    /// the app may read the doses of. The sheet shows each time, so the person can change which.
+    /// the app may read the doses of. The sheet shows only while Health holds a medication the person
+    /// hasn't decided on, or no medication at all; otherwise this returns at once.
     ///
     /// - Throws: ``HealthServiceError/unavailable`` when the device keeps no Health data, or
     ///   ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't ask.

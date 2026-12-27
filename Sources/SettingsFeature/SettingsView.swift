@@ -1,5 +1,6 @@
 import Announcements
 import CalendarService
+import Clocks
 import CloudSync
 import DependencyInjection
 import DesignSystem
@@ -33,7 +34,8 @@ import UsageAnalytics
 /// Data and permissions holds "Use your calendar", which asks the person, with the system's
 /// question, to let the app read how busy each day of their calendar is; "Use your Health data for
 /// predictions", which asks with HealthKit's sheet; and "Use your medications for predictions",
-/// which shows HealthKit's sheet of their medications to pick from. Each then says where it stands
+/// which shows HealthKit's sheet of their medications to pick from, or, when HealthKit shows none, says
+/// so and where to change which. Each then says where it stands
 /// and, once granted, shows a switch of the app's own (``DataUseControls``), on until the person
 /// turns it off, and where to remove the access for good. Turning a switch back on reads again
 /// without asking, unless iOS says the person was never asked, when the section offers to ask.
@@ -72,6 +74,7 @@ public struct SettingsView: View {
     @ConstructorInjected(Container.healthUsePreference) private var healthUsePreference: HealthUsePreference
     @ConstructorInjected(Container.medicationUsePreference) private var medicationUsePreference: MedicationUsePreference
     @ConstructorInjected(Container.settingsURLOpener) private var urlOpener: URLOpener
+    @ConstructorInjected(Container.settingsClock) private var clock: AnyClock<Duration>
     @ConstructorInjected(Container.quietHoursPreference) private var quietHoursPreference: QuietHoursPreference
     @ConstructorInjected(Container.optionalFeaturePreference) private var featurePreference: OptionalFeaturePreference
     @ConstructorInjected(Container.migraineRiskService) private var riskService: MigraineRiskService
@@ -223,8 +226,8 @@ public struct SettingsView: View {
             return await step.outcome(healthService: healthService)
         } words: { $0.words(isOn: inUse.contains(.health)) }
         .following($medicationStep, announcements: announcements) { step in
-            if step == .asking { useAsked(.medications) }
-            return await step.outcome(healthService: healthService)
+            if case .asking = step { useAsked(.medications) }
+            return await step.outcome(healthService: healthService, clock: clock)
         } words: { $0.words(isOn: inUse.contains(.medications)) }
         // A switch flipped elsewhere shows here too.
         .task { for await isOn in calendarUsePreference.updates() { inUse.set(.calendar, included: isOn) } }
@@ -306,7 +309,7 @@ public struct SettingsView: View {
             set: { shows in
                 guard !shows else { return }
                 (page, lastPick) = (nil, nil)
-                if medicationStep == .noneSharedAfterTap { medicationStep = .noneShared }
+                medicationStep = medicationStep.withoutAnswer
             }
         )
     }
@@ -357,7 +360,8 @@ extension SettingsView {
         case .health:
             if healthStep == .inUse { healthStep = .confirming }
         case .medications:
-            if case .shared(let count) = medicationStep { medicationStep = .confirming(count: count) }
+            // A question already up reads the access again itself.
+            if !medicationStep.isBusy, let count = medicationStep.sharedCount { medicationStep = .confirming(count: count) }
         }
     }
 

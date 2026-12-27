@@ -63,8 +63,8 @@ extension PermissionStep {
         }
     }
 
-    // None shared reads as not asked: HealthKit's sheet shows again each time, so asking again is
-    // how the person picks some.
+    // None shared reads as not asked: HealthKit asks again about any medication the person
+    // hasn't decided on, so asking again can still get some.
     /// Where the medications page stands once the access is `access`.
     init(_ access: MedicationAccess) {
         switch access {

@@ -2,6 +2,7 @@ import Afluent
 import AfluentTesting
 import Announcements
 import CalendarService
+import Clocks
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
@@ -90,6 +91,7 @@ struct SettingsViewAskAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -185,6 +187,7 @@ struct SettingsViewAskAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -235,7 +238,13 @@ struct SettingsViewAskAnnouncementTests {
     // same call it makes as the page opens, which announces nothing.
     @Test(arguments: [
         (HealthServiceError?.none, "Headfront reads the doses of 2 medications you share."),
-        (.cannotAuthorize, "Health couldn't ask just now. Try again."),
+        (
+            .cannotAuthorize,
+            """
+            Health couldn't show its list just now. Try again. \
+            To change which Headfront reads, open Medications in the Health app, pick one, then tap Data Sources & Access.
+            """
+        ),
         (.unavailable, "This device keeps no Health data.")
     ])
     func askingForTheMedicationsAnnouncesHowManyAreSharedOrTheFailure(failure: HealthServiceError?, expectedWords: String) async throws {
@@ -289,6 +298,7 @@ struct SettingsViewAskAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -399,6 +409,8 @@ struct SettingsViewAskAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                let clock = TestClock()
+                Container.settingsClock.register { AnyClock(clock) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -412,7 +424,13 @@ struct SettingsViewAskAnnouncementTests {
                     .medicationAccess().willProduce {
                         DeferredTask { asked.withLock { $0 } ? MedicationAccess.noneShared : before }.eraseToAnyUnitOfWork()
                     }
-                    .requestMedicationAuthorization().willProduce { DeferredTask { asked.withLock { $0 = true } }.eraseToAnyUnitOfWork() }
+                    // The person takes five seconds over HealthKit's sheet, which it shows.
+                    .requestMedicationAuthorization().willProduce {
+                        DeferredTask {
+                            await clock.advance(by: .seconds(5))
+                            asked.withLock { $0 = true }
+                        }.eraseToAnyUnitOfWork()
+                    }
                 Container.healthService.register { healthService }
                 let expectedWords = "No medications shared."
                 var shownAsThePageOpened = true
@@ -545,6 +563,7 @@ struct SettingsViewAskAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -645,6 +664,7 @@ struct SettingsViewAskAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -768,6 +788,7 @@ struct SettingsViewAskAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)

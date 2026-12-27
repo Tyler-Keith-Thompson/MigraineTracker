@@ -3,6 +3,7 @@ import AfluentTesting
 import Announcements
 import BazelSnapshotTesting
 import CalendarService
+import Clocks
 import CloudSync
 import DependencyInjection
 import HealthService
@@ -75,6 +76,7 @@ struct SettingsViewCalendarSnapshotTests {
             Container.medicationUsePreference.register { medicationUse }
             let urlOpener = MockURLOpener()
             given(urlOpener).canOpen(.any).willReturn(true)
+            Container.settingsClock.register { AnyClock(TestClock()) }
             Container.settingsURLOpener.register { urlOpener }
             let deviceSync = MockDeviceSync()
             given(deviceSync)
@@ -204,6 +206,7 @@ struct SettingsViewCalendarSnapshotTests {
             Container.medicationUsePreference.register { medicationUse }
             let urlOpener = MockURLOpener()
             given(urlOpener).canOpen(.any).willReturn(true)
+            Container.settingsClock.register { AnyClock(TestClock()) }
             Container.settingsURLOpener.register { urlOpener }
             let deviceSync = MockDeviceSync()
             given(deviceSync)
@@ -333,6 +336,7 @@ struct SettingsViewCalendarSnapshotTests {
             Container.medicationUsePreference.register { medicationUse }
             let urlOpener = MockURLOpener()
             given(urlOpener).canOpen(.any).willReturn(true)
+            Container.settingsClock.register { AnyClock(TestClock()) }
             Container.settingsURLOpener.register { urlOpener }
             let deviceSync = MockDeviceSync()
             given(deviceSync)

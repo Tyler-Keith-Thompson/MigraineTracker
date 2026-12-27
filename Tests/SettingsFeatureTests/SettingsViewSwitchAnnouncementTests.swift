@@ -2,6 +2,7 @@ import Afluent
 import AfluentTesting
 import Announcements
 import CalendarService
+import Clocks
 import CloudSync
 import ConcurrencyExtras
 import DependencyInjection
@@ -93,6 +94,7 @@ struct SettingsViewSwitchAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -184,6 +186,7 @@ struct SettingsViewSwitchAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -289,6 +292,7 @@ struct SettingsViewSwitchAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -403,6 +407,7 @@ struct SettingsViewSwitchAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let (updates, update) = AsyncStream.makeStream(of: SyncStatus.self)
                 let deviceSync = MockDeviceSync()
@@ -501,6 +506,7 @@ struct SettingsViewSwitchAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let pass = SingleValueSubject<SyncStatus>()
                 let asks = Mutex(0)
@@ -631,6 +637,7 @@ struct SettingsViewSwitchAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -729,6 +736,7 @@ struct SettingsViewSwitchAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)
@@ -849,6 +857,7 @@ struct SettingsViewSwitchAnnouncementTests {
                 Container.medicationUsePreference.register { medicationUse }
                 let urlOpener = MockURLOpener()
                 given(urlOpener).canOpen(.any).willReturn(true)
+                Container.settingsClock.register { AnyClock(TestClock()) }
                 Container.settingsURLOpener.register { urlOpener }
                 let deviceSync = MockDeviceSync()
                 given(deviceSync)

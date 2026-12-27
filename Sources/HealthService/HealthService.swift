@@ -140,10 +140,13 @@ public protocol HealthService: Sendable {
     func medicationAccess() -> any AsynchronousUnitOfWork<MedicationAccess>
 
     /// Asks the person, with HealthKit's own sheet, which of their medications the app may read the
-    /// doses of for its predictions, as work that runs when it is executed. The sheet shows each
-    /// time, so the person can change which. The app never writes a medication or a dose.
+    /// doses of for its predictions, as work that runs when it is executed. HealthKit asks about
+    /// each medication once: the sheet shows while Health holds one the person hasn't decided on, or
+    /// holds no medication at all; otherwise the work ends within hundredths of a second without it, and the person changes
+    /// which in the Health app. The app never writes a medication or a dose.
     ///
-    /// - Returns: Work that ends once the person has answered, and throws
+    /// - Returns: Work that ends once the person has answered, or at once when the sheet doesn't show, and
+    ///   throws
     ///   ``HealthServiceError/unavailable`` when the device keeps no Health data,
     ///   ``HealthServiceError/cannotAuthorize`` when HealthKit couldn't ask, or `CancellationError`
     ///   when it was cancelled. ``medicationAccess()`` says what the person picked.

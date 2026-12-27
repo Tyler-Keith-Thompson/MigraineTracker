@@ -3,6 +3,7 @@ import AfluentTesting
 import Announcements
 import BazelSnapshotTesting
 import CalendarService
+import Clocks
 import CloudSync
 import DependencyInjection
 import DesignSystem
@@ -78,6 +79,7 @@ struct SettingsViewIPadSnapshotTests {
             Container.medicationUsePreference.register { medicationUse }
             let urlOpener = MockURLOpener()
             given(urlOpener).canOpen(.any).willReturn(true)
+            Container.settingsClock.register { AnyClock(TestClock()) }
             Container.settingsURLOpener.register { urlOpener }
             // Followed once the screen is up, which shows it is live and hears the inspections below.
             let listening = SingleValueSubject<Void>()

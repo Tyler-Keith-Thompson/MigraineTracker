@@ -89,4 +89,84 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(pressure.waitForExistence(timeout: 10))
         XCTAssertEqual(app.state, .runningForeground)
     }
+
+    // The units picked in Settings show on Home, and what is tapped there answers the first tap, however
+    // soon it comes: "Log another kind of pain" and "I have a migraine", pinned over the bar, then the
+    // bar's four tabs. The figure comes from the debug drawer's sample week, as the simulator has no
+    // barometer and no location for the weather, and the drawer clears it at the end. The onboarding's
+    // pages are passed as seen on the command line, which keeps nothing, so the test runs alone or
+    // beside the other, in any order.
+    @MainActor
+    func testTheUnitsPickedShowOnHomeAndItsButtonsAnswerTheFirstTap() {
+        let app = XCUIApplication()
+        let pages = "weather,pressure,headfront,motion,location,sharing,notifications,health,medications,calendar,sync,mainKind"
+        app.launchArguments = ["-onboardingPagesSeen", "(\(pages))"]
+        app.launch()
+        let pressure = app.descendants(matching: .any)["pressure"]
+        XCTAssertTrue(pressure.waitForExistence(timeout: 30))
+        // Control-D opens the drawer, where the week is seeded.
+        app.typeKey("d", modifierFlags: .control)
+        let filter = app.textFields["Filter plugins and actions"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 10))
+        filter.tap()
+        filter.typeText("Sample Data\n")
+        // The iPhone's drawer lists the plugins, each opened by a tap; the iPad's shows each one open.
+        let seed = app.buttons["Seed a Week…, asks before adding sample pressure and migraines"]
+        if !seed.waitForExistence(timeout: 3) {
+            app.buttons["Sample Data"].tap()
+        }
+        // Refused while the launch still looks for a data key from another device, so tried again.
+        let seeded = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Status, Seeded'")).firstMatch
+        for _ in 0 ..< 6 where !seeded.exists {
+            seed.tap()
+            app.buttons["Add Sample Week to the history and migraine log"].tap()
+            _ = seeded.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(seeded.exists)
+        // The first match dims the whole screen beside the drawer; the last is the drawer's own ×.
+        let closeDrawer = app.buttons.matching(identifier: "Close the debug drawer")
+        closeDrawer.element(boundBy: closeDrawer.count - 1).tap()
+        XCTAssertTrue(closeDrawer.firstMatch.waitForNonExistence(timeout: 5))
+
+        // Each unit twice, with no pause the first time and a second the next, ending on the units a
+        // fresh install in the US starts with.
+        let rounds: [(pressure: String, temperature: String, words: String, pause: TimeInterval)] = [
+            ("Hectopascals", "Celsius", "hectopascals", 0), ("Inches of mercury", "Fahrenheit", "inches of mercury", 0),
+            ("Hectopascals", "Celsius", "hectopascals", 1), ("Inches of mercury", "Fahrenheit", "inches of mercury", 1)
+        ]
+        for round in rounds {
+            app.buttons["Settings"].tap()
+            app.buttons["settingsUnits"].tap()
+            app.buttons[round.temperature].tap()
+            XCTAssertTrue(app.staticTexts["Every temperature now shows in degrees \(round.temperature)."].waitForExistence(timeout: 5))
+            app.buttons[round.pressure].tap()
+            XCTAssertTrue(app.staticTexts["Every pressure now shows in \(round.words)."].waitForExistence(timeout: 5))
+
+            app.buttons["Home"].tap()
+            Thread.sleep(forTimeInterval: round.pause)
+            app.buttons["Log another kind of pain"].tap()
+            XCTAssertTrue(app.staticTexts["What kind of pain?"].waitForExistence(timeout: 5))
+            app.buttons["I have a migraine"].tap()
+            let undo = app.buttons["Undo the migraine just logged"]
+            XCTAssertTrue(undo.waitForExistence(timeout: 5))
+            undo.tap()
+            XCTAssertTrue(app.staticTexts["Migraine removed"].waitForExistence(timeout: 10))
+            XCTAssertTrue(pressure.label.hasPrefix("Air pressure ") && pressure.label.contains(round.words), pressure.label)
+
+            for tab in ["History", "Insights", "Settings", "Home"] {
+                app.buttons[tab].tap()
+                XCTAssertTrue(app.buttons[tab].wait(for: \.isSelected, toEqual: true, timeout: 5), tab)
+            }
+        }
+
+        app.typeKey("d", modifierFlags: .control)
+        let clear = app.buttons["Clear History and Migraines…, asks before deleting"]
+        // The drawer opens on the page it was closed on, or on its list.
+        if !clear.waitForExistence(timeout: 5) {
+            app.buttons["Sample Data"].tap()
+        }
+        clear.tap()
+        app.buttons["Delete All pressure readings and migraines"].tap()
+        XCTAssertTrue(clear.waitForExistence(timeout: 10))
+    }
 }
