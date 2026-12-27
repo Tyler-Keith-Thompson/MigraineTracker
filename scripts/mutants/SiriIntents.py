@@ -22,12 +22,10 @@ F = "NamedPainFinder.swift"
 R = "RiskAnswer.swift"
 A = "PressureAnswer.swift"
 W = "PressureWords.swift"
-G = "IntentGate.swift"
 I = "LogPainIntent.swift"
 E = "LogEarlierPainIntent.swift"
 N = "NamedPain.swift"
 D = "DeviceLock.swift"
-T = "SpokenTime.swift"
 C = "CurrentHourWeather.swift"
 LW = "LimitedWait.swift"
 
@@ -39,7 +37,7 @@ MUTANTS = [
     Mutant("nowrefused", L, "entry.start <= now", "entry.start < now"),
     Mutant("repeatunasked", L, "try await confirm()", None, mode="stmt"),
     Mutant("cancelledsaves", L, "!cancelled.isCompleted", "true"),
-    Mutant("notcopiedtohealth", L, "saved?.abandon(health: health, unkept: unkept, queue: healthQueue)", None, mode="stmt"),
+    Mutant("notcopiedtohealth", L, "HealthSync.save(entry, to: health, records: records, on: healthQueue)", None, mode="stmt"),
     # An entry saved, whose answer a cancellation loses. Before the mutants of the same sentence.
     Mutant("cancellationlosestheanswer", L,
            '        return "Logged \\(namesKind ? entry.kind.nounPhrase : "your pain") \\(when). You can delete it in Headfront\'s History."',
@@ -56,11 +54,6 @@ MUTANTS = [
     Mutant("queuenotshared", L, "Factory(scope: .cached) { SerialTaskQueue() }", "Factory { SerialTaskQueue() }"),
     Mutant("startmoves", L, "save(entry, unlessRepeated: false)",
            "save(MigraineEntry(start: start ?? wallClock.now, kind: entry.kind), unlessRepeated: false)"),
-    # The time a past moment is told by.
-    Mutant("todayneverso", T, "calendar.isDate(date, inSameDayAs: now)", "false"),
-    Mutant("yesterdayneverso", T, "calendar.isDate(date, inSameDayAs: yesterday)", "false"),
-    Mutant("yearalwayssaid", T, "isThisYear ? day : day.year()", "day.year()"),
-    Mutant("yearneversaid", T, "isThisYear ? day : day.year()", "day"),
     # The names offered.
     Mutant("everynamelost", F, "PainKind.Category.present(in: entries)", "PainKind.Category.present(in: [MigraineEntry]())"),
     Mutant("unreadablelogoffersnone", F, "throw error", "return []", mode="stmt"),
@@ -85,28 +78,21 @@ MUTANTS = [
     Mutant("notreadagain", A, "readings = try await self.readings(until: now)", None, mode="stmt"),
     Mutant("anyagetold", A, "$0.timestamp >= now.addingTimeInterval(-oldestAge)", "true"),
     Mutant("oldesttold", A, "$0.timestamp < $1.timestamp", "$0.timestamp > $1.timestamp"),
-    Mutant("forecastforold", A, "words.isOld(latest, now: now)", "false"),
+    Mutant("forecastforold", A, "WeatherAge.isStale(latest.timestamp, now: now)", "false"),
     # The pressure's words.
-    Mutant("staleatthree", W, "now.timeIntervalSince(reading.timestamp) > Self.staleAge", "now.timeIntervalSince(reading.timestamp) >= Self.staleAge"),
-    Mutant("directionflipped", W, 'rounded < 0 ? "down" : "up"', 'rounded < 0 ? "up" : "down"'),
-    Mutant("nochangenever", W, "rounded == 0", "false"),
-    Mutant("sizesigned", W, "abs(rounded.value)", "rounded.value"),
     Mutant("alwaystoday", W, "calendar.isDate(time, inSameDayAs: now)", "true"),
     Mutant("alwaystomorrow", W, "calendar.isDate(time, inSameDayAs: now)", "false"),
-    Mutant("agenevergiven", W, 'isOld ? "The newest weather is \\(age(of: latest, now: now)) old." : nil', "nil"),
-    Mutant("waswhilenew", W, 'isOld ? "was" : "is"', '"was"'),
     Mutant("locationunsaid", W,
            'needsLocation ? "It doesn\'t know where you are yet, so it can\'t get the weather." : "Open it while you\'re online to get one."',
            '"Open it while you\'re online to get one."'),
     Mutant("locationunsaidwithabarometer", W, 'needsLocation ? "Headfront doesn\'t know where you are yet, so it can\'t get the weather." : nil', "nil"),
     # A limit that cancels the work it stops waiting for.
     Mutant("limitcancelsthework", LW, "ended.timeout(limit, clock: clock).execute()", "timeout(limit, clock: clock).execute()"),
-    # The gate, each intent and the query that wait at it, and what the intent hands on.
+    # Each intent and the query wait at the gate (IntentSupport), and what the intent hands on.
     Mutant("logpaindoesnotwait", I, "try await gate.waitUntilOpen()", None, mode="stmt"),
     Mutant("logearlierpaindoesnotwait", E, "try await gate.waitUntilOpen()", None, mode="stmt"),
     Mutant("riskdoesnotwait", "RiskIntent.swift", "try await gate.waitUntilOpen()", None, mode="stmt"),
     Mutant("pressuredoesnotwait", "PressureIntent.swift", "try await gate.waitUntilOpen()", None, mode="stmt"),
     Mutant("namedpaindoesnotwait", N, "try await gate.waitUntilOpen()", None, mode="stmt"),
-    Mutant("gateneveropens", G, "isOpen.send(true)", None, mode="stmt"),
     Mutant("fixedovernamed", I, "named?.kind ?? kind?.kind", "kind?.kind ?? named?.kind"),
 ]

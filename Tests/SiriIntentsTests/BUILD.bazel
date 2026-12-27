@@ -18,6 +18,7 @@ swift_library(
     tags = ["debug-only"],
     deps = [
         "//Sources/SiriIntents",
+        "//Sources/IntentSupport",
         "//Sources/PressureTrend",
         "//Sources/MigraineLog",
         "//Sources/MigraineLogging",
@@ -74,6 +75,7 @@ swift_library(
     target_compatible_with = ["@platforms//os:ios"],
     deps = [
         "//Sources/SiriIntents",
+        "//Sources/IntentSupport",
         "//Sources/PressureTrend",
         "//Sources/MigraineLog",
         "//Sources/MigraineLogging",

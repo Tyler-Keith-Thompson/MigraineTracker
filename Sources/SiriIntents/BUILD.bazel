@@ -19,6 +19,7 @@ swift_library(
         ],
     }),
     deps = [
+        "//Sources/IntentSupport",
         "//Sources/RiskWords",
         "//Sources/MigraineLog",
         "//Sources/MigraineLogging",
@@ -45,6 +46,7 @@ docc_archive(
     module = ":SiriIntents",
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
+        "//Sources/IntentSupport:IntentSupportDocumentation",
         "//Sources/RiskWords:RiskWordsDocumentation",
         "//Sources/MigraineLog:MigraineLogDocumentation",
         "//Sources/MigraineLogging:MigraineLoggingDocumentation",

@@ -12,6 +12,7 @@ import EnvelopeEncryption
 import Foundation
 import HistoryBackfill
 import Hunches
+import IntentSupport
 import MigraineLog
 import MigraineLogging
 import MigraineRiskService

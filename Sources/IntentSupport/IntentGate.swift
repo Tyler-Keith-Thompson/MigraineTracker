@@ -27,7 +27,7 @@ public struct IntentGate: Sendable {
     /// Returns once the gate is open.
     ///
     /// - Throws: `CancellationError` when the task is cancelled first.
-    func waitUntilOpen() async throws {
+    package func waitUntilOpen() async throws {
         for try await isOpen in isOpen where isOpen {
             return
         }

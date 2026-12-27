@@ -2,6 +2,7 @@
     import AppIntents
     import DependencyInjection
     import Foundation
+    import IntentSupport
 
     /// Says the air pressure, its trend and the forecast's day ahead, without opening the app.
     ///

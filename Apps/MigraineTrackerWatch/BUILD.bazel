@@ -1,5 +1,6 @@
 load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
 load("@rules_apple//apple:watchos.bzl", "watchos_application")
+load("//tools:python_test.bzl", "python_test")
 load("//tools:swift_rules.bzl", "swift_library")
 
 # The watch app's own code: its composition root.
@@ -18,6 +19,11 @@ swift_library(
         # The one screen: the pressure, and the log button with Undo; and the risk questions'
         # responder, registered in MigraineTrackerWatchApp.swift.
         "//Sources/WatchHomeFeature",
+        # The gate Siri's intents wait at, opened once the stores above are registered
+        # (MigraineTrackerWatchApp.swift), and the intents themselves, which no code here names: the
+        # system finds them in the binary by the names in the metadata.
+        "//Sources/IntentSupport",
+        "//Sources/WatchSiriIntents",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
     ],
 )
@@ -29,6 +35,10 @@ swift_library(
 # WATCHOS_MINIMUM in scripts/modules.py (`just modules` checks).
 watchos_application(
     name = "MigraineTrackerWatch",
+    # Siri's phrases and the intents behind them, read out of the module's sources into the app's
+    # Metadata.appintents, which is all Siri on the watch knows of them (app_intents_test). rules_apple
+    # reads one module alone, so every intent lives in it; the iPhone app's live in SiriIntents.
+    app_intents = ["//Sources/WatchSiriIntents"],
     bundle_id = "io.github.tyler-keith-thompson.migrainetracker.watchkitapp",
     # The complications and the Smart Stack widget.
     extensions = ["//Apps/MigraineTrackerWatchWidget"],
@@ -105,3 +115,11 @@ exports_files([
     "Distribution.entitlements",
     "Info.plist",
 ])
+
+# The watch app's intents, phrases and App Shortcuts, read out of the built app.
+python_test(
+    name = "app_intents_test",
+    size = "medium",
+    src = "app_intents_test.py",
+    data = [":MigraineTrackerWatch"],
+)

@@ -438,38 +438,6 @@
       "HealthSyncReplaceTests/anotherKindThatBecomesAMigraineIsWrittenWithNothingRemoved()"
     ]
   },
-  "repeatneverfound": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "RepeatLookupTests/anEntryOfTheKindWithinTwoHoursEitherSideIsARepeat()",
-      "RepeatLookupTests/ofTwoRepeatsTheNewestIsGiven()"
-    ]
-  },
-  "anyentryrepeats": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "RepeatLookupTests/anEntryFurtherAwayOrOfAnotherKindIsNoRepeat()"
-    ]
-  },
-  "limitignored": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "RepeatLookupTests/theLogIsWaitedForAsLongAsTheCallerSays()"
-    ]
-  },
-  "oldestrepeatgiven": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "RepeatLookupTests/ofTwoRepeatsTheNewestIsGiven()"
-    ]
-  },
-  "repeatbeforemissed": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "RepeatLookupTests/anEntryOfTheKindWithinTwoHoursEitherSideIsARepeat()",
-      "RepeatLookupTests/ofTwoRepeatsTheNewestIsGiven()"
-    ]
-  },
-  "repeataftermissed": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "RepeatLookupTests/anEntryOfTheKindWithinTwoHoursEitherSideIsARepeat()"
-    ]
-  },
   "lostentryunreported": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "LostMigrainesTests/aSaveThatFailsAfterTheScreenLeftIsLost()",

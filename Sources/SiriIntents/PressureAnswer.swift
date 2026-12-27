@@ -3,6 +3,7 @@ import BarometerService
 import Clocks
 import DependencyInjection
 import Foundation
+import IntentSupport
 import MigraineLog
 import os
 import PressureHistory
@@ -57,7 +58,7 @@ struct PressureAnswer: Sendable {
                 return words.sentence(barometer: barometer, needsLocation: needsLocation, now: now)
             }
             let tendency = PressureTendency(readings: readings.filter { $0.source == .weather }, at: latest.timestamp)
-            let outlook = words.isOld(latest, now: now) ? nil : try await outlook(from: latest, now: now)
+            let outlook = WeatherAge.isStale(latest.timestamp, now: now) ? nil : try await outlook(from: latest, now: now)
             return words.sentence(latest, tendency: tendency, outlook: outlook, now: now)
         } catch let error as PressureHistoryError {
             // Payload-free, so it names the failure and carries no reading.

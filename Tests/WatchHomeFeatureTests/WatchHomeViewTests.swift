@@ -43,6 +43,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 Container.migraineLogClock.register { MockWallClock() }
@@ -85,6 +86,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 let clock = MockWallClock()
@@ -141,6 +143,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 let clock = MockWallClock()
@@ -208,6 +211,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 let clock = MockWallClock()
@@ -265,6 +269,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 let clock = MockWallClock()
@@ -328,6 +333,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 let clock = MockWallClock()
@@ -388,6 +394,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 let clock = MockWallClock()
@@ -438,6 +445,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 Container.migraineLogClock.register { MockWallClock() }
@@ -478,6 +486,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 let clock = MockWallClock()
@@ -535,6 +544,7 @@ struct WatchHomeViewTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 Container.watchTransferClock.register { AnyClock(TestClock()) }
                 let clock = MockWallClock()

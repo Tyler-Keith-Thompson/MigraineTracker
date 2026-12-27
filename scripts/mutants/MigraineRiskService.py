@@ -398,7 +398,7 @@ MUTANTS = [
     Mutant("publicinitswitchesoff", S, ".allOn", "DataUse(calendar: false, health: true, medications: true)", nth=0),
     # The answers: Yes logs the kind and copies it to Health, No is kept sealed.
     Mutant("noatquestionstime", AH, "_MigraineRiskService.wholeHour(before: askedAt)", "askedAt"),
-    Mutant("yesnothealth", AH, "HealthSync.save(entry, to: health, unkept: unkept, on: healthQueue)", "", mode="stmt"),
+    Mutant("yesnothealth", AH, "HealthSync.save(entry, to: health, records: HealthSyncRecords(unkept: unkept, removals: removals), on: healthQueue)", "", mode="stmt"),
     Mutant("yesnotunkept", AH, "unkept.insert(entry)", "true"),
     # A Yes logs nothing the log already holds, nor twice for one question.
     Mutant("yesduplicatenotchecked", AH, "!logged.contains(where: { $0.kind.category == entry.kind.category })", "true"),

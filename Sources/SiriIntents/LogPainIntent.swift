@@ -2,6 +2,7 @@
     import AppIntents
     import DependencyInjection
     import Foundation
+    import IntentSupport
 
     /// Logs pain without opening the app: of the kind said, or else the person's main kind, starting now
     /// unless an earlier start is given.

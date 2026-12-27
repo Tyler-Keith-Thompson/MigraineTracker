@@ -39,7 +39,7 @@ import WatchTransfer
 /// Once a tap logged an entry, the button itself says so, where the person is looking: a check mark
 /// and "Migraine logged at 3:44 PM", with Undo under it, and it logs nothing more until Undo's time
 /// runs out. Then it offers to log again, over the same words, and asks first when that would
-/// probably repeat an entry logged here in the last two hours: "You logged a migraine at 3:44 PM. Log
+/// probably repeat an entry logged on this watch, here or by Siri, in the last two hours: "You logged a migraine at 3:44 PM. Log
 /// another?" An entry that wasn't saved, or was removed or couldn't be, says so under the button. Either
 /// way the answer comes into view without the Digital Crown, VoiceOver says it, and a tap that saved or
 /// failed to save is felt.
@@ -55,12 +55,12 @@ public struct WatchHomeView: View {
     @ConstructorInjected(Container.barometerRecorder) private var recorder: BarometerRecorder
     @ConstructorInjected(Container.migraineLogClock) private var clock: WallClock
     @ConstructorInjected(Container.announcementService) private var announcements: AnnouncementService
+    // What was logged on this watch lately, here or by Siri, which another tap for the same kind may repeat.
+    @ConstructorInjected(Container.recentEntries) private var recentEntries: RecentEntries
     @State private var state = ViewState.waiting
     // Apart from `state`: the log button works whatever the pressure shows, so the screen shows one
     // of each, and one enum of both would need a case for every pair.
     @State private var logState = WatchLogState.ready
-    // What this screen logged lately, which another tap for the same kind may repeat.
-    @State private var recentEntries = RecentEntries()
     // The entry another tap probably repeats, while the screen asks whether to log another. Apart from
     // `logState`, whose Undo time runs on under the question.
     @State private var askingToRepeat: MigraineEntry?
@@ -89,8 +89,8 @@ public struct WatchHomeView: View {
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()
 
-    /// The screen, resolving its migraine sender, barometer, report receiver, recorder, clock
-    /// and announcement service.
+    /// The screen, resolving its migraine sender, barometer, report receiver, recorder, clock,
+    /// announcement service and the record of what was logged lately.
     public init() {}
 
     // The glance first, on the first screen: the figure with the trend's arrow, words and change, the risk

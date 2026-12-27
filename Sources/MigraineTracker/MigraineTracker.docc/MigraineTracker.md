@@ -72,3 +72,5 @@ try await Container.pressureHistoryStore().append([reading]).execute()
 - ``/UsageAnalyticsDrawer``
 - ``/CrashReportingDrawer``
 - ``/SiriIntents``
+- ``/WatchSiriIntents``
+- ``/IntentSupport``

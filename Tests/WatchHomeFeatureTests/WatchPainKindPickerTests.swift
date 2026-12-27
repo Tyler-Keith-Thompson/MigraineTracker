@@ -38,6 +38,7 @@ struct WatchPainKindPickerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -107,6 +108,7 @@ struct WatchPainKindPickerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -165,6 +167,7 @@ struct WatchPainKindPickerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -227,6 +230,7 @@ struct WatchPainKindPickerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -287,6 +291,7 @@ struct WatchPainKindPickerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -340,6 +345,7 @@ struct WatchPainKindPickerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -395,6 +401,7 @@ struct WatchPainKindPickerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }

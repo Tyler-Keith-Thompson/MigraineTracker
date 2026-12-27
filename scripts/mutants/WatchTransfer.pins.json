@@ -1795,5 +1795,52 @@
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "WatchSessionStandInTests/sendingAMessageThrowsUnsupported()"
     ]
+  },
+  "recentnotadded": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/aRemovedEntryIsForgottenAndTheOneBeforeItIsRepeated()",
+      "RecentEntriesTests/anEntryIsRepeatedForTwoHours(age:expected:)",
+      "RecentEntriesTests/anEntryIsRepeatedThoughAnotherKindWasLoggedSince()",
+      "RecentEntriesTests/anEntryWhoseRemovalFailedIsStillRepeated()",
+      "RecentEntriesTests/anyTapsAskAboutTheNewestEntryOfTheKindWithinTwoHours()",
+      "RecentEntriesTests/entriesOverTwoHoursOldAreDropped()",
+      "RecentEntriesTests/ofTwoEntriesOfAKindTheNewestIsRepeated()",
+      "RecentEntriesTests/whatOneHolderOfTheRecordLogsAnotherAsksAbout()"
+    ]
+  },
+  "recentnotremoved": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/aRemovedEntryIsForgottenAndTheOneBeforeItIsRepeated()",
+      "RecentEntriesTests/anyTapsAskAboutTheNewestEntryOfTheKindWithinTwoHours()"
+    ]
+  },
+  "recentneverdropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/entriesOverTwoHoursOldAreDropped()"
+    ]
+  },
+  "recentdroppedattwohours": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/entriesOverTwoHoursOldAreDropped()"
+    ]
+  },
+  "recentanykind": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/anEntryIsRepeatedForTwoHours(age:expected:)",
+      "RecentEntriesTests/anEntryIsRepeatedThoughAnotherKindWasLoggedSince()",
+      "RecentEntriesTests/anyTapsAskAboutTheNewestEntryOfTheKindWithinTwoHours()",
+      "RecentEntriesTests/painInAnotherJointIsNotARepeat()"
+    ]
+  },
+  "recentoldest": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/anyTapsAskAboutTheNewestEntryOfTheKindWithinTwoHours()",
+      "RecentEntriesTests/ofTwoEntriesOfAKindTheNewestIsRepeated()"
+    ]
+  },
+  "recentnotshared": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/whatOneHolderOfTheRecordLogsAnotherAsksAbout()"
+    ]
   }
 }

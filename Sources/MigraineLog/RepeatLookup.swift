@@ -1,14 +1,13 @@
 import Afluent
 import Clocks
 import Foundation
-import MigraineLog
 import os
 
-// Here rather than in the home screen: Siri asks about a probable repeat as well, and both must look
-// through the log the same way.
+// Here rather than in the home screen: Siri asks about a probable repeat as well, on the iPhone and on the
+// watch, and all three must look through the log the same way.
 /// The look through the log for an entry a new one probably repeats, made before the new one is saved.
 package enum RepeatLookup {
-    private static let logger = Logger(subsystem: "MigraineLogging", category: "RepeatLookup")
+    private static let logger = Logger(subsystem: "MigraineLog", category: "RepeatLookup")
 
     // The sequence's timeout rather than the unit of work's: that one waits for the read to end once
     // it is cancelled, so a store that ignores cancellation would hold the save up.

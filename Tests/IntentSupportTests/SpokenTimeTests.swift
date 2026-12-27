@@ -1,6 +1,6 @@
 import Foundation
+import IntentSupport
 import Testing
-@testable import SiriIntents
 
 // Now is 2026-12-16 15:44 UTC, 1_797_435_840, a Wednesday.
 @Suite

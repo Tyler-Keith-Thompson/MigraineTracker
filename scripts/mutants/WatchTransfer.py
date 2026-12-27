@@ -100,6 +100,7 @@ WB = "WatchBackgroundDelivery.swift"
 WM = "WatchMessage.swift"
 DQ = "DeliveryQueue.swift"
 MF = "WatchSessionError+MessageFailure.swift"
+EN = "RecentEntries.swift"
 
 MUTANTS = [
     # The user info a migraine travels in.
@@ -505,4 +506,14 @@ MUTANTS = [
     Mutant("standinbudget", X, "throw WatchSessionError.unsupported", "return 0", mode="stmt", nth=6),
     Mutant("standinpushes", X, "throw WatchSessionError.unsupported", "", mode="stmt", nth=7),
     Mutant("standinmessages", X, "throw WatchSessionError.unsupported", "return [:]", mode="stmt", nth=8),
+
+    # The entries logged on the watch lately, from the screen or by Siri.
+    Mutant("recentnotadded", EN, "entries.append(entry)", None, mode="stmt"),
+    Mutant("recentnotremoved", EN, "entries.removeAll { $0.id == entry.id }", None, mode="stmt"),
+    Mutant("recentneverdropped", EN, "abs(now.timeIntervalSince($0.start)) > MigraineEntry.repeatWindow", "false"),
+    Mutant("recentdroppedattwohours", EN, "abs(now.timeIntervalSince($0.start)) > MigraineEntry.repeatWindow",
+           "abs(now.timeIntervalSince($0.start)) >= MigraineEntry.repeatWindow"),
+    Mutant("recentanykind", EN, "$0.isProbablyRepeated(by: kind, at: now)", "true"),
+    Mutant("recentoldest", EN, "$0.start < $1.start", "$0.start > $1.start"),
+    Mutant("recentnotshared", EN, "Factory(scope: .cached) { RecentEntries() }", "Factory { RecentEntries() }"),
 ]

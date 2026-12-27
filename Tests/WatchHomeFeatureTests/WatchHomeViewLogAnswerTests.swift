@@ -53,6 +53,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -124,6 +125,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 let migraineLog = MockMigraineLogStore()
                 given(migraineLog).append(.any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }
                 Container.migraineLogStore.register { migraineLog }
@@ -201,6 +203,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 let migraineLog = MockMigraineLogStore()
                 let saves = Mutex(0)
                 let release = SingleValueSubject<Void>()
@@ -283,6 +286,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -359,6 +363,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -436,6 +441,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -513,6 +519,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -577,6 +584,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -632,6 +640,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 Container.migraineLogStore.useProduction()
                 let undoClock = TestClock()
                 Container.watchTransferClock.register { AnyClock(undoClock) }
@@ -687,6 +696,7 @@ struct WatchHomeViewLogAnswerTests {
                 Container.pressureReportReceiver.useProduction()
                 Container.barometerRecorder.useProduction()
                 Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
                 let migraineLog = MockMigraineLogStore()
                 given(migraineLog).append(.any).willProduce { _ in DeferredTask { throw MigraineLogError.cannotSave }.eraseToAnyUnitOfWork() }
                 Container.migraineLogStore.register { migraineLog }

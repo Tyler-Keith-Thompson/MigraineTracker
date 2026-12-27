@@ -104,6 +104,8 @@ docc_archive(
         "//Sources/CrashReporting:CrashReportingDocumentation",
         "//Sources/CrashReportingDrawer:CrashReportingDrawerDocumentation",
         "//Sources/SiriIntents:SiriIntentsDocumentation",
+        "//Sources/WatchSiriIntents:WatchSiriIntentsDocumentation",
+        "//Sources/IntentSupport:IntentSupportDocumentation",
     ],
     tags = ["manual"],
     visibility = ["//visibility:public"],

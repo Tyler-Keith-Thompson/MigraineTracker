@@ -1,6 +1,7 @@
 #if canImport(AppIntents)
     import AppIntents
     import DependencyInjection
+    import IntentSupport
     import MigraineLog
 
     /// A kind of pain the person has logged under a name of their own, as Siri and Shortcuts offer it.

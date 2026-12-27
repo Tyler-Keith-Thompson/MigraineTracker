@@ -1,4 +1,5 @@
 import DependencyInjection
+import IntentSupport
 import MigraineLog
 import SwiftUI
 import UserNotifications
@@ -29,6 +30,10 @@ struct MigraineTrackerWatchApp: App {
 
         // The report the complications show, kept in the Keychain group the widget extension shares.
         Container.pressureReportStore.register { Container.pressureReportKeychainStore() }
+
+        // Siri can run an intent in a process started in the background for it, while this runs. Each
+        // waits at the gate until here, so none can resolve the stores in memory.
+        Container.intentGate().open()
 
         reports = ReportDelivery()
 

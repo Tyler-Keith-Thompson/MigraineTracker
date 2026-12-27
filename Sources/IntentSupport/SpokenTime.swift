@@ -1,7 +1,7 @@
 import Foundation
 
 /// A past time as Siri says it.
-enum SpokenTime {
+package enum SpokenTime {
     /// `date` as told at `now`: "at 3:44 PM" on `now`'s day, "yesterday at 3:44 PM" the day before,
     /// "on December 14 at 3:44 PM" earlier in the year, and with the year before that.
     ///
@@ -10,7 +10,7 @@ enum SpokenTime {
     ///   - now: The time now, whose day is today.
     ///   - locale: The language and region it is written for.
     ///   - calendar: The calendar and time zone it is told in.
-    static func phrase(_ date: Date, now: Date, locale: Locale, calendar: Calendar) -> String {
+    package static func phrase(_ date: Date, now: Date, locale: Locale, calendar: Calendar) -> String {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         let time = date.formatted(style.hour().minute())
         if calendar.isDate(date, inSameDayAs: now) {

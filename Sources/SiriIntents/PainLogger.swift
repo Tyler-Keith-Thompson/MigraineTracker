@@ -3,6 +3,7 @@ import Clocks
 import DependencyInjection
 import Foundation
 import HealthService
+import IntentSupport
 import MigraineLog
 import MigraineLogging
 

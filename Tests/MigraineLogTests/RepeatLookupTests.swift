@@ -6,7 +6,6 @@ import Foundation
 import MigraineLog
 import Mockable
 import Testing
-@testable import MigraineLogging
 
 // The look through the log before a save. The log is real and in memory except where its reads are
 // steered. 2026-12-15T15:42Z is 1_797_349_320.

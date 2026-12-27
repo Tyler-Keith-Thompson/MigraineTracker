@@ -1,0 +1,97 @@
+{
+  "mainkindignored": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "IntentTests/anIntentStartedBeforeTheStoresAreRegisteredUsesThoseRegistered(waiting:)",
+      "PainLoggerTests/withNoKindSaidAndAReportThatCannotBeReadNothingIsLogged()",
+      "PainLoggerTests/withNoKindSaidTheReportsMainKindIsLoggedNowAndSentAndTheAnswerSaysSo()"
+    ]
+  },
+  "unreadableisamigraine": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/withNoKindSaidAndAReportThatCannotBeReadNothingIsLogged()"
+    ]
+  },
+  "jointpainlost": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "IntentTests/theKindSaidIsLogged(said:expected:)"
+    ]
+  },
+  "repeatunasked": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/aQuestionNoOneAnswersHoldsUpNoOtherEntry()",
+      "PainLoggerTests/aRepeatOfAnEntryInTheLogIsLoggedOnlyOnceThePersonSaysSo()",
+      "PainLoggerTests/aRepeatOfAnEntryTheScreenLoggedIsAskedAboutThoughTheLogNoLongerHoldsIt()",
+      "PainLoggerTests/ofARepeatInEachPlaceTheNewestIsNamed(inTheLog:inTheRecord:)",
+      "PainLoggerTests/ofTwoRequestsAtOnceTheSecondIsAskedAbout()"
+    ]
+  },
+  "repeatnotsaved": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/aRepeatOfAnEntryInTheLogIsLoggedOnlyOnceThePersonSaysSo()",
+      "PainLoggerTests/ofTwoRequestsAtOnceTheSecondIsAskedAbout()"
+    ]
+  },
+  "recordignored": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/aRepeatOfAnEntryTheScreenLoggedIsAskedAboutThoughTheLogNoLongerHoldsIt()",
+      "PainLoggerTests/ofARepeatInEachPlaceTheNewestIsNamed(inTheLog:inTheRecord:)"
+    ]
+  },
+  "logignored": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/aQuestionNoOneAnswersHoldsUpNoOtherEntry()",
+      "PainLoggerTests/aRepeatOfAnEntryInTheLogIsLoggedOnlyOnceThePersonSaysSo()",
+      "PainLoggerTests/ofARepeatInEachPlaceTheNewestIsNamed(inTheLog:inTheRecord:)"
+    ]
+  },
+  "oldestrepeatnamed": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/ofARepeatInEachPlaceTheNewestIsNamed(inTheLog:inTheRecord:)"
+    ]
+  },
+  "notrecorded": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/whatSiriLogsIsInTheRecordTheScreenAsksFrom()"
+    ]
+  },
+  "cancelledsaves": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/anIntentCancelledBeforeTheSaveLogsNothing()"
+    ]
+  },
+  "failureunsaid": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/aSaveThatFailsIsSaidAndLeavesNoTraceInTheRecord(error:)"
+    ]
+  },
+  "queuenotshared": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PainLoggerTests/ofTwoRequestsAtOnceTheSecondIsAskedAbout()"
+    ]
+  },
+  "changeunsaid": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PressureAnswerTests/theReportsPressureIsSaidInItsUnitWithItsAgeOnceOld(unit:age:expected:)"
+    ]
+  },
+  "pressureunreadableismissing": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "PressureAnswerTests/aReportThatCannotBeReadIsSaidSo()"
+    ]
+  },
+  "riskunreadableismissing": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "RiskAnswerTests/aReportThatCannotBeReadIsSaidSo()"
+    ]
+  },
+  "riskofamigraine": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "RiskAnswerTests/theMainKindsLevelIsSaidWithTheWeathersAgeOnceOld(risk:kind:age:expected:)"
+    ]
+  },
+  "riskageunsaid": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "RiskAnswerTests/theMainKindsLevelIsSaidWithTheWeathersAgeOnceOld(risk:kind:age:expected:)"
+    ]
+  }
+}

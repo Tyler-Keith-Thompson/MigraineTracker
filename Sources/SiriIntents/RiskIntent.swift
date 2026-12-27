@@ -2,6 +2,7 @@
     import AppIntents
     import DependencyInjection
     import Foundation
+    import IntentSupport
 
     /// Says the risk of the person's main kind of pain over the next 24 hours, without opening the app.
     ///

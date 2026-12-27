@@ -1,0 +1,80 @@
+{
+  "todayneverso": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenTimeTests/theDayIsToldFromToday(ago:locale:expected:)"
+    ]
+  },
+  "yesterdayneverso": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenTimeTests/theDayIsToldFromToday(ago:locale:expected:)"
+    ]
+  },
+  "yearalwayssaid": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenTimeTests/theDayIsToldFromToday(ago:locale:expected:)"
+    ]
+  },
+  "yearneversaid": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenTimeTests/theDayIsToldFromToday(ago:locale:expected:)"
+    ]
+  },
+  "directionflipped": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenPressureTests/anOldPressureIsSaidInThePastAfterItsAge()",
+      "SpokenPressureTests/thePressureIsSaidInThePersonsUnitWithItsTrendAndChange(expected:)"
+    ]
+  },
+  "nochangenever": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenPressureTests/thePressureIsSaidInThePersonsUnitWithItsTrendAndChange(expected:)"
+    ]
+  },
+  "sizesigned": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenPressureTests/anOldPressureIsSaidInThePastAfterItsAge()",
+      "SpokenPressureTests/thePressureIsSaidInThePersonsUnitWithItsTrendAndChange(expected:)"
+    ]
+  },
+  "waswhilenew": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenPressureTests/thePressureIsSaidInThePersonsUnitWithItsTrendAndChange(expected:)"
+    ]
+  },
+  "iswhileold": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenPressureTests/anOldPressureIsSaidInThePastAfterItsAge()"
+    ]
+  },
+  "ageunsaid": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenPressureTests/anOldPressureIsSaidInThePastAfterItsAge()"
+    ]
+  },
+  "staleatthree": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "WeatherAgeTests/theAgeIsSaidOnceTheWeatherIsOverThreeHoursOld(age:expected:)"
+    ]
+  },
+  "neverstale": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "SpokenPressureTests/anOldPressureIsSaidInThePastAfterItsAge()",
+      "WeatherAgeTests/theAgeIsSaidOnceTheWeatherIsOverThreeHoursOld(age:expected:)"
+    ]
+  },
+  "daysfromdayone": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "WeatherAgeTests/theAgeIsSaidOnceTheWeatherIsOverThreeHoursOld(age:expected:)"
+    ]
+  },
+  "daysatfortynine": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "WeatherAgeTests/theAgeIsSaidOnceTheWeatherIsOverThreeHoursOld(age:expected:)"
+    ]
+  },
+  "gatealwaysopen": {
+    "//Tests/IntentSupportTests:IntentSupportTests": [
+      "IntentGateTests/nothingGoesThroughBeforeTheGateOpens()"
+    ]
+  }
+}

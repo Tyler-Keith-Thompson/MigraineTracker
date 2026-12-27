@@ -1,3 +1,4 @@
+import DependencyInjection
 import Foundation
 import Generators
 import MigraineLog
@@ -5,8 +6,7 @@ import MigraineTrackerTestSupport
 import PropertyBased
 import Sampling
 import Testing
-import WatchTransfer
-@testable import WatchHomeFeature
+@testable import WatchTransfer
 
 // 1_797_346_800 is 2026-12-15T15:00Z; the repeat window is 7,200 seconds.
 @Suite
@@ -23,7 +23,7 @@ struct RecentEntriesTests {
         let now = Date(timeIntervalSince1970: 1_797_346_800)
         let migraine = MigraineEntry(start: now.addingTimeInterval(-600), kind: .migraine)
         let headache = MigraineEntry(start: now.addingTimeInterval(-300), kind: .headache)
-        var sut = RecentEntries()
+        let sut = RecentEntries()
 
         sut.update(with: .logged(migraine), at: migraine.start)
         sut.update(with: .logged(headache), at: headache.start)
@@ -36,7 +36,7 @@ struct RecentEntriesTests {
         let now = Date(timeIntervalSince1970: 1_797_346_800)
         let older = MigraineEntry(start: now.addingTimeInterval(-600), kind: .headache)
         let newer = MigraineEntry(start: now.addingTimeInterval(-300), kind: .headache)
-        var sut = RecentEntries()
+        let sut = RecentEntries()
 
         sut.update(with: .logged(older), at: older.start)
         sut.update(with: .logged(newer), at: newer.start)
@@ -49,7 +49,7 @@ struct RecentEntriesTests {
         let now = Date(timeIntervalSince1970: 1_797_346_800)
         let older = MigraineEntry(start: now.addingTimeInterval(-600), kind: .headache)
         let undone = MigraineEntry(start: now.addingTimeInterval(-300), kind: .headache)
-        var sut = RecentEntries()
+        let sut = RecentEntries()
 
         sut.update(with: .logged(older), at: older.start)
         sut.update(with: .logged(undone), at: undone.start)
@@ -62,7 +62,7 @@ struct RecentEntriesTests {
     @Test func anEntryWhoseRemovalFailedIsStillRepeated() {
         let now = Date(timeIntervalSince1970: 1_797_346_800)
         let entry = MigraineEntry(start: now, kind: .headache)
-        var sut = RecentEntries()
+        let sut = RecentEntries()
 
         sut.update(with: .logged(entry), at: now)
         sut.update(with: .notRemoved(entry), at: now)
@@ -74,7 +74,7 @@ struct RecentEntriesTests {
     @Test func anEntryThatWasNotSavedIsNotRepeated() {
         let now = Date(timeIntervalSince1970: 1_797_346_800)
         let entry = MigraineEntry(start: now, kind: .headache)
-        var sut = RecentEntries()
+        let sut = RecentEntries()
 
         sut.update(with: .failed(entry), at: now)
         let actual = sut.newestRepeat(of: .headache, at: now)
@@ -85,7 +85,7 @@ struct RecentEntriesTests {
     @Test(arguments: [(7_200.0, true), (7_201, false)])
     func anEntryIsRepeatedForTwoHours(age: TimeInterval, expected: Bool) {
         let start = Date(timeIntervalSince1970: 1_797_346_800)
-        var sut = RecentEntries()
+        let sut = RecentEntries()
 
         sut.update(with: .logged(MigraineEntry(start: start, kind: .headache)), at: start)
         let actual = sut.newestRepeat(of: .headache, at: start.addingTimeInterval(age)) != nil
@@ -99,7 +99,7 @@ struct RecentEntriesTests {
         let edge = MigraineEntry(start: start.addingTimeInterval(1), kind: .headache)
         let new = MigraineEntry(start: start.addingTimeInterval(7_201), kind: .backPain)
         let expected = [edge, new]
-        var sut = RecentEntries()
+        let sut = RecentEntries()
 
         sut.update(with: .logged(old), at: old.start)
         sut.update(with: .logged(edge), at: edge.start)
@@ -111,12 +111,25 @@ struct RecentEntriesTests {
 
     @Test func painInAnotherJointIsNotARepeat() {
         let now = Date(timeIntervalSince1970: 1_797_346_800)
-        var sut = RecentEntries()
+        let sut = RecentEntries()
 
         sut.update(with: .logged(MigraineEntry(start: now, kind: .jointPain(.knees))), at: now)
         let actual = sut.newestRepeat(of: .jointPain(.hands), at: now)
 
         #expect(actual == nil)
+    }
+
+    @Test func whatOneHolderOfTheRecordLogsAnotherAsksAbout() {
+        withTestContainer {
+            Container.recentEntries.useProduction()
+            let now = Date(timeIntervalSince1970: 1_797_346_800)
+            let entry = MigraineEntry(start: now, kind: .headache)
+
+            Container.recentEntries().update(with: .logged(entry), at: now)
+            let actual = Container.recentEntries().newestRepeat(of: .headache, at: now)
+
+            #expect(actual == entry)
+        }
     }
 
     // The naive reference keeps everything logged and not removed, never dropping any. Taps come up to
@@ -131,7 +144,7 @@ struct RecentEntriesTests {
             var generator = Xoshiro256StarStar(seed: seed)
             var now = Date(timeIntervalSince1970: 1_797_346_800)
             var held: [MigraineEntry] = []
-            var sut = RecentEntries()
+            let sut = RecentEntries()
 
             for _ in 0 ..< 20 {
                 now += Double(generator.integer(in: 1 ... 3_600))

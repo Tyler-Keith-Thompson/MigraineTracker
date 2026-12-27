@@ -2,6 +2,7 @@
     import AppIntents
     import DependencyInjection
     import Foundation
+    import IntentSupport
 
     // Apart from LogPainIntent, as Siri asks only for a parameter that must be given, and a phrase can't
     // hold a time: asking for the start there would put a question between the person and every log.

@@ -7,6 +7,7 @@
     import Foundation
     import HealthService
     import HistoryBackfill
+    import IntentSupport
     import MigraineLog
     import MigraineLogging
     import MigrainePrediction

@@ -119,6 +119,7 @@ PK = "SealedMigraineEntry+PainKind.swift"
 J = "MigraineLogModelActor+Sync.swift"
 L = "LastWriterWins.swift"
 MK = "RecordsUnderMissingKeys.swift"
+RL = "RepeatLookup.swift"
 
 # The append's, the removal's and the trigger update's work, which their eager mutants run at once.
 APPEND_WORK = """DeferredTask {
@@ -665,4 +666,12 @@ MUTANTS = [
     Mutant("equalwhatevertheseverity", E, "first.severity == second.severity", "true"),
     Mutant("equalwhateverthekind", E, "first.kind == second.kind", "true"),
     Mutant("equalwhateverthestart", E, "first.start == second.start", "true"),
+    # The look through the log for a probable repeat.
+    Mutant("repeatneverfound", RL, "$0.isProbablyRepeated(by: entry.kind, at: entry.start)", "false"),
+    Mutant("anyentryrepeats", RL, "$0.isProbablyRepeated(by: entry.kind, at: entry.start)", "true"),
+    Mutant("lookuplimitignored", RL, "log.entries(in: window).eraseToAnyUnitOfWork().toAsyncSequence().timeout(limit, clock: clock)",
+           "log.entries(in: window).eraseToAnyUnitOfWork().toAsyncSequence().timeout(.seconds(1), clock: clock)"),
+    Mutant("oldestrepeatgiven", RL, "$0.start < $1.start", "$0.start > $1.start"),
+    Mutant("repeatbeforemissed", RL, "-MigraineEntry.repeatWindow", "0"),
+    Mutant("repeataftermissed", RL, "entry.start.addingTimeInterval(MigraineEntry.repeatWindow)", "entry.start"),
 ]

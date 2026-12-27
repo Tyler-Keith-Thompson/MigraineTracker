@@ -2852,5 +2852,37 @@
     "//Tests/MigraineLogTests:MigraineLogTests": [
       "MigraineEntryChangedAtTests/entriesThatDifferInAnyFieldGivenDiffer()"
     ]
+  },
+  "repeatneverfound": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "RepeatLookupTests/anEntryOfTheKindWithinTwoHoursEitherSideIsARepeat()",
+      "RepeatLookupTests/ofTwoRepeatsTheNewestIsGiven()"
+    ]
+  },
+  "anyentryrepeats": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "RepeatLookupTests/anEntryFurtherAwayOrOfAnotherKindIsNoRepeat()"
+    ]
+  },
+  "lookuplimitignored": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "RepeatLookupTests/theLogIsWaitedForAsLongAsTheCallerSays()"
+    ]
+  },
+  "oldestrepeatgiven": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "RepeatLookupTests/ofTwoRepeatsTheNewestIsGiven()"
+    ]
+  },
+  "repeatbeforemissed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "RepeatLookupTests/anEntryOfTheKindWithinTwoHoursEitherSideIsARepeat()",
+      "RepeatLookupTests/ofTwoRepeatsTheNewestIsGiven()"
+    ]
+  },
+  "repeataftermissed": {
+    "//Tests/MigraineLogTests:MigraineLogTests": [
+      "RepeatLookupTests/anEntryOfTheKindWithinTwoHoursEitherSideIsARepeat()"
+    ]
   }
 }
