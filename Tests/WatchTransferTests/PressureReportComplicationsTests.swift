@@ -1,4 +1,5 @@
 import Foundation
+import MigraineLog
 import MigrainePrediction
 import PressureUnits
 import Testing
@@ -184,6 +185,54 @@ struct PressureReportComplicationsTests {
         let actual = sut.changesComplications(showing: shown, at: hour.addingTimeInterval(3_600))
 
         #expect(actual)
+    }
+
+    @Test func theSameRiskForAnotherKindChangesThem() {
+        let hour = Date(timeIntervalSince1970: 1_797_346_800)
+        let shown = PressureReport(
+            pressure: Measurement(value: 1_017.5, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: Measurement(value: -2.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .high,
+            mainKind: .migraine
+        )
+        let sut = PressureReport(
+            pressure: Measurement(value: 1_017.5, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: Measurement(value: -2.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .high,
+            mainKind: .jointPain(nil)
+        )
+
+        let actual = sut.changesComplications(showing: shown, at: hour.addingTimeInterval(3_600))
+
+        #expect(actual)
+    }
+
+    @Test func anotherKindWithoutARiskChangesNothing() {
+        let hour = Date(timeIntervalSince1970: 1_797_346_800)
+        let shown = PressureReport(
+            pressure: Measurement(value: 1_017.5, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: Measurement(value: -2.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: nil,
+            mainKind: .migraine
+        )
+        let sut = PressureReport(
+            pressure: Measurement(value: 1_017.5, unit: .hectopascals),
+            timestamp: hour,
+            threeHourChange: Measurement(value: -2.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: nil,
+            mainKind: .jointPain(nil)
+        )
+
+        let actual = sut.changesComplications(showing: shown, at: hour.addingTimeInterval(3_600))
+
+        #expect(!actual)
     }
 
     @Test func newerWeatherOverThreeHoursOnChangesThem() {

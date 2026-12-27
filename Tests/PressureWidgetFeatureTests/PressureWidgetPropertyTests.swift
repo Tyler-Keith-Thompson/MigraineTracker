@@ -6,6 +6,7 @@
 
 import Foundation
 import Generators
+import MigraineLog
 import MigrainePrediction
 import MigraineTrackerTestSupport
 import PropertyBased
@@ -80,7 +81,11 @@ struct PressureWidgetPropertyTests {
     // itself. Changes are drawn in hundredths near zero and near the trend's bands, so two often round
     // alike. Same seeding as above.
     @Test("A report changes the face exactly when its label differs", .tags(.randomized))
-    func aReportChangesTheFaceExactlyWhenItsLabelDiffers() async {
+    func aReportChangesTheFaceExactlyWhenItsLabelDiffers() async throws {
+        // A named kind spoken as the headache is, beside one that isn't.
+        let kinds: [PainKind] = [
+            .migraine, .headache, .jointPain(nil), .other(name: try PainName("headache")), .other(name: try PainName("sinus pain"))
+        ]
         let seeds = Generator<UInt64, Shrink.None<UInt64>>(run: { $0.next() })
         await propertyCheck(count: 400, input: seeds) { seed in
             var generator = Xoshiro256StarStar(seed: seed)
@@ -93,7 +98,8 @@ struct PressureWidgetPropertyTests {
                     threeHourChange: generator.bernoulli(0.8)
                         ? Measurement(value: middle + Double(generator.integer(in: -8 ... 8)) / 100, unit: .hectopascals) : nil,
                     unit: generator.bernoulli(0.7) ? .hectopascals : .inchesOfMercury,
-                    risk: generator.bernoulli(0.7) ? .low : .high
+                    risk: generator.bernoulli(0.3) ? nil : generator.bernoulli(0.7) ? .low : .high,
+                    mainKind: generator.bernoulli(0.6) ? .migraine : generator.element(in: kinds) ?? .migraine
                 )
             }
             let shown = report()

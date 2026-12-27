@@ -1,4 +1,5 @@
 import Foundation
+import MigraineLog
 import MigrainePrediction
 import Testing
 import WatchTransfer
@@ -37,6 +38,32 @@ struct PressureWidgetWordsTests {
         #expect(actual.trend == phrase)
         #expect(actual.line == phrase)
         #expect(actual.accessibilityLabel == phrase)
+    }
+
+    @Test(arguments: try [
+        (PainKind.migraine, "Pressure falling fast. High migraine risk for the next 24 hours"),
+        (.jointPain(nil), "Pressure falling fast. High joint pain risk for the next 24 hours"),
+        (.other(name: PainName("sinus pain")), "Pressure falling fast. High sinus pain risk for the next 24 hours")
+    ])
+    func theSpokenRiskNamesTheMainKind(kind: PainKind, expectedLabel: String) {
+        let now = Date(timeIntervalSince1970: 1_797_346_800)
+        let report = PressureReport(
+            pressure: Measurement(value: 1_008, unit: .hectopascals),
+            timestamp: now,
+            threeHourChange: Measurement(value: -2.4, unit: .hectopascals),
+            unit: .hectopascals,
+            risk: .high,
+            mainKind: kind
+        )
+
+        let actual = PressureWidgetLabel(
+            PressureWidgetEntry(date: now, report: report),
+            locale: Locale(identifier: "en_US"),
+            calendar: Calendar(identifier: .gregorian)
+        )
+
+        #expect(actual.accessibilityLabel == expectedLabel)
+        #expect(actual.risk == "High risk")
     }
 
     @Test(arguments: [

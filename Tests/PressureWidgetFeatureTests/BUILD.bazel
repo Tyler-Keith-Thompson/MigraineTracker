@@ -20,6 +20,7 @@ swift_library(
     deps = [
         "//Sources/PressureWidgetFeature",
         "//Sources/WatchTransfer",
+        "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
         "//Sources/PressureTrend",
         "//Sources/PressureUnits",
@@ -72,6 +73,7 @@ swift_library(
     deps = [
         "//Sources/PressureWidgetFeature",
         "//Sources/WatchTransfer",
+        "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
         "//Sources/PressureTrend",
         "//Sources/PressureUnits",

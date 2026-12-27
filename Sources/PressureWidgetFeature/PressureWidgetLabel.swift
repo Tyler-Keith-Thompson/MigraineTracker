@@ -1,4 +1,5 @@
 import Foundation
+import MigraineLog
 import MigrainePrediction
 import PressureTrend
 import PressureUnits
@@ -106,7 +107,8 @@ extension PressureWidgetLabel {
         cornerLine = age?.full ?? risk ?? report.trend.cornerPhrase
         line = Self.line(trend: report.trend, risk: risk, age: age?.full)
         let spokenAge = age.map { ", from \($0.full)" } ?? ""
-        let spokenRisk = report.risk.map { "\($0.word) migraine risk for the next 24 hours" }
+        // Names the main kind, which the risk is for, as the watch app's screen does; the faces have no room.
+        let spokenRisk = report.risk.map { "\($0.word) \(report.mainKind.name) risk for the next 24 hours" }
         accessibilityLabel = ["\(report.trend.phrase)\(spokenAge)", spokenRisk].compactMap { $0 }.joined(separator: ". ")
     }
 

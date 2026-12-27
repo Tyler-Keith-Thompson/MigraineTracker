@@ -438,6 +438,8 @@ MUTANTS = [
     Mutant("nofaceunchanged", PC, "return true", "return false", mode="stmt", nth=0),
     Mutant("facetrendignored", PC, "first.trend == second.trend", "true"),
     Mutant("faceriskignored", PC, "first.risk == second.risk", "true"),
+    Mutant("facekindignored", PC, "first.riskKindName == second.riskKindName", "true"),
+    Mutant("facekindwithoutrisk", PC, "report.risk == nil", "false"),
     Mutant("facechangeignored", PC, "first.change?.value == second.change?.value", "true"),
     Mutant("faceunitignored", PC, "first.change?.unit == second.change?.unit", "true"),
     Mutant("facechangeunrounded", PC, "report.threeHourChange.map(report.unit.roundedChange)", "report.threeHourChange"),

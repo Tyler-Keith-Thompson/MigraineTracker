@@ -1467,8 +1467,17 @@
   },
   "faceriskignored": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "PressureReportComplicationsTests/anotherRiskChangesThem()",
-      "PressureReportPriorityTests/anotherRiskLevelGoesWithPriority()"
+      "PressureReportComplicationsTests/anotherRiskChangesThem()"
+    ]
+  },
+  "facekindignored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/theSameRiskForAnotherKindChangesThem()"
+    ]
+  },
+  "facekindwithoutrisk": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "PressureReportComplicationsTests/anotherKindWithoutARiskChangesNothing()"
     ]
   },
   "facechangeignored": {

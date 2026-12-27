@@ -10,6 +10,7 @@ swift_library(
     module_name = "PressureWidgetFeature",
     deps = [
         "//Sources/WatchTransfer",
+        "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
         "//Sources/PressureTrend",
         "//Sources/PressureUnits",
@@ -26,6 +27,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/WatchTransfer:WatchTransferDocumentation",
+        "//Sources/MigraineLog:MigraineLogDocumentation",
         "//Sources/MigrainePrediction:MigrainePredictionDocumentation",
         "//Sources/PressureTrend:PressureTrendDocumentation",
         "//Sources/PressureUnits:PressureUnitsDocumentation",
