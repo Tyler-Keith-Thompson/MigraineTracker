@@ -4,8 +4,8 @@ import SwiftUI
 // Fonts.swift): DesignSystem imports UIKit and builds for iOS alone. Rounded and bold like the app's,
 // each scaled with Dynamic Type from a text style, and the largest each face has room for.
 extension Font {
-    /// The circular and corner faces' symbol: the risk's, the trend's arrow or a clock, or the "--" in
-    /// its place before any report.
+    /// The corner face's symbol: the risk's, the trend's arrow or a clock; and the "--" in its place on it
+    /// and the circular face before any report.
     static let widgetSymbol = Font.system(.title2, design: .rounded, weight: .bold)
     /// The trend on the rectangular face, its first and largest line.
     static let widgetTrend = Font.system(.headline, design: .rounded, weight: .bold)
@@ -13,6 +13,15 @@ extension Font {
     static let widgetWords = Font.system(.body, design: .rounded, weight: .semibold)
     /// The words under the circular face's symbol, which name it: "High risk", "Pressure", "4h".
     static let widgetCaption = Font.system(.caption, design: .rounded, weight: .bold)
+
+    // Sized by the face rather than by Dynamic Type: at every text size the symbol is as large as the
+    // words leave room for. A resizable image fits its box too, but draws an arrow as large as a circle,
+    // and heavier.
+    /// The circular face's symbol, as large as `box` holds on a face `diameter` points across.
+    static func widgetSymbol(filling box: CircularFaceBox, across diameter: Double) -> Font {
+        // The widest symbols, the circles and the triangle, are 1.05 times as large as their font.
+        .system(size: box.height * diameter / 1.05, weight: .bold, design: .rounded)
+    }
 }
 
 extension DynamicTypeSize {

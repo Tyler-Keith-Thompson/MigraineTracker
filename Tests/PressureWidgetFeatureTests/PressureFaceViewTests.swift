@@ -190,6 +190,37 @@ struct PressureFaceViewTests {
         #expect(actualLabel == expectedLabel)
     }
 
+    @Test(arguments: [(RiskLevel.low, "Low risk", "checkmark.circle"), (.high, "High risk", "exclamationmark.triangle.fill")])
+    func theCircularFaceNamesTheRiskUnderItsSymbol(level: RiskLevel, words: String, symbolName: String) throws {
+        let spoken = "Pressure rising. \(level.word) migraine risk for the next 24 hours"
+        let label = PressureWidgetLabel(
+            trendSymbolName: "arrow.up.right",
+            tone: .calm,
+            trend: "Pressure rising",
+            change: nil,
+            risk: words,
+            riskLevel: level,
+            age: nil,
+            faceSymbolName: symbolName,
+            faceTone: level.tone,
+            faceCaption: words,
+            cornerLine: words,
+            line: "Pressure \u{2197}\u{FE0E} · \(words)",
+            accessibilityLabel: spoken
+        )
+        let expectedTexts = [words]
+        let expectedSymbols = [symbolName]
+        let sut = PressureCircularView(label: label)
+
+        let actualTexts = try sut.inspect().findAll(ViewType.Text.self).map { try $0.string() }
+        let actualSymbols = try sut.inspect().findAll(ViewType.Image.self).map { try $0.actualImage().name() }
+        let actualLabel = try sut.inspect().zStack().accessibilityLabel().string()
+
+        #expect(actualTexts == expectedTexts)
+        #expect(actualSymbols == expectedSymbols)
+        #expect(actualLabel == spoken)
+    }
+
     @Test func theCircularFaceShowsTheArrowOverThePressureWithoutARisk() throws {
         let label = PressureWidgetLabel(
             trendSymbolName: "arrow.up.right",
