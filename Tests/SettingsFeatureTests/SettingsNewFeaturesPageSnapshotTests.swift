@@ -24,6 +24,8 @@ struct SettingsNewFeaturesPageSnapshotTests {
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
+        window.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+        window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
         window.frame = CGRect(origin: .zero, size: size)
         window.rootViewController = controller
         window.isHidden = false
@@ -52,6 +54,8 @@ struct SettingsNewFeaturesPageSnapshotTests {
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
+        window.traitOverrides.preferredContentSizeCategory = .large
+        window.traitOverrides.userInterfaceStyle = .light
         window.frame = CGRect(origin: .zero, size: size)
         window.rootViewController = controller
         window.isHidden = false
@@ -81,6 +85,9 @@ struct SettingsNewFeaturesPageSnapshotTests {
         // tools/test_host runs every simulator test inside an app, so a scene is connected.
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
+        window.traitOverrides.horizontalSizeClass = .regular
+        window.traitOverrides.preferredContentSizeCategory = .large
+        window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
         window.frame = CGRect(origin: .zero, size: size)
         window.rootViewController = controller
         window.isHidden = false

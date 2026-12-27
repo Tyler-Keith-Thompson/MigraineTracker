@@ -167,6 +167,8 @@ struct HomeViewFitSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.preferredContentSizeCategory = .large
+            window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(screen.colorScheme)
             window.frame = CGRect(origin: .zero, size: screen.size)
             window.rootViewController = controller
             window.isHidden = false

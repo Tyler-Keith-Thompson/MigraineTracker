@@ -130,6 +130,10 @@ struct HistoryViewIPhoneLandscapeSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.horizontalSizeClass = .regular
+            window.traitOverrides.verticalSizeClass = .compact
+            window.traitOverrides.preferredContentSizeCategory = .large
+            window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
             window.frame = CGRect(origin: .zero, size: size)
             window.rootViewController = controller
             // On the controller, as the device's own insets reach the screen, rather than only the

@@ -128,6 +128,8 @@ struct InsightsViewUpdatingSnapshotTests {
                 let first = InsightsView()
                 let firstInspection = first.inspection
                 let firstWindow = UIWindow(windowScene: scene)
+                firstWindow.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                firstWindow.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
                 firstWindow.frame = CGRect(x: 0, y: 0, width: 390, height: 900)
                 firstWindow.rootViewController = UIHostingController(rootView: first.environment(\.locale, Locale(identifier: "en_US")))
                 firstWindow.isHidden = false
@@ -147,6 +149,8 @@ struct InsightsViewUpdatingSnapshotTests {
                         .transaction { $0.disablesAnimations = true }
                 )
                 let window = UIWindow(windowScene: scene)
+                window.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
                 window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
                 window.rootViewController = controller
                 window.isHidden = false
@@ -169,7 +173,8 @@ struct InsightsViewUpdatingSnapshotTests {
                             traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
                         }
                     ),
-                    named: "\(colorScheme)-\(dynamicTypeSize)"
+                    named: "\(colorScheme)-\(dynamicTypeSize)",
+                    redrawsSymbols: true
                 )
                 try refreshAnswer.send()
             }
@@ -268,6 +273,9 @@ struct InsightsViewUpdatingSnapshotTests {
                 let first = InsightsView()
                 let firstInspection = first.inspection
                 let firstWindow = UIWindow(windowScene: scene)
+                firstWindow.traitOverrides.horizontalSizeClass = .regular
+                firstWindow.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                firstWindow.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
                 firstWindow.frame = CGRect(x: 0, y: 0, width: 390, height: 900)
                 firstWindow.rootViewController = UIHostingController(rootView: first.environment(\.locale, Locale(identifier: "en_US")))
                 firstWindow.isHidden = false
@@ -287,6 +295,9 @@ struct InsightsViewUpdatingSnapshotTests {
                         .transaction { $0.disablesAnimations = true }
                 )
                 let window = UIWindow(windowScene: scene)
+                window.traitOverrides.horizontalSizeClass = .regular
+                window.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+                window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
                 window.frame = CGRect(x: 0, y: 0, width: 1_194, height: height)
                 window.rootViewController = controller
                 window.isHidden = false
@@ -314,7 +325,8 @@ struct InsightsViewUpdatingSnapshotTests {
                             traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
                         }
                     ),
-                    named: "\(colorScheme)-\(dynamicTypeSize)"
+                    named: "\(colorScheme)-\(dynamicTypeSize)",
+                    redrawsSymbols: true
                 )
                 try refreshAnswer.send()
             }

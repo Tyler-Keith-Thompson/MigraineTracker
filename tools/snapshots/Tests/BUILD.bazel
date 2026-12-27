@@ -1,0 +1,44 @@
+load("@rules_apple//apple:ios.bzl", "ios_unit_test")
+load("@rules_apple//apple:resources.bzl", "apple_resource_bundle")
+load("//tools:swift_rules.bzl", "swift_library")
+
+# That a picture doesn't depend on how far SwiftUI had got when it was asked for, in the simulator inside the test host,
+# as the suites that take snapshots run (scripts/modules.py generates theirs).
+swift_library(
+    name = "SnapshotsTestsLibrary",
+    testonly = True,
+    srcs = glob(["**/*.swift"]),
+    data = [":Snapshots"],
+    module_name = "SnapshotsTests",
+    tags = ["debug-only"],
+    target_compatible_with = ["@platforms//os:ios"],
+    deps = [
+        "//tools/snapshots:BazelSnapshotTesting",
+        "@swiftpkg_swift_snapshot_testing//:SnapshotTesting",
+    ],
+)
+
+apple_resource_bundle(
+    name = "Snapshots",
+    testonly = True,
+    structured_resources = glob(["__Snapshots__/**"], allow_empty = True),
+    tags = ["debug-only"],
+)
+
+ios_unit_test(
+    name = "SnapshotsTests",
+    size = "large",
+    env = {"SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH": "1"},
+    minimum_os_version = "26.0",
+    runner = "//tools/test_host:runner",
+    tags = [
+        "debug-only",
+        "resources:simulator:1",
+    ],
+    target_compatible_with = select({
+        "@platforms//os:macos": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    test_host = "//tools/test_host",
+    deps = [":SnapshotsTestsLibrary"],
+)

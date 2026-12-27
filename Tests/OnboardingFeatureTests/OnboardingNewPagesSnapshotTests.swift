@@ -134,6 +134,8 @@ struct OnboardingNewPagesSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.preferredContentSizeCategory = appearance.contentSize
+            window.traitOverrides.userInterfaceStyle = appearance.userInterfaceStyle
             window.frame = CGRect(x: 0, y: 0, width: 390, height: appearance.height)
             window.rootViewController = controller
             window.isHidden = false
@@ -155,7 +157,8 @@ struct OnboardingNewPagesSnapshotTests {
                         traits.userInterfaceStyle = appearance.userInterfaceStyle
                     }
                 ),
-                named: "\(page.rawValue)-\(appearance.rawValue)"
+                named: "\(page.rawValue)-\(appearance.rawValue)",
+                redrawsSymbols: true
             )
         }
     }
@@ -222,6 +225,9 @@ struct OnboardingNewPagesSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.horizontalSizeClass = .regular
+            window.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+            window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
             window.frame = CGRect(x: 0, y: 0, width: 1_194, height: 834)
             window.rootViewController = controller
             window.isHidden = false
@@ -244,7 +250,8 @@ struct OnboardingNewPagesSnapshotTests {
                         traits.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
                     }
                 ),
-                named: "\(page.rawValue)-\(colorScheme)-\(dynamicTypeSize)"
+                named: "\(page.rawValue)-\(colorScheme)-\(dynamicTypeSize)",
+                redrawsSymbols: true
             )
         }
     }

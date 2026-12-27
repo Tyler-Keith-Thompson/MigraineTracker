@@ -155,6 +155,9 @@ struct HomeViewIPhoneLandscapeSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.horizontalSizeClass = .regular
+            window.traitOverrides.preferredContentSizeCategory = .large
+            window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
             window.frame = CGRect(origin: .zero, size: size)
             window.rootViewController = controller
             // On the controller rather than the snapshot's window: a snapshot inset at the top or sides

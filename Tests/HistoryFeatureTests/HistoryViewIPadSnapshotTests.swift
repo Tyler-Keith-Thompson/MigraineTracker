@@ -131,6 +131,9 @@ struct HistoryViewIPadSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.horizontalSizeClass = .regular
+            window.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+            window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
             window.frame = CGRect(x: 0, y: 0, width: 1_194, height: height)
             window.rootViewController = controller
             window.isHidden = false
@@ -301,6 +304,9 @@ struct HistoryViewIPadSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.horizontalSizeClass = .regular
+            window.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+            window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
             window.frame = CGRect(x: 0, y: 0, width: 1_194, height: height)
             window.rootViewController = controller
             window.isHidden = false

@@ -122,6 +122,8 @@ struct OnboardingViewSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.preferredContentSizeCategory = appearance.contentSize
+            window.traitOverrides.userInterfaceStyle = appearance.userInterfaceStyle
             window.frame = CGRect(x: 0, y: 0, width: 390, height: appearance.height)
             window.rootViewController = controller
             window.isHidden = false
@@ -169,7 +171,8 @@ struct OnboardingViewSnapshotTests {
                         traits.userInterfaceStyle = appearance.userInterfaceStyle
                     }
                 ),
-                named: "\(page.rawValue)-\(appearance.rawValue)"
+                named: "\(page.rawValue)-\(appearance.rawValue)",
+                redrawsSymbols: true
             )
         }
     }

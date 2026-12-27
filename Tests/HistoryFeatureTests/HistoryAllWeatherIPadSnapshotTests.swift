@@ -170,6 +170,9 @@ struct HistoryAllWeatherIPadSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let windowScene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: windowScene)
+            window.traitOverrides.horizontalSizeClass = .regular
+            window.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(look.dynamicTypeSize)
+            window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(look.colorScheme)
             window.frame = CGRect(x: 0, y: 0, width: 1_194, height: height)
             window.rootViewController = controller
             window.isHidden = false

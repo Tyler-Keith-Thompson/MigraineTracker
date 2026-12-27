@@ -135,16 +135,16 @@ struct SettingsViewIPhoneLandscapeSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.horizontalSizeClass = .regular
+            window.traitOverrides.verticalSizeClass = .compact
+            window.traitOverrides.preferredContentSizeCategory = .large
+            window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
             window.frame = CGRect(origin: .zero, size: size)
             window.rootViewController = controller
             // On the controller, as the device's own insets reach the screen, rather than only the
             // snapshot's: a NavigationStack's content takes its safe area from its controller, so the
             // snapshot's alone left the rows under the Dynamic Island while the back button kept clear.
             controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59)
-            // The device's regular width on the controller too, which every controller under it takes:
-            // on iOS 27 a page the stack pushes takes its traits from the test host's window, a compact
-            // iPhone held upright, rather than from the snapshot's, and so read as compact.
-            controller.traitOverrides.horizontalSizeClass = .regular
             window.isHidden = false
             defer { window.isHidden = true }
             // Once the list answers an inspection, the stack has laid out with its bar hidden.
@@ -277,16 +277,16 @@ struct SettingsViewIPhoneLandscapeSnapshotTests {
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
             let window = UIWindow(windowScene: scene)
+            window.traitOverrides.horizontalSizeClass = .regular
+            window.traitOverrides.verticalSizeClass = .compact
+            window.traitOverrides.preferredContentSizeCategory = .large
+            window.traitOverrides.userInterfaceStyle = UIUserInterfaceStyle(colorScheme)
             window.frame = CGRect(origin: .zero, size: size)
             window.rootViewController = controller
             // On the controller, as the device's own insets reach the screen, rather than only the
             // snapshot's: a NavigationStack's content takes its safe area from its controller, so the
             // snapshot's alone left the rows under the Dynamic Island while the back button kept clear.
             controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59)
-            // The device's regular width on the controller too, which every controller under it takes:
-            // on iOS 27 a page the stack pushes takes its traits from the test host's window, a compact
-            // iPhone held upright, rather than from the snapshot's, and so read as compact.
-            controller.traitOverrides.horizontalSizeClass = .regular
             window.isHidden = false
             defer { window.isHidden = true }
             // Once the list answers an inspection, the stack has laid out with its bar hidden.

@@ -81,7 +81,7 @@ Apps/MigraineTracker/                The iOS app, for iPhone and iPad (families;
 Apps/MigraineTrackerSmokeTests/      The one XCUITest target, against the built app: a first launch through the onboarding, a migraine and every screen; and the units picked in Settings showing on Home (over the debug drawer's sample week), whose buttons and tabs answer the first tap; on an iPhone and on an iPad (MigraineTrackerSmokeTestsIPad, tools/ui_test:ipad_runner) (`just smoke`)
 Apps/MigraineTrackerWatch/           The Apple Watch app the iOS app embeds: its composition root (the watch's migraine log on disk, the report's Keychain store, MigraineSender, PressureReportReceiver and PressureReportKeeper run at launch, and WatchRiskQuestionResponder registered on the notification center before it finishes launching; MovementRecorder and PressureReportRequester run each time the app comes to the front; WatchBackgroundDelivery awaited in the WatchConnectivity background task) and WatchHomeView as its screen; Apps/MigraineTrackerWatchLaunchTests its launch check
 Apps/MigraineTrackerWatchWidget/     The watch app's WidgetKit extension (watchos_extension, an app extension): its composition root registers the report's Keychain store and shows PressureWidget. Both targets name the shared Keychain group in their entitlements: `SIMULATOR.` in Simulator.entitlements, `$(AppIdentifierPrefix)` in Device.entitlements, which the team's wildcard profile covers
-tools/snapshots/                 assertBazelSnapshot: snapshot references read from the test bundle under Bazel
+tools/snapshots/                 assertBazelSnapshot: snapshot references read from the test bundle under Bazel, the view laid out in its own window first; Tests/, its tests
 tools/test_host/                 The empty app every simulator test runs inside, so windows get a scene, and their runner
 tools/ui_test/                   The runner every UI test (`ios_ui_test`) takes, or its pre-action for one's own: it uninstalls the app first
 tools/watchos/                   The watchOS simulator tests' runner (WATCH_SIMULATOR_TESTS) and the hosted ones' app
@@ -224,7 +224,10 @@ modules, which build on services, which hold no UI (Seams and composition, below
   `.accessibility5`, through `assertBazelSnapshot`. Each screen also has an `<Screen>IPadSnapshotTests`
   suite at `.iPadPro11(.landscape)` with `horizontalSizeClass = .regular`, pinning its regular-width
   layout. Each sets every trait it renders by, the color
-  scheme included, or the image takes the simulator's own setting. A snapshot is worth only what a
+  scheme included, or the image takes the simulator's own setting. Each sets the same traits on the window it hosts
+  the view in (`window.traitOverrides`, before `rootViewController`), or `assertBazelSnapshot` reports it: SwiftUI
+  can leave a text drawn at the size the window first gave it. A view whose large symbols come out white passes
+  `redrawsSymbols: true`. A snapshot is worth only what a
   person reads in it, so look at every recorded image before committing it. After a change to how a
   screen looks, `just record-snapshots`, then review the changed images in `git diff`.
 - **The smoke test** (`Apps/MigraineTrackerSmokeTests`) is the one XCUITest target, and the one
