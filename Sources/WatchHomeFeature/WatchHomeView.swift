@@ -14,9 +14,10 @@ import WatchTransfer
 
 /// The watch's one screen: the weather's sea-level pressure the iPhone sent, in large type and the
 /// person's unit, beside its trend's arrow and over the trend in words and its change, the risk of the
-/// person's main kind of pain as a badge, and the button that logs that kind, with Undo for ten seconds
-/// after; a turn of the Digital Crown below, where the figure came from and when, when the iPhone sent it, the watch
-/// barometer's reading, and a button that opens what each symbol means.
+/// person's main kind of pain as a badge, the button that logs that kind, with Undo for ten seconds
+/// after, and a smaller one that logs another kind; a turn of the Digital Crown below, where the figure
+/// came from and when, when the iPhone sent it, the watch barometer's reading, and a button that opens
+/// what each symbol means.
 ///
 /// The figure is the newest report the iPhone sent: the weather source's sea-level pressure, the
 /// time it was for, in the unit the person picked on the iPhone, and the risk the iPhone worked out.
@@ -32,14 +33,21 @@ import WatchTransfer
 ///
 /// The button logs the main kind the person picked in the iPhone's Settings, which comes with the
 /// iPhone's report: "I have a migraine" until a report says otherwise, then "I have joint pain", and
-/// so on. What it logs goes to the iPhone once Undo's time runs out, never before.
+/// so on. What it logs goes to the iPhone once Undo's time runs out, or as soon as another kind is
+/// logged in its place.
 ///
 /// Once a tap logged an entry, the button itself says so, where the person is looking: a check mark
 /// and "Migraine logged at 3:44 PM", with Undo under it, and it logs nothing more until Undo's time
 /// runs out. Then it offers to log again, over the same words, and asks first when that would
-/// probably repeat the entry: "You logged a migraine at 3:44 PM. Log another?" An entry that wasn't
-/// saved, or was removed or couldn't be, says so under the button. Either way the answer comes into
-/// view without the Digital Crown, VoiceOver says it, and a tap that saved or failed to save is felt.
+/// probably repeat an entry logged here in the last two hours: "You logged a migraine at 3:44 PM. Log
+/// another?" An entry that wasn't saved, or was removed or couldn't be, says so under the button. Either
+/// way the answer comes into view without the Digital Crown, VoiceOver says it, and a tap that saved or
+/// failed to save is felt.
+///
+/// "Log another kind of pain", under the button, opens a sheet of large buttons for each kind, which
+/// asks where a joint pain is and the name of a kind the app doesn't list. The kind picked is logged
+/// and answered as the main kind is; one that probably repeats an entry is asked about in the sheet
+/// first. Closing the sheet without picking logs nothing.
 public struct WatchHomeView: View {
     @ConstructorInjected(Container.migraineSender) private var sender: MigraineSender
     @ConstructorInjected(Container.barometerService) private var barometerService: BarometerService
@@ -51,20 +59,29 @@ public struct WatchHomeView: View {
     // Apart from `state`: the log button works whatever the pressure shows, so the screen shows one
     // of each, and one enum of both would need a case for every pair.
     @State private var logState = WatchLogState.ready
+    // What this screen logged lately, which another tap for the same kind may repeat.
+    @State private var recentEntries = RecentEntries()
     // The entry another tap probably repeats, while the screen asks whether to log another. Apart from
     // `logState`, whose Undo time runs on under the question.
     @State private var askingToRepeat: MigraineEntry?
+    /// Whether the sheet that asks which other kind of pain to log covers the screen.
+    @State private var showsPainKinds = false
+    // Held here rather than in the sheet, as ViewInspector reads only the state of the view it
+    // inspects; apart from whether the sheet shows, as it still draws its step while it closes.
+    /// What that sheet asks, and the name entered in it.
+    @State private var painKindChoice = WatchPainKindPicker.Choice()
     /// Whether the legend, what each symbol means, covers the screen.
     @State private var showsLegend = false
     // Whether VoiceOver is on the log button, where it returns once the question is answered.
     @AccessibilityFocusState private var isLogButtonFocused: Bool
     // Where the screen is scrolled to: moved to the answer of each tap, and by the Digital Crown.
     @State private var scrollPosition = ScrollPosition(idType: Part.self)
-    // The 44-point minimum target at the default text size, growing with the text: Undo's and the
-    // legend button's.
+    // The 44-point minimum target at the default text size, growing with the text: Undo's, the
+    // legend button's and that of the button for another kind.
     @ScaledMetric(relativeTo: .title3) private var smallButtonHeight: CGFloat = 44
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -83,13 +100,15 @@ public struct WatchHomeView: View {
         let label = WatchPressureLabel(state, locale: locale, calendar: calendar, timeZone: timeZone)
         ScrollView {
             VStack(spacing: WatchSpacing.betweenItems) {
-                pressure(label)
+                WatchPressureFigure(label: label, trendColor: trendColor)
                 if let risk {
                     riskBadge(risk)
                 }
                 logButton.id(Part.logButton)
                 logAnswer
-                source(label)
+                logAnotherKindButton
+                WatchPressureSource(label: label)
+                    .padding(.top, WatchSpacing.betweenItems)
                 // Last, as a person reads it once and seldom again.
                 WatchLegendButton(isShowing: $showsLegend, legend: WatchLegend(unit: unit, locale: locale), minHeight: smallButtonHeight)
             }
@@ -126,54 +145,12 @@ public struct WatchHomeView: View {
             // A tap can change the state after the work ends and before SwiftUI cancels this task,
             // so the work ends only the state it was started for, never a newer one.
             guard logState.compareExchange(expected: started, desired: next) else { return }
-            if next.answersATap, let words = next.words(timeOfDay) {
+            recentEntries.update(with: next, at: clock.now)
+            if next.answersATap, let words = next.words(timeOfDay, mainKind: mainKind) {
                 announcements.announce(words)
             }
         }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
-    }
-
-    // The arrow beside the figure in the trend's color, its shape saying the direction, so the color
-    // is never alone; the words under it say what the arrow is of, over the change.
-    private func pressure(_ label: WatchPressureLabel) -> some View {
-        VStack(spacing: WatchSpacing.withinItem) {
-            HStack(alignment: .firstTextBaseline, spacing: WatchSpacing.withinItem) {
-                if let symbolName = label.trend?.symbolName {
-                    Image(systemName: symbolName)
-                        .font(.watchAction)
-                        .foregroundStyle(trendColor)
-                        .accessibilityHidden(true)
-                }
-                Text(label.figure)
-                    .font(.watchFigure)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let unit = label.unit {
-                    Text(unit)
-                        .font(.watchNote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(label.accessibilityLabel)
-            .accessibilityIdentifier("pressure")
-            if let trend = label.trend {
-                VStack(spacing: 0) {
-                    Text(trend.title)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let change = trend.change {
-                        Text(change)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .font(.watchNote)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(trend.accessibilityLabel)
-                .accessibilityIdentifier("pressureTendency")
-            }
-        }
     }
 
     /// The risk the iPhone's newest report carries, or `nil` before one or without one.
@@ -201,36 +178,6 @@ public struct WatchHomeView: View {
         .accessibilityIdentifier("migraineRisk")
     }
 
-    // Below the button, a turn of the Digital Crown away: where the figure came from and when (the
-    // weather's age once it is old), when the iPhone sent it, and the watch barometer's own reading.
-    // The first is spoken with the figure.
-    private func source(_ label: WatchPressureLabel) -> some View {
-        VStack(spacing: WatchSpacing.withinItem) {
-            Text(label.caption)
-                .font(.watchNote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityHidden(true)
-            if let sent = label.sent {
-                Text(sent)
-                    .font(.watchNote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel(sent)
-                    .accessibilityIdentifier("reportSent")
-            }
-            if let note = label.note {
-                Text(note.text)
-                    .font(.watchNote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel(note.accessibilityLabel)
-                    .accessibilityIdentifier("localPressure")
-            }
-        }
-        .padding(.top, WatchSpacing.betweenItems)
-    }
-
     /// The trend arrow's color: the front blue rising or steady, amber falling, the signal red
     /// falling fast.
     private var trendColor: Color {
@@ -256,12 +203,13 @@ public struct WatchHomeView: View {
     // One button whose words and look change, rather than a button or a label: VoiceOver's focus is on
     // it when the tap is answered, and would be lost with a button that went away.
     private var logButton: some View {
-        let confirmation = logState.undoable == nil ? nil : logState.words(timeOfDay)
+        let confirmation = logState.undoable == nil ? nil : logState.words(timeOfDay, mainKind: mainKind)
         return Button {
-            log(mainKind)
+            logMainKind()
         } label: {
             HStack(spacing: WatchSpacing.betweenItems) {
-                if confirmation != nil {
+                // Left out at the largest sizes, where its width costs the words a line or more.
+                if confirmation != nil, !dynamicTypeSize.isAccessibilitySize {
                     Image(systemName: "checkmark")
                         .accessibilityHidden(true)
                 }
@@ -274,7 +222,12 @@ public struct WatchHomeView: View {
         .accessibilityHint(confirmation == nil ? "Logs it, starting now, and sends it to your iPhone." : "")
         .accessibilityIdentifier("logMigraine")
         .accessibilityFocused($isLogButtonFocused)
-        .confirmationDialog(repeatQuestion, isPresented: isAskingToRepeat, titleVisibility: .visible, presenting: askingToRepeat) { entry in
+        .confirmationDialog(
+            askingToRepeat?.repeatQuestion(timeOfDay) ?? "",
+            isPresented: isAskingToRepeat,
+            titleVisibility: .visible,
+            presenting: askingToRepeat
+        ) { entry in
             Button("Log another") {
                 askingToRepeat = nil
                 isLogButtonFocused = true
@@ -287,19 +240,13 @@ public struct WatchHomeView: View {
         }
     }
 
-    /// Logs pain of `kind`, starting now, or asks first when it probably repeats the entry the words
-    /// are about.
-    private func log(_ kind: PainKind) {
-        if let entry = logState.loggedEntry, entry.isProbablyRepeated(by: kind, at: clock.now) {
+    /// Logs the main kind, starting now, or asks first when it probably repeats an entry.
+    private func logMainKind() {
+        if let entry = recentEntries.newestRepeat(of: mainKind, at: clock.now) {
             askingToRepeat = entry
         } else {
-            logState = sender.log(after: logState, kind: kind)
+            logState = sender.log(after: logState, kind: mainKind)
         }
-    }
-
-    /// What the screen asks before it logs a kind of pain that probably repeats the entry just logged.
-    private var repeatQuestion: String {
-        askingToRepeat.map { "You logged \($0.kind.nounPhrase) at \($0.start.formatted(timeOfDay)). Log another?" } ?? ""
     }
 
     private var isAskingToRepeat: Binding<Bool> {
@@ -314,7 +261,7 @@ public struct WatchHomeView: View {
 
     // While Undo shows, the button above says what was logged, so the words aren't said twice.
     @ViewBuilder private var logAnswer: some View {
-        if logState.undoable == nil, let words = logState.words(timeOfDay) {
+        if logState.undoable == nil, let words = logState.words(timeOfDay, mainKind: mainKind) {
             Text(words)
                 .font(.watchWords)
                 .fixedSize(horizontal: false, vertical: true)
@@ -334,6 +281,55 @@ public struct WatchHomeView: View {
             .accessibilityLabel("Undo the \(entry.kind.name) just logged")
             .accessibilityIdentifier("undoMigraine")
         }
+    }
+
+    private var logAnotherKindButton: some View {
+        Button {
+            painKindChoice = WatchPainKindPicker.Choice()
+            showsPainKinds = true
+        } label: {
+            Text("Log another kind of pain")
+                .font(.watchWords)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: smallButtonHeight)
+        }
+        .buttonStyle(.bordered)
+        .disabled(logState.isBusy)
+        .accessibilityLabel("Log another kind of pain")
+        .accessibilityHint("Asks which kind, then logs it, starting now.")
+        .accessibilityIdentifier("logAnotherKind")
+        // Outside `disabled`, which the sheet would take on.
+        .sheet(isPresented: $showsPainKinds) {
+            WatchPainKindPicker(
+                choice: $painKindChoice,
+                timeOfDay: timeOfDay,
+                announcements: announcements,
+                pick: pick,
+                logAnother: logPicked,
+                cancel: { showsPainKinds = false }
+            )
+        }
+    }
+
+    // The question is a step of the sheet rather than the log button's dialog: SwiftUI drops a dialog
+    // presented while a sheet closes.
+    /// Logs the kind picked in the sheet, or asks there first when it probably repeats an entry.
+    private func pick(_ kind: PainKind) {
+        // A second tap can land while the sheet closes, and mustn't ask or log again.
+        guard showsPainKinds else { return }
+        if let entry = recentEntries.newestRepeat(of: kind, at: clock.now) {
+            painKindChoice.step = .repeated(entry)
+        } else {
+            logPicked(kind)
+        }
+    }
+
+    /// Closes the sheet and logs pain of `kind`, starting now.
+    private func logPicked(_ kind: PainKind) {
+        // As in `pick`: "Log another" can be tapped twice too.
+        guard showsPainKinds else { return }
+        showsPainKinds = false
+        logState = sender.log(after: logState, kind: kind)
     }
 
     // WatchReadings reads the barometer and the reports and hands the readings to the recorder; the

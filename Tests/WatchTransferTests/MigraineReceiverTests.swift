@@ -1,8 +1,10 @@
 import Afluent
+import Clocks
 import DependencyInjection
 import Foundation
 import MigraineLog
 import Mockable
+import Synchronization
 import Testing
 import WatchTransfer
 
@@ -27,6 +29,56 @@ struct MigraineReceiverTests {
             let actual = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
 
             #expect(actual == expected)
+        }
+    }
+
+    // The watch and the iPhone each in a container of its own, as each has a log of its own.
+    @Test(arguments: [
+        PainKind.migraine, .headache, .backPain, .jointPain(nil), .jointPain(.hands), .jointPain(.knees), .jointPain(.hips),
+        .jointPain(.back), .jointPain(.other), .other(name: try PainName("Sinus pain"))
+    ])
+    func painOfAnyKindLoggedOnTheWatchReachesThePhonesLogWithItsKind(_ kind: PainKind) async throws {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let sent = Mutex<[[String: Data]]>([])
+        let logged = await withTestContainer {
+            Container.migraineSender.useProduction()
+            Container.pressureReportReceiver.useProduction()
+            Container.migraineLogStore.useProduction()
+            Container.watchTransferClock.register { AnyClock(TestClock()) }
+            let wallClock = MockWallClock()
+            given(wallClock).now.willReturn(start)
+            Container.migraineLogClock.register { wallClock }
+            let session = MockWatchSession()
+            given(session).transferUserInfo(.any).willProduce { userInfo in
+                sent.withLock { $0.append(userInfo) }
+                return DeferredTask {}.eraseToAnyUnitOfWork()
+            }
+            Container.watchSession.register { session }
+            let sender = Container.migraineSender()
+            let logged = await sender.next(after: sender.log(after: .ready, kind: kind))
+            if case .logged(let entry) = logged {
+                _ = await sender.next(after: .kept(entry))
+            }
+            return logged
+        }
+        let userInfo = try #require(sent.withLock { $0.first })
+        try await withTestContainer {
+            Container.migraineReceiver.useProduction()
+            Container.receivedMigraineIDs.useProduction()
+            Container.migraineLogStore.useProduction()
+            let session = MockWatchSession()
+            given(session).transferUserInfo(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
+            Container.watchSession.register { session }
+
+            let sut = Container.migraineReceiver()
+            await sut.receive(userInfo)
+            let kept = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
+            let actual = try #require(kept.first)
+
+            #expect(kept.count == 1)
+            #expect(actual.kind == kind)
+            #expect(actual.start == start)
+            #expect(logged == .logged(actual))
         }
     }
 
