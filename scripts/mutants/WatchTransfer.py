@@ -27,6 +27,12 @@
 # error, which returns nil before the check; the check covers only a cancellation that lands after
 # the sleep returned, which no test can order.
 #
+# Not planted: `sendOnce` turned into `send` where the next tap sends the entry before it. The tap sends
+# it in a task no one awaits, so no test can tell a second send that never comes from a late one.
+#
+# Not planted: the id in LastLogged.sendFailed, which differs from the entry's only when another was sent
+# while the first's send was failing; then the later one could go twice, and the iPhone keeps it once.
+#
 # Not planted: the logging in each catch, which tests don't pin; nor NullRiskQuestionAnswerHandler,
 # the default answer handler, which only logs.
 #
@@ -68,6 +74,7 @@ C = "MigraineReceipt.swift"
 R = "MigraineReceiver.swift"
 I = "ReceivedMigraineIDs.swift"
 S = "MigraineSender.swift"
+L = "LastLogged.swift"
 G = "ActivationGate.swift"
 W = "WatchLogState.swift"
 X = "_WatchSession.swift"
@@ -143,7 +150,7 @@ MUTANTS = [
     # The watch's sender. The cutoff's `wallClock.now` is the second; the tap's is the first.
     Mutant("cutoffnever", S, "wallClock.now", "Date.distantFuture", nth=1),
     Mutant("busytaplogs", S, "!state.isBusy", "true"),
-    Mutant("previousnotsent", S, "Task { await sender.send(previous) }", "", mode="stmt"),
+    Mutant("previousnotsent", S, "Task { await sender.sendOnce(previous) }", "", mode="stmt"),
     Mutant("loggednottapsent", S, "return entry", "return nil", mode="stmt", nth=0),
     Mutant("keptnottapsent", S, "return entry", "return nil", mode="stmt", nth=1),
     Mutant("tapstartwrong", S, ".saving(MigraineEntry(start: wallClock.now, kind: kind))", ".saving(MigraineEntry(start: Date(timeIntervalSince1970: 0), kind: kind))"),
@@ -152,11 +159,14 @@ MUTANTS = [
            "// Cancelled: Undo was tapped, the button logged another, or the screen went away.\n                return nil",
            "return .kept(entry)",
            mode="stmt"),
-    Mutant("keptnotsent", S, "await send(entry)", "", mode="stmt", nth=0),
-    Mutant("unsentnotsent", S, "await send(entry)", "", mode="stmt", nth=1),
+    Mutant("keptnotsent", S, "await sendOnce(entry)", "", mode="stmt"),
+    Mutant("unsentnotsent", S, "await send(entry)", "", mode="stmt"),
     # The second: keep(_:)'s comes first in the file.
     Mutant("savenotappended", S, "try await migraineLog.append(entry).execute()", "", mode="stmt", nth=1),
     Mutant("savefailurelogged", S, "return .failed(entry)", "return .logged(entry)", mode="stmt"),
+    Mutant("undonotfromsave", S, "sender.lastLogged.undoDeadline(for: entry, startingWith: sender.newUndoDeadline)", "", mode="stmt"),
+    Mutant("failedsendforgotten", S, "lastLogged.sendFailed(entry)", "", mode="stmt"),
+    Mutant("senderperscreen", S, "Factory(scope: .cached) { _MigraineSender() as MigraineSender }", "Factory { _MigraineSender() as MigraineSender }"),
     Mutant("removenotremoving", S, "try await migraineLog.remove(entry).execute()", "", mode="stmt", nth=0),
     Mutant("notfoundnotremoved", S, "return .removed(entry)", "return .notRemoved(entry)", mode="stmt", nth=1),
     # The mutant before this one writes a `return .notRemoved(entry)` ahead of the catch-all's.
@@ -178,6 +188,13 @@ MUTANTS = [
     Mutant("resendnowait", S, "try await clock.sleep(for: delay)", "", mode="stmt"),
     Mutant("delayfixed", S, "backoff.delay(forRetry: retry)", "backoff.delay(forRetry: 0)"),
     Mutant("firstdelayshort", S, ".seconds(30)", ".seconds(29)"),
+
+    # What the sender remembers of the entry logged last.
+    Mutant("undorestarts", L, "if let undo = held.undo, undo.id == entry.id { return undo.deadline }", "", mode="stmt"),
+    Mutant("undoanyentrys", L, "undo.id == entry.id", "true"),
+    Mutant("undonotremembered", L, "held.undo = (entry.id, deadline)", "", mode="stmt"),
+    Mutant("sendagain", L, "held.sent = entry.id", "", mode="stmt"),
+    Mutant("sendoneever", L, "held.sent != entry.id", "held.sent == nil"),
 
     # The state.
     Mutant("undotimeshort", W, "Duration.seconds(10)", "Duration.seconds(9)"),

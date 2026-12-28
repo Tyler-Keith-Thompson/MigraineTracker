@@ -257,6 +257,11 @@
       "MigraineSenderTests/aMigraineTheWatchCouldNotSaveFails()"
     ]
   },
+  "failedsendforgotten": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderRestartTests/aKeptMigraineThatCouldNotBeSentIsSentAgainWhenItsWorkStartsAgain()"
+    ]
+  },
   "removenotremoving": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "MigraineSenderTests/undoRemovesTheMigraineFromTheWatchsLog()",
@@ -359,6 +364,21 @@
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "MigraineSenderTests/aFailedTransferIsSentAgainThirtySecondsLaterAndNotBefore()",
       "MigraineSenderTests/eachFailureOfTheSameTransferWaitsTwiceAsLong()"
+    ]
+  },
+  "undoanyentrys": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderRestartTests/theNextMigraineHasTenSecondsOfItsOwn()"
+    ]
+  },
+  "sendagain": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderRestartTests/aKeptMigraineWhoseWorkStartsAgainIsSentOnce()"
+    ]
+  },
+  "sendoneever": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderRestartTests/theNextKeptMigraineIsSentToo()"
     ]
   },
   "undotimeshort": {

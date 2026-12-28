@@ -76,9 +76,11 @@ public struct WatchHomeView: View {
     @AccessibilityFocusState private var isLogButtonFocused: Bool
     // Where the screen is scrolled to: moved to the answer of each tap, and by the Digital Crown.
     @State private var scrollPosition = ScrollPosition(idType: Part.self)
-    // The 44-point minimum target at the default text size, growing with the text: Undo's, the
-    // legend button's and that of the button for another kind.
-    @ScaledMetric(relativeTo: .title3) private var smallButtonHeight: CGFloat = 44
+    /// The least a button may be tall.
+    private static let minimumTarget: CGFloat = 44
+    // The minimum target at the default text size, growing with the text: Undo's, the legend button's
+    // and that of the button for another kind.
+    @ScaledMetric(relativeTo: .title3) private var smallButtonHeight = Self.minimumTarget
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -104,8 +106,15 @@ public struct WatchHomeView: View {
                 if let risk {
                     riskBadge(risk)
                 }
-                logButton.id(Part.logButton)
-                logAnswer
+                // One part to scroll to, so what was logged and Undo come into sight together. Always
+                // round the button, which would otherwise be a new one, without VoiceOver's focus, as
+                // Undo comes and goes.
+                VStack(spacing: WatchSpacing.betweenItems) {
+                    logButton
+                    undoButton
+                }
+                .id(Part.logButton)
+                logWords
                 logAnotherKindButton
                 WatchPressureSource(label: label)
                     .padding(.top, WatchSpacing.betweenItems)
@@ -113,13 +122,21 @@ public struct WatchHomeView: View {
                 WatchLegendButton(isShowing: $showsLegend, legend: WatchLegend(unit: unit, locale: locale), minHeight: smallButtonHeight)
             }
             .scrollTargetLayout()
+            // The last button clear of the screen's round corners where the margin is given up.
+            .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? WatchSpacing.betweenGroups : 0)
             .multilineTextAlignment(.center)
         }
         .scrollPosition($scrollPosition)
+        // At the largest text sizes a 40 mm watch holds what was logged and Undo between the clock
+        // and the bottom edge, and no less: with the margin left there, the words' first line would
+        // fade under the clock.
+        .ignoresSafeArea(.container, edges: dynamicTypeSize.isAccessibilitySize ? .bottom : [])
         // To the nearest place that shows the whole answer, so a screen that shows it already stays
         // put, and the buttons move from under the finger no further than they must. The answer itself
         // comes in without an animation: while the content's height animates, a scroll goes no further
-        // than the old height, which cuts off words added at the end.
+        // than the old height, which cuts off words added at the end. What was logged and Undo come as
+        // one; where a long name makes them taller than the screen, at the largest text sizes, Undo and
+        // the end of the words are what shows: Undo lasts ten seconds, and the words stay after it.
         .onChange(of: logState) {
             guard logState.answersATap else { return }
             withAnimation(reduceMotion ? nil : .smooth) {
@@ -261,7 +278,7 @@ public struct WatchHomeView: View {
     }
 
     // While Undo shows, the button above says what was logged, so the words aren't said twice.
-    @ViewBuilder private var logAnswer: some View {
+    @ViewBuilder private var logWords: some View {
         if logState.undoable == nil, let words = logState.words(timeOfDay, mainKind: mainKind) {
             Text(words)
                 .font(.watchWords)
@@ -269,13 +286,18 @@ public struct WatchHomeView: View {
                 .accessibilityIdentifier("migraineLog")
                 .id(Part.logWords)
         }
+    }
+
+    @ViewBuilder private var undoButton: some View {
         if let entry = logState.undoable {
             Button {
                 logState = .removing(entry)
             } label: {
+                // No taller than the target needs at the largest sizes, where its one word leaves the
+                // room to what was logged above it.
                 Text("Undo")
                     .font(.watchAction)
-                    .frame(maxWidth: .infinity, minHeight: smallButtonHeight)
+                    .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? Self.minimumTarget : smallButtonHeight)
             }
             .buttonStyle(.bordered)
             .disabled(logState.isBusy)
@@ -357,7 +379,8 @@ public struct WatchHomeView: View {
 extension WatchHomeView {
     /// The parts of the screen a tap's answer scrolls to.
     enum Part: Hashable {
-        /// The log button, which says when an entry was logged while Undo can take it back.
+        /// The log button, which says when an entry was logged while Undo can take it back, with Undo
+        /// under it.
         case logButton
         /// The words under the button.
         case logWords

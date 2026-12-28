@@ -76,7 +76,7 @@ struct MigraineTrackerWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WatchHomeView()
+            WatchRootView()
                 // In a task of its own rather than the view's, which would cancel it as the wrist drops:
                 // the recorder asks the system for time to finish and stops itself when that runs out.
                 .onChange(of: scenePhase, initial: true) {

@@ -11,21 +11,21 @@ struct WatchPressureFigure: View {
     // is never alone; the words under it say what the arrow is of, over the change.
     var body: some View {
         VStack(spacing: WatchSpacing.withinItem) {
-            HStack(alignment: .firstTextBaseline, spacing: WatchSpacing.withinItem) {
-                if let symbolName = label.trend?.symbolName {
-                    Image(systemName: symbolName)
-                        .font(.watchAction)
-                        .foregroundStyle(trendColor)
-                        .accessibilityHidden(true)
+            // The unit goes under the digits where it doesn't fit beside them, which costs a short line;
+            // digits shrunk to make room would come out smaller at the largest text size than at the one
+            // before it.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: WatchSpacing.withinItem) {
+                    arrow
+                    digits
+                    unit
                 }
-                Text(label.figure)
-                    .font(.watchFigure)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let unit = label.unit {
-                    Text(unit)
-                        .font(.watchNote)
-                        .foregroundStyle(.secondary)
+                VStack(spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: WatchSpacing.withinItem) {
+                        arrow
+                        digits
+                    }
+                    unit
                 }
             }
             .accessibilityElement(children: .combine)
@@ -47,6 +47,31 @@ struct WatchPressureFigure: View {
                 .accessibilityLabel(trend.accessibilityLabel)
                 .accessibilityIdentifier("pressureTendency")
             }
+        }
+    }
+
+    @ViewBuilder private var arrow: some View {
+        if let symbolName = label.trend?.symbolName {
+            Image(systemName: symbolName)
+                .font(.watchAction)
+                .foregroundStyle(trendColor)
+                .accessibilityHidden(true)
+        }
+    }
+
+    // One line always, whole: a number broken in two, or cut short, reads as another number.
+    private var digits: some View {
+        Text(label.figure)
+            .font(.watchFigure)
+            .foregroundStyle(.primary)
+            .fixedSize()
+    }
+
+    @ViewBuilder private var unit: some View {
+        if let unit = label.unit {
+            Text(unit)
+                .font(.watchNote)
+                .foregroundStyle(.secondary)
         }
     }
 }

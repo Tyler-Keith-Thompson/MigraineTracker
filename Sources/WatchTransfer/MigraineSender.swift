@@ -31,6 +31,10 @@ public protocol MigraineSender: Sendable {
     /// none: saving keeps the entry in the watch's log, a logged entry waits out Undo's time, a kept
     /// one is sent, and a removal takes it out of the watch's log.
     ///
+    /// The screen can start the work of one state more than once, as when a sheet covers it and goes
+    /// away. Undo's time runs from when the entry was logged however often its wait starts, and ends at
+    /// once when it has passed; a kept entry is sent once, and again only when sending it failed.
+    ///
     /// Saves and removals run to the end even when the caller is cancelled, and then give back their
     /// state; Undo's wait ends with nil when the caller is cancelled, as the screen cancels it when
     /// Undo is tapped.
@@ -76,6 +80,8 @@ struct _MigraineSender: MigraineSender {
     @ConstructorInjected(Container.pressureReportReceiver) private var reports: PressureReportReceiver
     @ConstructorInjected(Container.migraineLogClock) private var wallClock: WallClock
     @ConstructorInjected(Container.watchTransferClock) private var clock: AnyClock<Duration>
+    /// The entry the screen logged last: when its Undo runs out, on `clock`, and whether it was sent.
+    private let lastLogged = LastLogged()
 
     /// How many times a launch sends a failed transfer again.
     private static let resendLimit: UInt = 5
@@ -84,7 +90,7 @@ struct _MigraineSender: MigraineSender {
         guard !state.isBusy else { return state }
         if let previous = state.sentByNextTap {
             let sender = self
-            Task { await sender.send(previous) }
+            Task { await sender.sendOnce(previous) }
         }
         return .saving(MigraineEntry(start: wallClock.now, kind: kind))
     }
@@ -94,15 +100,17 @@ struct _MigraineSender: MigraineSender {
         case .saving(let entry):
             return await save(entry)
         case .logged(let entry):
+            // Until a moment rather than for a while: a sheet over the screen cancels this wait, and it
+            // starts again as the sheet goes away.
             do {
-                try await clock.sleep(for: WatchLogState.undoTime)
+                try await clock.sleep(until: lastLogged.undoDeadline(for: entry, startingWith: newUndoDeadline))
             } catch {
                 // Cancelled: Undo was tapped, the button logged another, or the screen went away.
                 return nil
             }
             return Task.isCancelled ? nil : .kept(entry)
         case .kept(let entry):
-            await send(entry)
+            await sendOnce(entry)
             return nil
         case .removing(let entry):
             return await remove(entry)
@@ -142,14 +150,23 @@ struct _MigraineSender: MigraineSender {
         }
     }
 
+    // On the clock rather than the wall clock and the entry's start: setting the watch's time would
+    // cut Undo short or draw it out.
+    /// When Undo's time runs out for an entry logged now.
+    private var newUndoDeadline: AnyClock<Duration>.Instant {
+        clock.now.advanced(by: WatchLogState.undoTime)
+    }
+
     // In a task of its own: leaving the screen must not cancel a save the person tapped for.
     // Awaiting a task's value doesn't cancel it.
     /// Keeps `entry` in the watch's log, ending in the state the screen shows after it.
     private func save(_ entry: MigraineEntry) async -> WatchLogState {
         let migraineLog = migraineLog
+        let sender = self
         return await Task {
             do {
                 try await migraineLog.append(entry).execute()
+                sender.lastLogged.undoDeadline(for: entry, startingWith: sender.newUndoDeadline)
                 return .logged(entry)
             } catch {
                 Self.log(error, doing: "Logging a migraine")
@@ -177,16 +194,29 @@ struct _MigraineSender: MigraineSender {
         }.value
     }
 
+    // For what the screen asks alone. An answer to a question that arrives twice goes twice (`keep`),
+    // and a launch sends whatever the watch's log still holds.
+    /// Queues `entry` for the iPhone unless the screen's work queued it already.
+    private func sendOnce(_ entry: MigraineEntry) async {
+        guard lastLogged.claimSend(of: entry) else { return }
+        if await !send(entry) { lastLogged.sendFailed(entry) }
+    }
+
     // In a task of its own for the reason `save` gives. A failure leaves the entry in the watch's
     // log, so the next launch sends it.
     /// Queues `entry` for the iPhone.
-    private func send(_ entry: MigraineEntry) async {
+    ///
+    /// - Returns: Whether it was queued.
+    @discardableResult
+    private func send(_ entry: MigraineEntry) async -> Bool {
         let session = session
-        await Task {
+        return await Task {
             do {
                 try await session.transferUserInfo(entry.userInfo).execute()
+                return true
             } catch {
                 Self.log(error, doing: "Sending a migraine to the iPhone")
+                return false
             }
         }.value
     }
@@ -332,8 +362,8 @@ extension [String: Data] {
 
 extension WatchLogState {
     // The migraine Undo was offered for is kept once another takes its place. One just kept is sent
-    // too: its own send starts only when SwiftUI next updates, which a tap may come before. Sent
-    // twice, it is kept once (MigraineReceiver).
+    // too: its own send starts only when SwiftUI next updates, which a tap may come before. Whichever
+    // comes first sends it (LastLogged).
     /// The migraine a tap of the log button in this state sends to the iPhone, or nil when it sends
     /// none.
     fileprivate var sentByNextTap: MigraineEntry? {
@@ -349,7 +379,9 @@ extension WatchLogState {
 }
 
 extension Container {
-    // Unique: the sender holds nothing of its own; the log and the session it uses are cached.
+    // Cached: SwiftUI makes the screen again as it likes, and each must find when Undo's time for the
+    // entry on it runs out and whether it was sent. One sender also keeps to one clock, as an AnyClock
+    // counts its moments from when it was made, so one's deadline means nothing to another.
     /// The watch's side of logging a migraine.
-    public static let migraineSender = Factory { _MigraineSender() as MigraineSender }
+    public static let migraineSender = Factory(scope: .cached) { _MigraineSender() as MigraineSender }
 }
