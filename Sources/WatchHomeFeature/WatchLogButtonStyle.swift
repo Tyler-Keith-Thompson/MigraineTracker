@@ -9,8 +9,8 @@ import SwiftUI
 struct WatchLogButtonStyle: ButtonStyle {
     /// Whether the button says what the last tap did rather than offering one.
     let isConfirming: Bool
-    // Well over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title3) private var minimumHeight: CGFloat = 52
+    // Over the 44-point minimum target at the default text size, and growing with the text.
+    @WatchScaledMinimum(52, relativeTo: .title3) private var minimumHeight
     @Environment(\.isEnabled) private var isEnabled
 
     init(isConfirming: Bool) {

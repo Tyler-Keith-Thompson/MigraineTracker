@@ -10,7 +10,7 @@ public struct SourcesView: View {
     @ScaledSpacing(.betweenGroups) private var spacing
     @ScaledSpacing(.withinItem) private var citationSpacing
     @ScaledSpacing(.betweenItems) private var buttonSpacing
-    @ScaledMetric(relativeTo: .body) private var linkHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var linkHeight
     // ViewInspector reads the view after it updates through this (its guide's "approach 2"): the one
     // hook production code carries for tests, since a SwiftUI view can't be inspected otherwise.
     let inspection = Inspection<Self>()

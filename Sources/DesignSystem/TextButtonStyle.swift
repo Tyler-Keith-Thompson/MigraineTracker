@@ -30,7 +30,7 @@ extension ButtonStyle where Self == TextButtonStyle {
 private struct TextButton: View {
     let configuration: ButtonStyleConfiguration
     let alignment: TextAlignment
-    @ScaledMetric(relativeTo: .headline) private var minimumHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .headline) private var minimumHeight
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {

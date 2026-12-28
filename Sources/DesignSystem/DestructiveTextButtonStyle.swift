@@ -21,7 +21,7 @@ extension ButtonStyle where Self == DestructiveTextButtonStyle {
 
 private struct DestructiveTextButton: View {
     let configuration: ButtonStyleConfiguration
-    @ScaledMetric(relativeTo: .headline) private var minimumSize: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .headline) private var minimumSize
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {

@@ -21,7 +21,7 @@ public struct Disclosure<Label: View, Content: View>: View {
     private let label: Label
     private let content: Content
     @ScaledSpacing(.withinItem) private var spacing
-    @ScaledMetric(relativeTo: .headline) private var minimumHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .headline) private var minimumHeight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 

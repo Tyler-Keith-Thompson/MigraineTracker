@@ -15,7 +15,7 @@ struct TabBarButton: View {
     let action: () -> Void
     // Here rather than on the bar, so they scale with the text size the bar settles on. At least the
     // 44-point target.
-    @ScaledMetric(relativeTo: .caption) private var minimumHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .caption) private var minimumHeight
     @ScaledSpacing(.withinItem, relativeTo: .caption) private var spacing
 
     var body: some View {

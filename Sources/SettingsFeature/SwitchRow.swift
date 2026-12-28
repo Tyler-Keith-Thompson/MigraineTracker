@@ -15,7 +15,7 @@ struct SwitchRow: View {
     let action: () -> Void
     @ScaledSpacing(.betweenItems) private var spacing
     @ScaledSpacing(.betweenItems) private var padding
-    @ScaledMetric(relativeTo: .body) private var minimumHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var minimumHeight
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isEnabled) private var isEnabled
 

@@ -120,7 +120,7 @@ struct SharedItemRow: View {
     let action: () -> Void
     @ScaledSpacing(.betweenItems) private var spacing
     @ScaledSpacing(.withinItem) private var lineSpacing
-    @ScaledMetric(relativeTo: .body) private var minimumHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var minimumHeight
 
     var body: some View {
         Button(action: action) {

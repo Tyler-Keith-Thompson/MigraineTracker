@@ -31,13 +31,13 @@ struct CapsuleButton: View {
     let configuration: ButtonStyleConfiguration
     let look: Look
     let width: Width
-    @ScaledMetric private var minimumHeight: CGFloat
+    @ScaledMinimum private var minimumHeight: CGFloat
     @ScaledSpacing(.betweenItems) private var verticalPadding
     @ScaledSpacing(.betweenGroups) private var horizontalPadding
     @Environment(\.isEnabled) private var isEnabled
 
     /// A button drawn as `look`, `width` wide, at least `minimumHeight` points tall at the default
-    /// text size, growing with the text as `textStyle` does.
+    /// text size, growing with the text as `textStyle` does and never under 44.
     init(
         configuration: ButtonStyleConfiguration,
         look: Look,
@@ -48,7 +48,7 @@ struct CapsuleButton: View {
         self.configuration = configuration
         self.look = look
         self.width = width
-        _minimumHeight = ScaledMetric(wrappedValue: minimumHeight, relativeTo: textStyle)
+        _minimumHeight = ScaledMinimum(minimumHeight, relativeTo: textStyle)
     }
 
     var body: some View {

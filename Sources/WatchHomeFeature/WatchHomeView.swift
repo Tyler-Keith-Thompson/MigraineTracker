@@ -77,11 +77,6 @@ public struct WatchHomeView: View {
     @AccessibilityFocusState private var isLogButtonFocused: Bool
     // Where the screen is scrolled to: moved to the answer of each tap, and by the Digital Crown.
     @State private var scrollPosition = ScrollPosition(idType: Part.self)
-    /// The least a button may be tall.
-    private static let minimumTarget: CGFloat = 44
-    // The minimum target at the default text size, growing with the text: Undo's, the legend button's
-    // and that of the button for another kind.
-    @ScaledMetric(relativeTo: .title3) private var smallButtonHeight = Self.minimumTarget
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -120,7 +115,7 @@ public struct WatchHomeView: View {
                 WatchPressureSource(label: label)
                     .padding(.top, WatchSpacing.betweenItems)
                 // Last, as a person reads it once and seldom again.
-                WatchLegendButton(minHeight: smallButtonHeight) { open(.legend) }
+                WatchLegendButton { open(.legend) }
             }
             .scrollTargetLayout()
             // The last button clear of the screen's round corners where the margin is given up.
@@ -279,36 +274,14 @@ public struct WatchHomeView: View {
 
     @ViewBuilder private var undoButton: some View {
         if let entry = logState.undoable {
-            Button {
-                logState = .removing(entry)
-            } label: {
-                // No taller than the target needs at the largest sizes, where its one word leaves the
-                // room to what was logged above it.
-                Text("Undo")
-                    .font(.watchAction)
-                    .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? Self.minimumTarget : smallButtonHeight)
-            }
-            .buttonStyle(.bordered)
-            .disabled(logState.isBusy)
-            .accessibilityLabel("Undo the \(entry.kind.name) just logged")
-            .accessibilityIdentifier("undoMigraine")
+            WatchUndoButton(kind: entry.kind) { logState = .removing(entry) }
+                .disabled(logState.isBusy)
         }
     }
 
     private var logAnotherKindButton: some View {
-        Button {
-            open(.painKinds)
-        } label: {
-            Text("Log another kind of pain")
-                .font(.watchWords)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: smallButtonHeight)
-        }
-        .buttonStyle(.bordered)
-        .disabled(logState.isBusy)
-        .accessibilityLabel("Log another kind of pain")
-        .accessibilityHint("Asks which kind, then logs it, starting now.")
-        .accessibilityIdentifier("logAnotherKind")
+        WatchAnotherKindButton { open(.painKinds) }
+            .disabled(logState.isBusy)
     }
 
     @ViewBuilder private var sheetContent: some View {

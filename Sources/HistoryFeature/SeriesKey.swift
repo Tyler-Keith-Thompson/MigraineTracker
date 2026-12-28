@@ -140,7 +140,7 @@ private struct SeriesKeyButtonStyle: ButtonStyle {
         let configuration: ButtonStyleConfiguration
         let isForward: Bool
         @Environment(\.isEnabled) private var isEnabled
-        @ScaledMetric(relativeTo: .body) private var minimumHeight: CGFloat = 44
+        @ScaledMinimum(44, relativeTo: .body) private var minimumHeight
 
         var body: some View {
             let shape = RoundedRectangle(cornerRadius: Radius.choice)

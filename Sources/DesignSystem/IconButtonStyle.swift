@@ -19,7 +19,7 @@ extension ButtonStyle where Self == IconButtonStyle {
 
 private struct IconButton: View {
     let configuration: ButtonStyleConfiguration
-    @ScaledMetric(relativeTo: .body) private var minimumSize: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var minimumSize
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {

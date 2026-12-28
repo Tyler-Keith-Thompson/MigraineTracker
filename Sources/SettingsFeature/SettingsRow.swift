@@ -21,7 +21,7 @@ struct SettingsRow: View {
     let action: () -> Void
     @ScaledSpacing(.betweenItems) private var spacing
     @ScaledSpacing(.withinItem) private var stackedSpacing
-    @ScaledMetric(relativeTo: .body) private var minimumHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var minimumHeight
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(_ page: SettingsPage, value: String?, spokenValue: String? = nil, action: @escaping () -> Void) {

@@ -25,7 +25,7 @@ public struct PainKindPicker: View {
     /// Closes the panel and picks nothing.
     let cancel: () -> Void
     @ScaledSpacing(.betweenItems) private var spacing
-    @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var fieldHeight
     @FocusState private var nameFocused: Bool
 
     /// The panel at the step `choice` holds.

@@ -32,7 +32,7 @@ public struct TriggerPicker: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledSpacing(.betweenItems) private var spacing
     @ScaledSpacing(.withinItem) private var symbolSpacing
-    @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var fieldHeight
     @FocusState private var nameFocused: Bool
 
     /// The question and its toggles over `selection`, with the name typed for Other in `naming`.

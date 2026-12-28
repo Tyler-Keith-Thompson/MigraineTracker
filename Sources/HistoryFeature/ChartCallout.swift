@@ -20,7 +20,8 @@ enum ChartCallout: View {
     var body: some View {
         switch self {
         case .moment(let callout): callout
-        case .added(let callout): callout
+        case .added(let callout):
+            callout.anchorPreference(key: AddedCalloutBoundsKey.self, value: .bounds) { $0 }
         }
     }
 }

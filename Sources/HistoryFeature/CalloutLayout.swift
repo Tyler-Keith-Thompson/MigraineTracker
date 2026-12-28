@@ -20,7 +20,8 @@ import SwiftUI
 /// with the edge `CalloutPlacement` picks and as wide as it says, so it keeps one width and place
 /// while the rule moves within a half; or across the chart's whole width when it spans, `gap` under
 /// the plot's top. It takes the whole space it is offered, as an overlay over the chart, and changes
-/// nothing around it.
+/// nothing around it; a callout of a migraine added that reaches past what follows the chart has room
+/// made for it by `roomUnderAddedCallout(spacing:)`.
 struct CalloutLayout: Layout {
     /// The chart's plot and its rule, as Swift Charts last laid them out, or nil before it has.
     let plot: ChartPlot?

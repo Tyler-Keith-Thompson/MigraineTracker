@@ -15,7 +15,7 @@ struct YourLogRow: View {
     let open: () -> Void
     @ScaledSpacing(.betweenItems) private var itemSpacing
     // A row's target, as tall as a button's at the least.
-    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var rowHeight
 
     // Spelled out, as the private spacings would make the memberwise one private.
     init(count: Int?, deletionFailure: String?, open: @escaping () -> Void) {

@@ -34,7 +34,7 @@ extension ButtonStyle where Self == ChoiceButtonStyle {
 private struct ChoiceButton: View {
     let configuration: ButtonStyleConfiguration
     let isSelected: Bool
-    @ScaledMetric(relativeTo: .body) private var minimumHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var minimumHeight
     @ScaledSpacing(.betweenItems) private var padding
     @Environment(\.isEnabled) private var isEnabled
 

@@ -75,7 +75,7 @@ private struct HourMenu: View {
     /// Picks the hour chosen, 0 to 23.
     let choose: @MainActor (Int) -> Void
     @ScaledSpacing(.betweenItems) private var padding
-    @ScaledMetric(relativeTo: .body) private var minimumHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var minimumHeight
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.choice, style: .continuous)

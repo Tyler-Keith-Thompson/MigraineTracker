@@ -8,7 +8,7 @@ import URLMacro
 struct DataSourcesSection: View {
     @ScaledSpacing(.betweenItems) private var rowSpacing
     @ScaledSpacing(.withinItem) private var linkSpacing
-    @ScaledMetric(relativeTo: .footnote) private var linkHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .footnote) private var linkHeight
 
     // A footnote's size, as a credit is, under the screen's last heading; each link in front and
     // underlined, and at least 44 points tall, so a small line is still easy to hit.

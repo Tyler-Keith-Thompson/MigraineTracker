@@ -9,7 +9,7 @@ import SwiftUI
 struct HunchAlertRow: View {
     let isOn: Bool
     let action: () -> Void
-    @ScaledMetric(relativeTo: .body) private var minimumHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var minimumHeight
 
     var body: some View {
         Toggle(isOn: Binding(get: { isOn }, set: { _ in action() })) {

@@ -27,7 +27,7 @@ struct MainKindPage: View {
     let announcements: AnnouncementService
     @ScaledSpacing(.betweenItems) private var rowSpacing
     @ScaledSpacing(.betweenItems) private var fieldPadding
-    @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 44
+    @ScaledMinimum(44, relativeTo: .body) private var fieldHeight
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {

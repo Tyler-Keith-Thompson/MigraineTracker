@@ -24,8 +24,8 @@ struct WatchPainKindPicker: View {
     let logAnother: (PainKind) -> Void
     /// Closes the sheet and logs nothing.
     let cancel: () -> Void
-    // Well over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .title3) private var minimumHeight: CGFloat = 52
+    // Over the 44-point minimum target at the default text size, and growing with the text.
+    @WatchScaledMinimum(52, relativeTo: .title3) private var minimumHeight
     /// What the sheet scrolls to once a name won't do.
     private static let problemID = "problem"
     // Whether VoiceOver is on the question, where each new one takes it: the button it was on is gone.

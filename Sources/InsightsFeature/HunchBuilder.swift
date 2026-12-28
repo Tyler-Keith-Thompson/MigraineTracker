@@ -21,8 +21,8 @@ struct HunchBuilder: View {
     @ScaledSpacing(.betweenGroups) private var groupSpacing
     @ScaledSpacing(.betweenItems) private var choiceSpacing
     @ScaledSpacing(.withinItem) private var lineSpacing
-    // Over the 44-point minimum target at every text size, and growing with the text.
-    @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 44
+    // The 44-point minimum target at least, growing with the text.
+    @ScaledMinimum(44, relativeTo: .body) private var fieldHeight
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 

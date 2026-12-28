@@ -149,6 +149,7 @@ struct PressureChartsSection<Adding: View>: View {
                 VStack(alignment: .leading, spacing: groupSpacing) {
                     HistorySeriesPicker(offered: offered, selection: $series)
                     chart(series.resolved(among: offered), lines, isHeld: selection.phase.isHeld)
+                        .roomUnderAddedCallout(spacing: groupSpacing)
                         // Over what follows it, so a callout that grows past the chart's foot covers
                         // the buttons under it rather than showing through.
                         .zIndex(1)
