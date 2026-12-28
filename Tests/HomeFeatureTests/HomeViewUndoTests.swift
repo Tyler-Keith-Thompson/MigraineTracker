@@ -630,7 +630,9 @@ struct HomeViewUndoTests {
                 let mainKind = MockMainPainKindPreference()
                 given(mainKind).kind.willReturn(.migraine)
                 Container.mainPainKindPreference.register { mainKind }
-                Container.announcementService.useProduction()
+                let announcements = MockAnnouncementService()
+                given(announcements).announce(.any).willReturn()
+                Container.announcementService.register { announcements }
                 let presence = Presence()
 
                 let sut = HomeView()
@@ -656,9 +658,13 @@ struct HomeViewUndoTests {
                     try release.send()
                 }
                 try await wait(until: done.isCompleted, timeout: .seconds(5))
+                // A job after the removal from Health, which the removal's end asks for.
+                try await Container.healthWriteQueue().enqueue { }
                 let actual = done.isCompleted
 
                 #expect(actual)
+                #expect(Container.lostMigraines().entries.isEmpty)
+                verify(announcements).announce(.value("Migraine removed")).called(.never)
                 verify(migraineLog).remove(.any).called(.once)
             }
         }

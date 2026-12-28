@@ -1208,9 +1208,7 @@ struct HistoryViewAddMigraineTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
                             _ = try view.find(viewWithAccessibilityIdentifier: "historySeries")
-                            _ = try view.find(viewWithAccessibilityIdentifier: "deleteMigraine")
                         }) != nil,
                         timeout: .seconds(5)
                     )
@@ -1239,6 +1237,10 @@ struct HistoryViewAddMigraineTests {
                     )
                     try await sut.inspection.inspect { view in
                         actualUndoAfter = (try? view.find(viewWithAccessibilityIdentifier: "undoAddedMigraine")) != nil
+                        // Only now, as over the callout the log leaves the words to the app's card.
+                        try view.find(viewWithAccessibilityIdentifier: "yourLog").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
                         actualLabels = try view.findAll(ViewType.Button.self, where: { try $0.accessibilityIdentifier() == "deleteMigraine" })
                             .map { try $0.accessibilityLabel().string() }
                     }

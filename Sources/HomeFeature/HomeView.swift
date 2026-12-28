@@ -252,7 +252,7 @@ public struct HomeView: View {
             model.risk, from: riskService, dismissal: NotificationOfferDismissal(defaults: homeDefaults),
             clock: homeClock, announcements: announcements
         )
-        .onChange(of: lost.savedCount) { model.risk.logChanged() }
+        .onChange(of: lost.changeCount) { model.risk.logChanged() }
         // A new history holds no entry, so the risks are worked out again.
         .followingStartOver(startOver, with: startOverServices, announcements: announcements, deviceName: deviceName) { model.risk.logChanged() }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }

@@ -23,12 +23,13 @@ import UsageAnalytics
 /// stops, and the screen it shows starts afresh, so the home screen reads the pressure unit again
 /// after a change in Settings, and the history screen shows the optional features turned on there.
 ///
-/// An entry whose save failed after the person left the screen that logged it shows in a card over
-/// whichever screen they are on, above it and never over its buttons or the bar: that it wasn't saved,
-/// when it started, "Try again" and a dismissal, one for each entry lost. Saved, the card says so until
+/// An entry whose save, or whose removal by Undo or in the log, failed after the person left the screen
+/// they asked for it on shows in a card over whichever screen they are on, above it and never over its
+/// buttons or the bar: that it wasn't saved, or wasn't removed, when it started, "Try again" and a
+/// dismissal, one for each entry lost. Once saved or removed, the card says so until
 /// the person does something else in it or goes to another screen. At the accessibility text sizes the
 /// card shows in the screen's place, over the bar's screen but not the bar; the screen under it goes on
-/// as it was, hidden from VoiceOver, and is back once every entry is dismissed, or saved and put away.
+/// as it was, hidden from VoiceOver, and is back once every entry is dismissed, or saved or removed and put away.
 ///
 /// Every screen under it names the device by its kind, "iPhone" or "iPad", through the
 /// environment's `deviceName`, which the app sets around it from the device's idiom.
@@ -99,11 +100,11 @@ public struct RootView: View {
                     }
                 TabBar(selection: $screen)
             }
-            .onChange(of: screen) { lostMigraines.lost.putAwaySaved() }
+            .onChange(of: screen) { lostMigraines.lost.putAwayDone() }
         }
     }
 
-    // For a saved entry too: over the screen, a card that says so has no room to be read at these sizes.
+    // For an entry saved or removed too: over the screen, a card that says so has no room to be read at these sizes.
     /// Whether the card of the entries lost shows in the screen's place.
     private var isScreenCovered: Bool {
         dynamicTypeSize.isAccessibilitySize && !lostMigraines.lost.entries.isEmpty

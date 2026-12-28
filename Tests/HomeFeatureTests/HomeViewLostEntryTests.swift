@@ -126,7 +126,8 @@ struct HomeViewLostEntryTests {
 
                 #expect(expected.count == 1)
                 #expect(lost.entries.map(\.entry) == expected)
-                #expect(lost.entries.map(\.standing) == [.notSaved])
+                #expect(lost.entries.map(\.change) == [.save])
+                #expect(lost.entries.map(\.standing) == [.failed])
                 verify(healthService).save(.any).called(.never)
             }
         }
@@ -204,7 +205,7 @@ struct HomeViewLostEntryTests {
                 }
                 let actualAsked = asked.value
 
-                #expect(lost.savedCount == 1)
+                #expect(lost.changeCount == 1)
                 #expect(actualAsked == expectedAsked)
             }
         }

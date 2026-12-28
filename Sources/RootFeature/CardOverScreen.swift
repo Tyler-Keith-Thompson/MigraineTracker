@@ -6,8 +6,7 @@ import SwiftUI
 ///
 /// Where the screen can't do without any of it, as Home can't on an iPhone held sideways at the largest
 /// text sizes, the card has no height until the person goes to another screen or turns the iPhone. At
-/// those sizes a card with an entry still to save shows in the screen's place instead
-/// (``LostMigrainesCover``), so only one that says an entry was saved goes unseen, which VoiceOver says.
+/// those sizes the card shows in the screen's place instead (``LostMigrainesCover``), so none goes unseen.
 ///
 /// Takes exactly three subviews, in that order. The card must take the height it is offered, scrolling
 /// when that is less than it needs.

@@ -41,7 +41,7 @@ struct MigraineAddition {
     let health: HealthService
     /// The app's records of the migraines not kept yet, and of those whose copy in Health still has to go.
     let records: HealthSyncRecords
-    /// The app's record of the entries whose save failed with no screen showing it.
+    /// The app's record of the entries whose save or removal failed with no screen showing it.
     let lost: LostMigraines
     let queue: SerialTaskQueue
     /// The clock Undo's ten seconds run on.
@@ -209,8 +209,8 @@ struct MigraineAddition {
     // The work each state waits on is Home's too (MigraineLogState.outcome). The list, and with it
     // the lines' marks, is read again before the state changes, which would cancel this task.
     /// Does what `addition` waits on: the save or the removal a tap started, Undo's time, or the copy
-    /// to Health once the migraine is kept; then shows what it ended in. A save that failed while the log
-    /// covers the callout is told over the log instead, as one is once the screen is gone.
+    /// to Health once the migraine is kept; then shows what it ended in. A save or a removal that failed
+    /// while the log covers the callout is told over the log instead, as one is once the screen is gone.
     func advance(from addition: MigraineLogState) async {
         let outcome = await addition.outcome(
             log: log, health: health, records: records, queue: queue, undoClock: undoClock
@@ -221,14 +221,15 @@ struct MigraineAddition {
         }
         // A tap can change the state after the work ends and before SwiftUI cancels this task, so
         // the work ends only the state it was started for, never a newer one. An end the screen
-        // doesn't show offers no Undo, so it is kept, and a save that failed is told over the next screen.
+        // doesn't show offers no Undo, so it is kept, and a save or a removal that failed is told over
+        // the next screen.
         guard !Task.isCancelled, self.addition.compareExchange(expected: addition, desired: result) else {
             result.abandon(health: health, records: records, lost: lost, queue: queue)
             return
         }
         // Under the log the callout can't be seen, so the app's card says it, and VoiceOver with it. The
         // moment's callout comes back, as × on this one would bring it.
-        if case .failed = result, showsLog {
+        if showsLog, result.isFailure {
             self.addition = .ready
             showsCallout = true
             result.abandon(health: health, records: records, lost: lost, queue: queue)
@@ -288,6 +289,16 @@ struct MigraineAddition {
             break
         }
         triggers.moved(moved)
+    }
+}
+
+extension MigraineLogState {
+    /// Whether this is a save or a removal that failed.
+    fileprivate var isFailure: Bool {
+        switch self {
+        case .failed, .notRemoved: true
+        case .ready, .saving, .logged, .kept, .removing, .removed: false
+        }
     }
 }
 

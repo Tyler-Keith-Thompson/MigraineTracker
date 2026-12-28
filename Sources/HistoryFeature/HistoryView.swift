@@ -58,8 +58,8 @@ import WeatherHistory
 /// when the history can't be read, one sentence replaces the charts.
 ///
 /// Last, a row "Your log (3)" opens the log on a screen of its own (``HistoryLog``), where each entry
-/// can be changed and, after asking, deleted, from Apple Health too. A deletion the person confirmed,
-/// and a change saved, run to the end even when they go back meanwhile.
+/// can be changed and, after asking, deleted, from Apple Health too. Either runs to the end even when the
+/// person goes back meanwhile, and the app's card tells of a deletion that fails once they left the screen.
 ///
 /// Under it, "Add a past migraine" opens the same sheet for any time up to now; Save adds it the same
 /// way, its callout, Undo, Change time and toggles under the button.
@@ -248,8 +248,8 @@ public struct HistoryView: View {
         }
         // The screen's own, so a request made once the screen is gone reads nothing.
         .task(id: listReadRequests) { if listReadRequests > 0 { await load() } }
-        // An entry lost on another screen and saved since (RootView's card) joins the list.
-        .onChange(of: lost.savedCount) { listReadRequests += 1 }
+        // An entry lost on another screen and saved since (RootView's card) joins the list, and one removed since leaves it.
+        .onChange(of: lost.changeCount) { listReadRequests += 1 }
         // Started by the log's Delete through the state, which turns the buttons off; the removal runs apart (`Deletion.removing`).
         .task(id: deletion) { await advance(from: deletion) }
         // Started by the callout's add and by Undo through the state, as Home's button starts its
@@ -266,7 +266,9 @@ public struct HistoryView: View {
         // Started by a sheet's Save or a kind picked through the change, which the log shows.
         .task(id: entryChange) { await changes.advance(from: entryChange) }
         // Undo goes with the screen: its migraine is kept and copied to Health now, and the screen comes back without it.
+        // A deletion under way runs on; coming back to it would start it, and tell of it, a second time.
         .onDisappear {
+            if deletion.isDeleting { deletion = .idle }
             addition = addition.leave(health: healthService, records: records, queue: healthQueue)
             triggers.closeAll()
         }
@@ -377,7 +379,7 @@ public struct HistoryView: View {
     /// Changing when an entry started and its kind, with the screen's log and services.
     private var changes: EntryEditor {
         EntryEditor(
-            change: $entryChange, addition: $addition, log: migraineLog, health: healthService, records: records, queue: healthQueue,
+            change: $entryChange, addition: $addition, log: migraineLog, health: healthService, records: records, lost: lost, queue: healthQueue,
             now: clock.now, reload: { await load() }, triggers: triggers, dates: dates, announcements: announcements
         )
     }
@@ -385,14 +387,12 @@ public struct HistoryView: View {
     // The list is read again before the deletion's state changes, which would cancel this task.
     /// Runs the deletion the person confirmed, then reads the list again and says what it ended in.
     private func advance(from deletion: Deletion) async {
-        guard case .deleting(let entry) = deletion else { return }
-        // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits
-        // for the removal to finish and then writes nothing.
-        let result = await Deletion.removing(
-            entry, from: migraineLog, health: healthService, records: records, queue: healthQueue
-        ).value
+        guard deletion.isDeleting else { return }
+        let result = await deletion.ending(from: migraineLog, health: healthService, records: records, lost: lost, queue: healthQueue)
         await load(removing: result.deleted)
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, self.deletion == deletion else {
+            return result.abandon(health: healthService, records: records, lost: lost, queue: healthQueue)
+        }
         notes.putAwayConfirmations()
         self.deletion = result
         if let words = result.words(dates) { announcements.announce(words) }

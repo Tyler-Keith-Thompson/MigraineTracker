@@ -108,10 +108,14 @@ final class SmokeTests: XCTestCase {
         app.launch()
         let pressure = app.descendants(matching: .any)["pressure"]
         XCTAssertTrue(pressure.waitForExistence(timeout: 30))
-        // Control-D opens the drawer, where the week is seeded.
-        app.typeKey("d", modifierFlags: .control)
+        // Control-D opens the drawer, where the week is seeded. A key typed as the app has just launched
+        // can be lost on a busy Mac, so it is typed again while no drawer has come.
         let filter = app.textFields["Filter plugins and actions"]
-        XCTAssertTrue(filter.waitForExistence(timeout: 10))
+        for _ in 0 ..< 3 where !filter.exists {
+            app.typeKey("d", modifierFlags: .control)
+            _ = filter.waitForExistence(timeout: 10)
+        }
+        XCTAssertTrue(filter.exists)
         filter.tap()
         filter.typeText("Sample Data\n")
         // The iPhone's drawer lists the plugins, each opened by a tap; the iPad's shows each one open.

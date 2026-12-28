@@ -8,7 +8,7 @@ import MigraineLogging
 import SwiftUI
 
 // One value rather than eight more properties of the app's first view, which only hands them on.
-/// The entries lost and what saving them again takes, resolved in the container the app's first view
+/// The entries lost and what trying them again takes, resolved in the container the app's first view
 /// is made in.
 struct LostMigrainesServices: Sendable {
     @ConstructorInjected(Container.lostMigraines) var lost: LostMigraines
@@ -20,11 +20,11 @@ struct LostMigrainesServices: Sendable {
     @ConstructorInjected(Container.announcementService) var announcements: AnnouncementService
     @ConstructorInjected(Container.migraineLogClock) var clock: WallClock
 
-    // The task is on the main actor, where the card is read, as the save's own is.
-    /// Saves `lost` again and has VoiceOver say what that ended in, to the end whatever shows meanwhile.
+    // The task is on the main actor, where the card is read, as the record's own is.
+    /// Tries the save or the removal of `lost` again and has VoiceOver say what that ended in, to the end whatever shows meanwhile.
     ///
     /// - Parameters:
-    ///   - lost: The entry to save.
+    ///   - lost: The entry to save or remove.
     ///   - dates: How its start is written.
     func retry(_ lost: LostMigraine, dates: LostMigraineDates) {
         guard let work = self.lost.retry(
@@ -40,7 +40,7 @@ struct LostMigrainesServices: Sendable {
 /// The card of the entries lost, over the screen it is put on top of, or nothing while there are none or
 /// ``LostMigrainesCover`` shows them; VoiceOver says each as it is lost, wherever it shows.
 struct LostMigrainesPanel: View {
-    /// The entries lost and what saving them again takes.
+    /// The entries lost and what trying them again takes.
     let services: LostMigrainesServices
     /// How an entry's start is written.
     let dates: LostMigraineDates
@@ -57,8 +57,9 @@ struct LostMigrainesPanel: View {
                     .padding(.vertical, .betweenItems)
             }
         }
-        .onChange(of: entries.map(\.id)) { before, after in
-            for lost in entries where after.contains(lost.id) && !before.contains(lost.id) {
+        // What a try from here ended in, `retry` says.
+        .onChange(of: entries) { before, after in
+            for lost in after where lost.isNewlyLost(since: before) {
                 services.announcements.announce(lost.announcement(dates))
             }
         }
@@ -68,7 +69,7 @@ struct LostMigrainesPanel: View {
 /// The card of the entries lost in the screen's place, on the surface, scrolling when it is taller: the
 /// accessibility text sizes, where a card over the screen would leave neither room to be read.
 struct LostMigrainesCover: View {
-    /// The entries lost and what saving them again takes.
+    /// The entries lost and what trying them again takes.
     let services: LostMigrainesServices
     /// How an entry's start is written.
     let dates: LostMigraineDates
@@ -86,12 +87,21 @@ struct LostMigrainesCover: View {
 }
 
 extension LostMigrainesCard {
-    /// The card of what `services` holds, whose buttons save an entry again and drop it there.
+    /// The card of what `services` holds, whose buttons try an entry again and drop it there.
     fileprivate init(services: LostMigrainesServices, dates: LostMigraineDates) {
         self.init(entries: services.lost.entries, dates: dates) { lost in
             services.retry(lost, dates: dates)
         } dismiss: { lost in
             services.lost.dismiss(lost.id)
         }
+    }
+}
+
+extension LostMigraine {
+    // Not by the entry alone: one saved from the card can be lost again, as its removal; and one whose
+    // start or kind the person changed was told of already.
+    /// Whether its change failed since the record held `before`.
+    fileprivate func isNewlyLost(since before: [LostMigraine]) -> Bool {
+        standing == .failed && !before.contains { $0.id == id && $0.change == change && $0.standing == .failed }
     }
 }

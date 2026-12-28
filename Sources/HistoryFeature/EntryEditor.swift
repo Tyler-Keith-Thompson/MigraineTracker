@@ -28,6 +28,9 @@ struct EntryEditor {
     let health: HealthService
     /// The app's records of the migraines not kept yet, and of those whose copy in Health still has to go.
     let records: HealthSyncRecords
+    /// The app's record of the entries whose save or removal failed with no screen showing it, which
+    /// follows a change of one it holds.
+    let lost: LostMigraines
     let queue: SerialTaskQueue
     /// The time now, by the log's clock: the latest start the wheel allows.
     let now: Date
@@ -175,10 +178,12 @@ struct EntryEditor {
         let log = log
         let health = health
         let records = records
+        let lost = lost
         let queue = queue
         let result = await Task {
             try await sheet.saving(changed, in: log).execute()
             HealthSync.replace(sheet.entry, with: changed, health: health, records: records, on: queue)
+            lost.update(changed)
         }.result
         await reload()
         guard !Task.isCancelled, change == started else { return }

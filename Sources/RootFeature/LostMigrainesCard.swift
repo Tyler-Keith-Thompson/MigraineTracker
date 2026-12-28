@@ -2,9 +2,9 @@ import DesignSystem
 import MigraineLogging
 import SwiftUI
 
-/// The entries whose save failed once no screen showed it, in one card over whichever screen shows:
-/// for each, in the order they were lost, that it wasn't saved and when it started, "Try again" and a
-/// dismissal; that it is being saved while it is; once it is saved, that it was.
+/// The entries whose save or removal failed once no screen showed it, in one card over whichever screen
+/// shows: for each, in the order they were lost, that it wasn't saved, or removed, and when it started,
+/// "Try again" and a dismissal; that it is being tried again while it is; once it is done, that it was.
 ///
 /// As tall as its words, up to the height it is offered, past which it scrolls.
 struct LostMigrainesCard: View {
@@ -12,9 +12,9 @@ struct LostMigrainesCard: View {
     let entries: [LostMigraine]
     /// How an entry's start is written.
     let dates: LostMigraineDates
-    /// Saves the entry again.
+    /// Tries the entry's save or removal again.
     let retry: (LostMigraine) -> Void
-    /// Drops the entry, or puts away that it was saved.
+    /// Drops the entry, or puts away that it was saved or removed.
     let dismiss: (LostMigraine) -> Void
     @ScaledSpacing(.betweenItems) private var itemSpacing
 
@@ -76,13 +76,13 @@ private struct LostMigraineRow: View {
     }
 
     @ViewBuilder private var retryButton: some View {
-        if lost.standing != .saved {
+        if lost.standing != .done {
             Button("Try again", action: retry)
                 .buttonStyle(.compact)
-                .disabled(!lost.standing.canBeSaved)
-                .accessibilityLabel("Try again to save your \(lost.entry.kind.name) of \(dates.dayAndTime(lost.entry.start))")
+                .disabled(!lost.standing.canTryAgain)
+                .accessibilityLabel(lost.tryAgainLabel(dates))
                 .accessibilityInputLabels(["Try again"])
-                .accessibilityIdentifier("saveLostMigraine")
+                .accessibilityIdentifier("retryLostMigraine")
         }
     }
 
@@ -91,20 +91,20 @@ private struct LostMigraineRow: View {
             Image(systemName: "xmark")
         }
         .buttonStyle(.icon)
-        .disabled(lost.standing == .saving)
-        .accessibilityLabel(lost.standing == .saved ? "Close" : "Leave it unsaved")
+        .disabled(lost.standing == .tryingAgain)
+        .accessibilityLabel(lost.dismissalLabel)
         .accessibilityIdentifier("dismissLostMigraine")
     }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
-            if lost.standing == .saved {
+            if lost.standing == .done {
                 SavedNote(lost.title)
-                    .accessibilityIdentifier("lostMigraineSaved")
+                    .accessibilityIdentifier("lostMigraineDone")
             } else {
                 Text(lost.title)
                     .font(.bodyEmphasized)
-                    .foregroundStyle(lost.standing == .saving ? Color.ink : Color.signal)
+                    .foregroundStyle(lost.standing == .tryingAgain ? Color.ink : Color.signal)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("lostMigraine")
             }

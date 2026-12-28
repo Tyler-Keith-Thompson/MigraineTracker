@@ -210,7 +210,7 @@ struct RootViewLostMigraineSnapshotTests {
                 try view.find(button: "Home").tap()
             }
             try await sut.inspection.inspect { view in
-                _ = try view.find(viewWithAccessibilityIdentifier: standing == .saved ? "lostMigraineSaved" : "lostMigraine")
+                _ = try view.find(viewWithAccessibilityIdentifier: standing == .saved ? "lostMigraineDone" : "lostMigraine")
             }
 
             assertBazelSnapshot(

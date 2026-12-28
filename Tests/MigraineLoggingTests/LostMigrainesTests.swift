@@ -31,7 +31,7 @@ struct LostMigrainesTests {
         let queue = SerialTaskQueue()
         let saving = MigraineLogState.saving(entry)
         let sut = LostMigraines()
-        let expected = [LostMigraine(entry: entry, standing: .notSaved)]
+        let expected = [LostMigraine(entry: entry, change: .save, standing: .failed)]
 
         async let outcome = saving.outcome(
             log: log, health: health, records: HealthSyncRecords(unkept: unkept, removals: removals), queue: queue, undoClock: AnyClock(TestClock())
@@ -67,7 +67,7 @@ struct LostMigrainesTests {
 
         try await queue.enqueue { }
         #expect(sut.entries.isEmpty)
-        #expect(sut.savedCount == 0)
+        #expect(sut.changeCount == 0)
         verify(health).save(.value(entry)).called(.once)
     }
 
@@ -76,7 +76,7 @@ struct LostMigrainesTests {
         let second = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_340_000), kind: .backPain)
         let queue = SerialTaskQueue()
         let sut = LostMigraines()
-        let expected = [LostMigraine(entry: first, standing: .notSaved), LostMigraine(entry: second, standing: .notSaved)]
+        let expected = [LostMigraine(entry: first, change: .save, standing: .failed), LostMigraine(entry: second, change: .save, standing: .failed)]
 
         for entry in [first, second] {
             MigraineLogState.failed(entry)
@@ -100,8 +100,8 @@ struct LostMigrainesTests {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let queue = SerialTaskQueue()
         let sut = LostMigraines()
-        sut.insert(entry)
-        let expected = LostMigraine(entry: entry, standing: .saved)
+        sut.insert(entry, change: .save)
+        let expected = LostMigraine(entry: entry, change: .save, standing: .done)
 
         let work = sut.retry(
             entry.id, log: log, health: health,
@@ -117,7 +117,7 @@ struct LostMigrainesTests {
         #expect(onceSaved == nil)
         #expect(actual == expected)
         #expect(sut.entries == [expected])
-        #expect(sut.savedCount == 1)
+        #expect(sut.changeCount == 1)
         #expect(appended.withLock { $0 } == [entry])
         verify(health).save(.value(entry)).called(.once)
     }
@@ -129,10 +129,10 @@ struct LostMigrainesTests {
         let other = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_340_000))
         let queue = SerialTaskQueue()
         let sut = LostMigraines()
-        sut.insert(entry)
-        sut.insert(other)
-        let expected = LostMigraine(entry: entry, standing: .stillNotSaved)
-        let expectedEntries = [expected, LostMigraine(entry: other, standing: .notSaved)]
+        sut.insert(entry, change: .save)
+        sut.insert(other, change: .save)
+        let expected = LostMigraine(entry: entry, change: .save, standing: .failedAgain)
+        let expectedEntries = [expected, LostMigraine(entry: other, change: .save, standing: .failed)]
 
         for _ in 1 ... 2 {
             let work = sut.retry(
@@ -144,7 +144,7 @@ struct LostMigrainesTests {
         }
 
         #expect(sut.entries == expectedEntries)
-        #expect(sut.savedCount == 0)
+        #expect(sut.changeCount == 0)
         verify(log).append(.value(entry)).called(2)
     }
 
@@ -160,8 +160,8 @@ struct LostMigrainesTests {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let queue = SerialTaskQueue()
         let sut = LostMigraines()
-        sut.insert(entry)
-        let expected = [LostMigraine(entry: entry, standing: .saving)]
+        sut.insert(entry, change: .save)
+        let expected = [LostMigraine(entry: entry, change: .save, standing: .tryingAgain)]
 
         let work = sut.retry(
             entry.id, log: log, health: MockHealthService(),
@@ -189,7 +189,7 @@ struct LostMigrainesTests {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320), kind: .backPain)
         let changedOnMain = Mutex<[Bool]>([])
         let sut = LostMigraines()
-        sut.insert(entry)
+        sut.insert(entry, change: .save)
 
         let work = sut.retry(
             entry.id, log: log, health: MockHealthService(),
@@ -211,9 +211,9 @@ struct LostMigrainesTests {
         let first = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let second = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_340_000))
         let sut = LostMigraines()
-        sut.insert(first)
-        sut.insert(second)
-        let expected = [LostMigraine(entry: second, standing: .notSaved)]
+        sut.insert(first, change: .save)
+        sut.insert(second, change: .save)
+        let expected = [LostMigraine(entry: second, change: .save, standing: .failed)]
 
         sut.dismiss(first.id)
 
@@ -226,16 +226,16 @@ struct LostMigrainesTests {
         let saved = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320), kind: .backPain)
         let lost = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_340_000))
         let sut = LostMigraines()
-        sut.insert(saved)
-        sut.insert(lost)
-        let expected = [LostMigraine(entry: lost, standing: .notSaved)]
+        sut.insert(saved, change: .save)
+        sut.insert(lost, change: .save)
+        let expected = [LostMigraine(entry: lost, change: .save, standing: .failed)]
         let work = sut.retry(
             saved.id, log: log, health: MockHealthService(),
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: SerialTaskQueue()
         )
         _ = await work?.value
 
-        sut.putAwaySaved()
+        sut.putAwayDone()
 
         #expect(sut.entries == expected)
     }
@@ -251,9 +251,9 @@ struct LostMigrainesTests {
         }
         let queue = SerialTaskQueue()
         let sut = LostMigraines()
-        sut.insert(first)
-        sut.insert(second)
-        let expected = [LostMigraine(entry: second, standing: .saving)]
+        sut.insert(first, change: .save)
+        sut.insert(second, change: .save)
+        let expected = [LostMigraine(entry: second, change: .save, standing: .tryingAgain)]
         let firstWork = sut.retry(
             first.id, log: log, health: MockHealthService(),
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: queue
@@ -280,7 +280,7 @@ struct LostMigrainesTests {
         } onChange: {
             changed.withLock { $0 = true }
         }
-        sut.insert(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320)))
+        sut.insert(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320)), change: .save)
 
         #expect(changed.withLock { $0 })
     }

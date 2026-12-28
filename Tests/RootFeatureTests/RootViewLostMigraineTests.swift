@@ -217,20 +217,20 @@ struct RootViewLostMigraineTests {
                         _ = try view.find(text: expectedDetail)
                     }
                     try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "saveLostMigraine").button().tap()
+                        try view.find(viewWithAccessibilityIdentifier: "retryLostMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "lostMigraineSaved")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "lostMigraineDone")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        actualSaved = try view.find(viewWithAccessibilityIdentifier: "lostMigraineSaved").find(ViewType.Text.self).string()
+                        actualSaved = try view.find(viewWithAccessibilityIdentifier: "lostMigraineDone").find(ViewType.Text.self).string()
                         try view.find(button: "Home").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        savedOnTheNextTab = (try? view.find(viewWithAccessibilityIdentifier: "lostMigraineSaved")) != nil
+                        savedOnTheNextTab = (try? view.find(viewWithAccessibilityIdentifier: "lostMigraineDone")) != nil
                     }
                 }
                 try await Container.healthWriteQueue().enqueue { }
@@ -416,7 +416,7 @@ struct RootViewLostMigraineTests {
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "saveLostMigraine").button().tap()
+                        try view.find(viewWithAccessibilityIdentifier: "retryLostMigraine").button().tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in

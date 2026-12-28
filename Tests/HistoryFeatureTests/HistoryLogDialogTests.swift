@@ -75,6 +75,7 @@ private struct DialogHost: View {
                 log: MockMigraineLogStore(),
                 health: MockHealthService(),
                 records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: MockPendingHealthRemovals()),
+                lost: LostMigraines(),
                 queue: SerialTaskQueue(),
                 now: Date(timeIntervalSince1970: 1_797_349_920),
                 reload: { },

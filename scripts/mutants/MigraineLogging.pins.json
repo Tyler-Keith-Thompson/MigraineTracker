@@ -57,11 +57,6 @@
       "MigraineLogStateRecordTests/noPathLeavesAMigraineInTheRecordOnceItsScreenGoesAway()"
     ]
   },
-  "leavedropsremoval": {
-    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "MigraineLogStateRecordTests/aScreenGoingAwayDuringUndosRemovalLeavesTheMigraineInTheRecordAndTheRemovalShowing()"
-    ]
-  },
   "leavekeepsundo": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "MigraineLogStateRecordTests/aScreenGoingAwayCopiesTheMigraineItOfferedUndoForOrKeptToHealthAndComesBackReady()"
@@ -199,7 +194,6 @@
       "MigraineLogStateRecordTests/aSaveRecordsTheEntryAsNotKeptBeforeTheLogHoldsItAndLeavesItThereOnceLogged()",
       "MigraineLogStateRecordTests/aSaveWhoseScreenWentAwayKeepsTheEntryAndIsCopiedToHealthOnceItsAppendSucceeds()",
       "MigraineLogStateRecordTests/aScreenGoingAwayCopiesTheMigraineItOfferedUndoForOrKeptToHealthAndComesBackReady()",
-      "MigraineLogStateRecordTests/aScreenGoingAwayDuringUndosRemovalLeavesTheMigraineInTheRecordAndTheRemovalShowing()",
       "MigraineLogStateRecordTests/aScreenGoingAwayInAnyOtherStateComesBackReadyAndWritesNothing(state:)",
       "MigraineLogStateRecordTests/abandoningAnEndOtherThanASavesWritesNothing(state:)",
       "MigraineLogStateRecordTests/noPathLeavesAMigraineInTheRecordOnceItsScreenGoesAway()",
@@ -463,9 +457,12 @@
       "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()"
     ]
   },
-  "lostagainkeepssaving": {
+  "lostagainkeepstrying": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()"
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
+      "LostRemovalsTests/aSaveAndARemovalLostTogetherAreEachTriedAgainAsWhatTheyAre()",
+      "LostRemovalsTests/anEntrySavedFromTheRecordCanBeLostAgainAsItsRemoval()",
+      "LostRemovalsTests/anEntryThatStillCantBeRemovedStaysAndCanBeTriedAgain()"
     ]
   },
   "lostentriesunobserved": {
@@ -528,6 +525,42 @@
       "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
       "LostMigrainesTests/puttingAwayTheSavedLeavesTheLost()",
       "LostMigrainesTests/tryingAnotherAgainPutsAwayTheOneSaved()"
+    ]
+  },
+  "lostremovalunreported": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostRemovalsTests/aSaveAndARemovalLostTogetherAreEachTriedAgainAsWhatTheyAre()",
+      "LostRemovalsTests/anEntrySavedFromTheRecordCanBeLostAgainAsItsRemoval()",
+      "LostRemovalsTests/anEntryThatStillCantBeRemovedStaysAndCanBeTriedAgain()",
+      "LostRemovalsTests/anUndoThatFailsAfterTheScreenLeftIsLostAndTheMigraineKeptInHealth()"
+    ]
+  },
+  "lostelsewhereasagain": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostRemovalsTests/aRemovalThatFailsElsewhereWhileItIsHeldIsNotATryFromHere()",
+      "LostRemovalsTests/anEntrySavedFromTheRecordCanBeLostAgainAsItsRemoval()"
+    ]
+  },
+  "retrynotmarked": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/anEntryBeingSavedIsNeitherSavedTwiceNorDismissed()",
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
+      "LostMigrainesTests/tryingAnotherAgainPutsAwayTheOneSaved()",
+      "LostRemovalsTests/aSaveAndARemovalLostTogetherAreEachTriedAgainAsWhatTheyAre()",
+      "LostRemovalsTests/anEntryBeingRemovedIsNeitherRemovedTwiceNorDismissed()",
+      "LostRemovalsTests/anEntryThatStillCantBeRemovedStaysAndCanBeTriedAgain()"
+    ]
+  },
+  "retryfailedasdone": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
+      "LostRemovalsTests/aSaveAndARemovalLostTogetherAreEachTriedAgainAsWhatTheyAre()",
+      "LostRemovalsTests/anEntryThatStillCantBeRemovedStaysAndCanBeTriedAgain()"
+    ]
+  },
+  "changedentrykept": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostRemovalsTests/anEntryChangedSinceIsRemovedAsItIsNow()"
     ]
   },
   "removalrecordedlate": {

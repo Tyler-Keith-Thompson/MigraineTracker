@@ -141,7 +141,8 @@ struct HistoryViewLostEntryTests {
                 try await Container.healthWriteQueue().enqueue { }
 
                 #expect(lost.entries.map(\.entry.start) == expectedStarts)
-                #expect(lost.entries.map(\.standing) == [.notSaved])
+                #expect(lost.entries.map(\.change) == [.save])
+                #expect(lost.entries.map(\.standing) == [.failed])
                 verify(healthService).save(.matching { $0.start == twoPM }).called(.never)
             }
         }
@@ -263,7 +264,8 @@ struct HistoryViewLostEntryTests {
                 try await Container.healthWriteQueue().enqueue { }
 
                 #expect(lost.entries.map(\.entry.start) == expectedStarts)
-                #expect(lost.entries.map(\.standing) == [.notSaved])
+                #expect(lost.entries.map(\.change) == [.save])
+                #expect(lost.entries.map(\.standing) == [.failed])
                 verify(healthService).save(.matching { $0.start == picked }).called(.never)
             }
         }
@@ -374,7 +376,8 @@ struct HistoryViewLostEntryTests {
                 try await Container.healthWriteQueue().enqueue { }
 
                 #expect(lost.entries.map(\.entry.start) == expectedStarts)
-                #expect(lost.entries.map(\.standing) == [.notSaved])
+                #expect(lost.entries.map(\.change) == [.save])
+                #expect(lost.entries.map(\.standing) == [.failed])
                 #expect(!saysSoUnderneath)
                 #expect(canAddAgain)
                 verify(healthService).save(.any).called(.never)
@@ -479,7 +482,7 @@ struct HistoryViewLostEntryTests {
                 }
 
                 #expect(!listedBefore)
-                #expect(lost.savedCount == 1)
+                #expect(lost.changeCount == 1)
             }
         }
     }

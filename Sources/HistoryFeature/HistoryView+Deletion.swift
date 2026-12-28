@@ -47,6 +47,35 @@ extension HistoryView {
             if case .deleting = self { true } else { false }
         }
 
+        // The log says what becomes of this entry, so what the app's card says of it is put away: an earlier
+        // removal that failed, or that it was saved. Again once it is gone, as nothing is left to try again
+        // for one that failed while this ran.
+        // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits for
+        // the removal to finish.
+        /// Removes the entry being deleted with ``removing(_:from:health:records:queue:)`` to the end, putting
+        /// away what `lost` holds of it, and returns where the deletion stands after it; itself when none is.
+        @MainActor
+        func ending(
+            from log: MigraineLogStore,
+            health: HealthService,
+            records: HealthSyncRecords,
+            lost: LostMigraines,
+            queue: SerialTaskQueue
+        ) async -> Deletion {
+            guard case .deleting(let entry) = self else { return self }
+            lost.dismiss(entry.id)
+            let result = await Self.removing(entry, from: log, health: health, records: records, queue: queue).value
+            if result.deleted != nil { lost.dismiss(entry.id) }
+            return result
+        }
+
+        /// Puts the entry of a deletion that failed once no screen showed it in `lost`, as an Undo's; one
+        /// that worked reports nothing.
+        func abandon(health: HealthService, records: HealthSyncRecords, lost: LostMigraines, queue: SerialTaskQueue) {
+            guard let failed else { return }
+            MigraineLogState.notRemoved(failed).abandon(health: health, records: records, lost: lost, queue: queue)
+        }
+
         // The removal runs in a task of its own rather than in the screen's: going to another screen
         // mid-removal cancels the screen's task, which would cancel the removal the person confirmed.
         // Only what the screen shows after it belongs to the screen. An entry the log no longer holds is

@@ -701,7 +701,8 @@ struct PainLoggerTests {
 
             let lost = Container.lostMigraines().entries
             #expect(lost.map(\.entry) == expected)
-            #expect(lost.map(\.standing) == [.notSaved])
+            #expect(lost.map(\.change) == [.save])
+            #expect(lost.map(\.standing) == [.failed])
             verify(health).save(.any).called(.never)
             #expect(!Container.unkeptMigraines().contains(entry.id))
         }

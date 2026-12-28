@@ -55,12 +55,10 @@ MUTANTS = [
            nth=1, mode="stmt"),
     Mutant("leavecopiesnothing", S, "HealthSync.save(entry, to: health, records: records, on: queue)", "", nth=2, mode="stmt"),
     Mutant("abandoncopiesnothing", S, "HealthSync.save(entry, to: health, records: records, on: queue)", "", nth=3, mode="stmt"),
-    # What the screen shows when it comes back: during a removal, then, by occurrence of `return
-    # .ready`, after Undo or a kept migraine (0) and after the rest (2). The removal's first, as the
-    # others' new text adds a `return self`; its own adds a `return .ready` between theirs (1).
-    Mutant("leavedropsremoval", S, "return self", "return .ready", mode="stmt"),
+    # What the screen shows when it comes back, by occurrence of `return .ready`: after Undo or a kept
+    # migraine (0) and after the rest (1), a removal under way among them.
     Mutant("leavekeepsundo", S, "return .ready", "return self", nth=0, mode="stmt"),
-    Mutant("leavekeepsothers", S, "return .ready", "return self", nth=2, mode="stmt"),
+    Mutant("leavekeepsothers", S, "return .ready", "return self", nth=1, mode="stmt"),
     # What each state shows.
     Mutant("changesnever", S, "true", "1 == 0", nth=0),
     Mutant("changesalways", S, "false", "0 == 0", nth=0),
@@ -155,24 +153,38 @@ MUTANTS = [
     # The mutant before this one writes the save into its new text, so this one's is the second.
     Mutant("replacewritesoriginal", H, "health.save(changed)", "health.save(original)", nth=1),
     # A save that failed with no screen showing it (MT-157).
-    Mutant("lostentryunreported", S, "lost.insert(entry)", "", mode="stmt"),
-    Mutant("lostentrynotheld", L, "contents.entries.append(LostMigraine(entry: entry, standing: .notSaved))", "", mode="stmt"),
-    Mutant("lostagainasnew", L, "contents.entries.contains(where: { $0.id == entry.id })", "false"),
-    Mutant("lostagainkeepssaving", L, "contents.replace(entry, with: .stillNotSaved)", "", mode="stmt"),
+    Mutant("lostentryunreported", S, "lost.insert(entry, change: .save)", "", mode="stmt"),
+    Mutant("lostentrynotheld", L, "contents.entries.append(LostMigraine(entry: entry, change: failed, standing: .failed))", "", mode="stmt"),
+    Mutant("lostagainasnew", L, "contents.entries.first(where: { $0.id == entry.id })", "nil"),
+    Mutant("lostagainkeepstrying", L,
+           "contents.replace(with: LostMigraine(entry: entry, change: failed, standing: held.standing == .tryingAgain ? .failedAgain : .failed))",
+           "", mode="stmt"),
     Mutant("lostentriesunobserved", L, "access(keyPath: \\.entries)", "", mode="stmt"),
     Mutant("retrynotcopied", L, "result.abandon(health: health, records: records, lost: self, queue: queue)", "", mode="stmt"),
-    Mutant("retrykeepssaving", L, "contents.replace(entry, with: .saved)", "", mode="stmt"),
-    Mutant("retryuncounted", L, "contents.savedCount += 1", "", mode="stmt"),
-    Mutant("retrywhilesaving", L, "lost.standing.canBeSaved", "0 == 0"),
-    # By occurrence of `$0.standing == .saved`: putting away the saved, whether there are any (0) and
-    # which go (1), and starting another save (2).
-    Mutant("savedneverputaway", L, "$0.standing == .saved", "0 == 1", nth=0),
-    Mutant("lostputawaywithsaved", L, "$0.standing == .saved", "0 == 0", nth=1),
-    Mutant("retrykeepssaved", L, "$0.standing == .saved", "0 == 1", nth=2),
+    Mutant("retrykeepssaving", L, "contents.replace(with: done)", "", mode="stmt"),
+    Mutant("retryuncounted", L, "contents.changeCount += 1", "", mode="stmt"),
+    Mutant("retrywhilesaving", L, "lost.standing.canTryAgain", "0 == 0"),
+    # By occurrence of `$0.standing == .done`: putting away the done, whether there are any (0) and
+    # which go (1), and starting another try (2).
+    Mutant("savedneverputaway", L, "$0.standing == .done", "0 == 1", nth=0),
+    Mutant("lostputawaywithsaved", L, "$0.standing == .done", "0 == 0", nth=1),
+    Mutant("retrykeepssaved", L, "$0.standing == .done", "0 == 1", nth=2),
     Mutant("dismissdropsall", L, "$0.id == id", "0 == 0", nth=0),
-    Mutant("dismisswhilesaving", L, "$0.standing != .saving", "0 == 0"),
+    Mutant("dismisswhilesaving", L, "$0.standing != .tryingAgain", "0 == 0"),
+    Mutant("standinggiventoall", L, "$0.id == lost.id", "0 == 0"),
+    # A removal that failed with no screen showing it (MT-170), after the save's, as the second's new
+    # text holds the save's `old`.
+    Mutant("lostremovalunreported", S, "lost.insert(entry, change: .removal)", "", mode="stmt"),
+    Mutant("lostremovalassave", S, "lost.insert(entry, change: .removal)", "lost.insert(entry, change: .save)", mode="stmt"),
+    Mutant("lostelsewhereasagain", L, "held.standing == .tryingAgain", "0 == 0"),
+    Mutant("removalsavedagain", L, "MigraineLogState.remove(lost.entry, from: log, health: health, records: records, queue: queue)",
+           "MigraineLogState.append(lost.entry, to: log, unkept: records.unkept)"),
+    Mutant("retrynotmarked", L, "contents.replace(with: lost.standing(.tryingAgain))", "", mode="stmt"),
+    Mutant("retryfailedasdone", L, "result.changesTheLog", "0 == 0"),
+    Mutant("changedentrykept", L, "change { $0.replace(with: LostMigraine(entry: entry, change: held.change, standing: held.standing)) }", "",
+           mode="stmt"),
     # The first is `lostagainasnew`'s, whose new text adds none.
-    Mutant("standinggiventoall", L, "$0.id == entry.id", "0 == 0", nth=1),
+    Mutant("changedentryasanother", L, "$0.id == entry.id", "0 == 0", nth=1),
     # The removals still to be made (MT-157), each `nth` as the file is written: recorded as they are
     # asked for (0) and as their job starts (1); forgotten with no Health data (0), never asked (1) and
     # made (2). The retries come before the write whose new text drops a read of the record.

@@ -412,7 +412,7 @@ struct RootViewLostMigraineLargeTextTests {
                     )
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            try view.find(LostMigrainesCover.self).find(viewWithAccessibilityIdentifier: "saveLostMigraine").button().tap()
+                            try view.find(LostMigrainesCover.self).find(viewWithAccessibilityIdentifier: "retryLostMigraine").button().tap()
                         }) != nil,
                         timeout: .seconds(5)
                     )
@@ -430,7 +430,7 @@ struct RootViewLostMigraineLargeTextTests {
                     try await sut.inspection.inspect { view in
                         let title = try? view.find(LostMigrainesCover.self).find(viewWithAccessibilityIdentifier: "lostMigraine")
                         actualTitles.append(try title?.text().string())
-                        try view.find(viewWithAccessibilityIdentifier: "saveLostMigraine").button().tap()
+                        try view.find(viewWithAccessibilityIdentifier: "retryLostMigraine").button().tap()
                     }
                     try await sut.inspection.inspect { view in
                         let title = try? view.find(LostMigrainesCover.self).find(viewWithAccessibilityIdentifier: "lostMigraine")
@@ -439,13 +439,13 @@ struct RootViewLostMigraineLargeTextTests {
                     try secondMayEnd.send()
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(viewWithAccessibilityIdentifier: "lostMigraineSaved")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "lostMigraineDone")
                         }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
                         let cover = try? view.find(LostMigrainesCover.self)
-                        isCoveredOnceSaved = (try? cover?.find(viewWithAccessibilityIdentifier: "lostMigraineSaved")) != nil
+                        isCoveredOnceSaved = (try? cover?.find(viewWithAccessibilityIdentifier: "lostMigraineDone")) != nil
                         try view.find(viewWithAccessibilityIdentifier: "dismissLostMigraine").button().tap()
                     }
                     try await sut.inspection.inspect { view in

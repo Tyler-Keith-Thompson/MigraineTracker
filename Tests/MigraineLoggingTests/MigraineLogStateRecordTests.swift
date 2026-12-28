@@ -338,19 +338,20 @@ struct MigraineLogStateRecordTests {
         verify(health).requestAuthorization().called(.never)
     }
 
-    // The removal still running takes it out once the log no longer holds it, and its words stay.
-    @Test func aScreenGoingAwayDuringUndosRemovalLeavesTheMigraineInTheRecordAndTheRemovalShowing() async throws {
+    // The removal still running takes it out once the log no longer holds it. A screen that came back to
+    // the removal would start it a second time, and tell of it beside the app's card.
+    @Test func aScreenGoingAwayDuringUndosRemovalLeavesTheMigraineInTheRecordAndComesBackReady() async throws {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let record = UnkeptMigraines()
         record.insert(entry)
         let health = MockHealthService()
         let queue = SerialTaskQueue()
-        let expected = MigraineLogState.removing(entry)
+        let removing = MigraineLogState.removing(entry)
 
-        let actual = expected.leave(health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue)
+        let actual = removing.leave(health: health, records: HealthSyncRecords(unkept: record, removals: _PendingHealthRemovals()), queue: queue)
 
         try await queue.enqueue { }
-        #expect(actual == expected)
+        #expect(actual == .ready)
         #expect(record.contains(entry.id))
         verify(health).save(.any).called(.never)
     }

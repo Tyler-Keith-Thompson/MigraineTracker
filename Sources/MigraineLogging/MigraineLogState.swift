@@ -122,7 +122,8 @@ public enum MigraineLogState: Hashable, Sendable {
     /// removed or not saved; a removal that fails leaves it in the log, kept, and copies it to Health.
     /// The save and the removal run in tasks of their own, so they finish when the caller is cancelled
     /// meanwhile. A caller that doesn't show what the work ended in, cancelled or moved on, hands it
-    /// to ``abandon(health:records:lost:queue:)``, which keeps a migraine saved with no Undo shown for it.
+    /// to ``abandon(health:records:lost:queue:)``, which keeps a migraine saved with no Undo
+    /// shown for it and records a save or a removal that failed.
     ///
     /// - Parameters:
     ///   - log: The migraine log a save or a removal writes to.
@@ -246,10 +247,11 @@ public enum MigraineLogState: Hashable, Sendable {
     // Once the screen is gone nothing can offer Undo for the migraine, so it is kept and copied to
     // Health now rather than at the next catch-up, which may be a screen away. Saved without asking:
     // HealthKit's sheet would cover whatever screen the person went to; a person not yet asked gets
-    // it with the rest once the first migraine whose Undo runs out asks. A save still running is left
-    // to its own task, whose end the screen abandons, and a removal under way to the removal, which
-    // takes it out of the record once the log no longer holds it. The screen comes back ready, so it
-    // offers no Undo for a migraine already kept; a removal under way stays, as its words do.
+    // it with the rest once the first migraine whose Undo runs out asks. A save or a removal still
+    // running is left to its own task, whose end the screen abandons; the removal takes its migraine
+    // out of the record once the log no longer holds it. The screen comes back ready, so it offers no
+    // Undo for a migraine already kept, and says nothing of a removal under way: showing it still would
+    // start it a second time, and one that failed would be told by the screen and by the app's card.
     /// Keeps the migraine this state offers Undo for, or keeps as kept, for a screen that goes away
     /// in it, copying it to Health with ``HealthSync/save(_:to:records:on:)``, and returns the state
     /// the screen shows if it comes back.
@@ -258,7 +260,7 @@ public enum MigraineLogState: Hashable, Sendable {
     ///   - health: Apple Health, which the migraine is copied to.
     ///   - records: The migraines not kept yet, and those whose copy in Health still has to be removed.
     ///   - queue: The shared queue every write to Health runs on, in order.
-    /// - Returns: This state for ``removing(_:)``, and ``ready`` for every other.
+    /// - Returns: ``ready``, whatever this state was.
     public func leave(
         health: HealthService,
         records: HealthSyncRecords,
@@ -268,28 +270,28 @@ public enum MigraineLogState: Hashable, Sendable {
         case .logged(let entry), .kept(let entry):
             HealthSync.save(entry, to: health, records: records, on: queue)
             return .ready
-        case .removing:
-            return self
-        case .ready, .saving, .removed, .notRemoved, .failed:
+        case .ready, .saving, .removing, .removed, .notRemoved, .failed:
             return .ready
         }
     }
 
     // Only a save's end holds a migraine no one else will keep: when Undo's time running out isn't
     // shown, the screen leaving or a later migraine has already kept it, or Undo is taking it back, so
-    // copying it here could write one the person undid; a removal's end holds none. A migraine
-    // deleted meanwhile is out of the record by the time its copy runs, so it isn't written.
-    // A save that failed is told nowhere else once the screen is gone, and the person believes the
-    // migraine they tapped for is logged.
-    /// Takes over what a save ended in when the screen doesn't show this end: a migraine saved is kept,
-    /// as no Undo is offered for it, and copied to Health with
-    /// ``HealthSync/save(_:to:records:on:)``; one that wasn't goes in `lost`, which the app shows
-    /// over whichever screen the person went to. Does nothing for every other state.
+    // copying it here could write one the person undid; a removal that failed has already copied its
+    // migraine (`remove`). A migraine deleted meanwhile is out of the record by the time its copy runs,
+    // so it isn't written.
+    // A save or a removal that failed is told nowhere else once the screen is gone, and the person
+    // believes the migraine they tapped for is logged, or the one they took back is gone. One that
+    // worked is what they believe already, so nothing is said of it.
+    /// Takes over what a save or a removal ended in when the screen doesn't show this end: a migraine
+    /// saved is kept, as no Undo is offered for it, and copied to Health with
+    /// ``HealthSync/save(_:to:records:on:)``; one that wasn't saved, or wasn't removed, goes in `lost`,
+    /// which the app shows over whichever screen the person went to. Does nothing for every other state.
     ///
     /// - Parameters:
     ///   - health: Apple Health, which the migraine is copied to.
     ///   - records: The migraines not kept yet, and those whose copy in Health still has to be removed.
-    ///   - lost: The app's record of the entries whose save failed with no screen showing it.
+    ///   - lost: The app's record of the entries whose save or removal failed with no screen showing it.
     ///   - queue: The shared queue every write to Health runs on, in order.
     public func abandon(
         health: HealthService,
@@ -297,10 +299,15 @@ public enum MigraineLogState: Hashable, Sendable {
         lost: LostMigraines,
         queue: SerialTaskQueue
     ) {
-        if case .logged(let entry) = self {
+        switch self {
+        case .logged(let entry):
             HealthSync.save(entry, to: health, records: records, on: queue)
-        } else if case .failed(let entry) = self {
-            lost.insert(entry)
+        case .failed(let entry):
+            lost.insert(entry, change: .save)
+        case .notRemoved(let entry):
+            lost.insert(entry, change: .removal)
+        case .ready, .saving, .kept, .removing, .removed:
+            break
         }
     }
 }
