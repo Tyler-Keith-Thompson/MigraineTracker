@@ -26,7 +26,7 @@ import WatchTransfer
 // screen's answer has no gate of its own, the test polls the inspection with `wait(until:timeout:)`.
 // 2026-12-15T15:00Z is 1_797_346_800.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(1)), .hostedViewsGone)
 struct WatchHomeViewTests {
     @Test func beforeAnythingArrivesTheFigureIsAPlaceholder() async throws {
         try await withMainSerialExecutor {

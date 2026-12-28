@@ -61,17 +61,18 @@ public struct WatchHomeView: View {
     // Apart from `state`: the log button works whatever the pressure shows, so the screen shows one
     // of each, and one enum of both would need a case for every pair.
     @State private var logState = WatchLogState.ready
-    // The entry another tap probably repeats, while the screen asks whether to log another. Apart from
-    // `logState`, whose Undo time runs on under the question.
-    @State private var askingToRepeat: MigraineEntry?
-    /// Whether the sheet that asks which other kind of pain to log covers the screen.
-    @State private var showsPainKinds = false
-    // Held here rather than in the sheet, as ViewInspector reads only the state of the view it
-    // inspects; apart from whether the sheet shows, as it still draws its step while it closes.
-    /// What that sheet asks, and the name entered in it.
+    // One sheet for everything that covers the screen, the log button's question included: when a second
+    // sheet or a dialog is asked for while a first one closes, watchOS can stop showing any at all.
+    /// Whether the sheet covers the screen.
+    @State private var showsSheet = false
+    // Apart from whether the sheet shows, as it still draws its content while it closes.
+    /// What the sheet holds.
+    @State private var sheet = Sheet.painKinds
+    // Held here rather than in the sheet, as ViewInspector reads only the state of the view it inspects.
+    /// What the sheet asks about the pain, and the name entered in it.
     @State private var painKindChoice = WatchPainKindPicker.Choice()
-    /// Whether the legend, what each symbol means, covers the screen.
-    @State private var showsLegend = false
+    /// Whether the log button opened the sheet, to ask about a repeat.
+    @State private var isAskingForLogButton = false
     // Whether VoiceOver is on the log button, where it returns once the question is answered.
     @AccessibilityFocusState private var isLogButtonFocused: Bool
     // Where the screen is scrolled to: moved to the answer of each tap, and by the Digital Crown.
@@ -119,7 +120,7 @@ public struct WatchHomeView: View {
                 WatchPressureSource(label: label)
                     .padding(.top, WatchSpacing.betweenItems)
                 // Last, as a person reads it once and seldom again.
-                WatchLegendButton(isShowing: $showsLegend, legend: WatchLegend(unit: unit, locale: locale), minHeight: smallButtonHeight)
+                WatchLegendButton(minHeight: smallButtonHeight) { open(.legend) }
             }
             .scrollTargetLayout()
             // The last button clear of the screen's round corners where the margin is given up.
@@ -142,6 +143,12 @@ public struct WatchHomeView: View {
             withAnimation(reduceMotion ? nil : .smooth) {
                 scrollPosition.scrollTo(id: logState.undoable == nil ? Part.logWords : .logButton, anchor: nil)
             }
+        }
+        .sheet(isPresented: $showsSheet) {
+            // VoiceOver returns to the button whose question was answered or closed.
+            if isAskingForLogButton { isLogButtonFocused = true }
+        } content: {
+            sheetContent
         }
         // What became of a tap is felt as well as seen; Undo's time running out isn't a tap's answer.
         .sensoryFeedback(trigger: logState) { _, new in new.feedback }
@@ -240,41 +247,23 @@ public struct WatchHomeView: View {
         .accessibilityHint(confirmation == nil ? "Logs it, starting now, and sends it to your iPhone." : "")
         .accessibilityIdentifier("logMigraine")
         .accessibilityFocused($isLogButtonFocused)
-        .confirmationDialog(
-            askingToRepeat?.repeatQuestion(timeOfDay) ?? "",
-            isPresented: isAskingToRepeat,
-            titleVisibility: .visible,
-            presenting: askingToRepeat
-        ) { entry in
-            Button("Log another") {
-                askingToRepeat = nil
-                isLogButtonFocused = true
-                logState = sender.log(after: logState, kind: entry.kind)
-            }
-            Button("Cancel", role: .cancel) {
-                askingToRepeat = nil
-                isLogButtonFocused = true
-            }
-        }
     }
 
     /// Logs the main kind, starting now, or asks first when it probably repeats an entry.
     private func logMainKind() {
         if let entry = recentEntries.newestRepeat(of: mainKind, at: clock.now) {
-            askingToRepeat = entry
+            open(.painKinds, at: .repeated(entry), forLogButton: true)
         } else {
             logState = sender.log(after: logState, kind: mainKind)
         }
     }
 
-    private var isAskingToRepeat: Binding<Bool> {
-        Binding {
-            askingToRepeat != nil
-        } set: { isPresented in
-            if !isPresented {
-                askingToRepeat = nil
-            }
-        }
+    /// Covers the screen with the sheet.
+    private func open(_ content: Sheet, at step: WatchPainKindPicker.Step = .kind, forLogButton: Bool = false) {
+        painKindChoice = WatchPainKindPicker.Choice(step: step)
+        isAskingForLogButton = forLogButton
+        sheet = content
+        showsSheet = true
     }
 
     // While Undo shows, the button above says what was logged, so the words aren't said twice.
@@ -308,8 +297,7 @@ public struct WatchHomeView: View {
 
     private var logAnotherKindButton: some View {
         Button {
-            painKindChoice = WatchPainKindPicker.Choice()
-            showsPainKinds = true
+            open(.painKinds)
         } label: {
             Text("Log another kind of pain")
                 .font(.watchWords)
@@ -321,25 +309,28 @@ public struct WatchHomeView: View {
         .accessibilityLabel("Log another kind of pain")
         .accessibilityHint("Asks which kind, then logs it, starting now.")
         .accessibilityIdentifier("logAnotherKind")
-        // Outside `disabled`, which the sheet would take on.
-        .sheet(isPresented: $showsPainKinds) {
+    }
+
+    @ViewBuilder private var sheetContent: some View {
+        switch sheet {
+        case .painKinds:
             WatchPainKindPicker(
                 choice: $painKindChoice,
                 timeOfDay: timeOfDay,
                 announcements: announcements,
                 pick: pick,
                 logAnother: logPicked,
-                cancel: { showsPainKinds = false }
+                cancel: { showsSheet = false }
             )
+        case .legend:
+            WatchLegendView(legend: WatchLegend(unit: unit, locale: locale))
         }
     }
 
-    // The question is a step of the sheet rather than the log button's dialog: SwiftUI drops a dialog
-    // presented while a sheet closes.
     /// Logs the kind picked in the sheet, or asks there first when it probably repeats an entry.
     private func pick(_ kind: PainKind) {
         // A second tap can land while the sheet closes, and mustn't ask or log again.
-        guard showsPainKinds else { return }
+        guard showsSheet else { return }
         if let entry = recentEntries.newestRepeat(of: kind, at: clock.now) {
             painKindChoice.step = .repeated(entry)
         } else {
@@ -350,8 +341,8 @@ public struct WatchHomeView: View {
     /// Closes the sheet and logs pain of `kind`, starting now.
     private func logPicked(_ kind: PainKind) {
         // As in `pick`: "Log another" can be tapped twice too.
-        guard showsPainKinds else { return }
-        showsPainKinds = false
+        guard showsSheet else { return }
+        showsSheet = false
         logState = sender.log(after: logState, kind: kind)
     }
 
@@ -377,6 +368,14 @@ public struct WatchHomeView: View {
 }
 
 extension WatchHomeView {
+    /// What the sheet over the screen holds.
+    private enum Sheet {
+        /// The kinds of pain to log, or whether to log one that probably repeats an entry.
+        case painKinds
+        /// What each symbol means.
+        case legend
+    }
+
     /// The parts of the screen a tap's answer scrolls to.
     enum Part: Hashable {
         /// The log button, which says when an entry was logged while Undo can take it back, with Undo

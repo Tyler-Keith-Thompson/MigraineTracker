@@ -21,7 +21,7 @@ import WatchTransfer
 // The legend, opened from the watch's screen with its services real over a mocked watch session, as
 // WatchHomeViewTests runs it. 2026-12-15T15:00Z is 1_797_346_800.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(1)), .hostedViewsGone)
 struct WatchLegendViewTests {
     @Test func theButtonOpensTheLegendInTheReportsUnitAndLogsNothing() async throws {
         try await withMainSerialExecutor {

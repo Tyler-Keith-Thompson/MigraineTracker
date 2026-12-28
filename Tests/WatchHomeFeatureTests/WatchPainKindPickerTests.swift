@@ -21,7 +21,7 @@ import WatchTransfer
 // a mocked watch session, as WatchHomeViewTests runs it: what each step asks and what a pick logs.
 // 2026-12-15T15:00Z is 1_797_346_800.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(1)), .hostedViewsGone)
 struct WatchPainKindPickerTests {
     @Test func theButtonOpensTheKindsAndLogsNothing() async throws {
         try await withMainSerialExecutor {

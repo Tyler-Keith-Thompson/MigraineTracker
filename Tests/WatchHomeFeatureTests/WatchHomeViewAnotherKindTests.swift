@@ -21,7 +21,7 @@ import WatchTransfer
 // VoiceOver says and a save that fails. The services are real over a mocked watch session, as in
 // WatchHomeViewTests.swift, which says more. 2026-12-15T15:00Z is 1_797_346_800.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(1)), .hostedViewsGone)
 struct WatchHomeViewAnotherKindTests {
     @Test func anotherKindLoggedSaysWhatAndWhenAndOffersUndo() async throws {
         try await withMainSerialExecutor {

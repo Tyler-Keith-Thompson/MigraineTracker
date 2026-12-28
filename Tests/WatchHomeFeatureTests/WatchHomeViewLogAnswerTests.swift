@@ -23,7 +23,7 @@ import WatchTransfer
 // mocked watch session, as in WatchHomeViewTests.swift, which says more. 2026-12-15T15:00Z is
 // 1_797_346_800.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(1)), .hostedViewsGone)
 struct WatchHomeViewLogAnswerTests {
     // The badge pushes the button down, as a high risk does. What is in view comes from SwiftUI's own
     // report of the scroll view, awaited rather than polled for: `wait(until:)` keeps the main thread
@@ -401,18 +401,18 @@ struct WatchHomeViewLogAnswerTests {
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
                     }
-                    // The dialog shows on the view's next update, not at the tap.
+                    // The sheet shows on the view's next update, not at the tap.
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(WatchPainKindPicker.self) }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        let dialog = try view.find(ViewType.ConfirmationDialog.self)
-                        actualTitle = try dialog.title().string()
-                        try dialog.find(button: "Cancel").tap()
+                        let sheet = try view.find(WatchPainKindPicker.self)
+                        actualTitle = try sheet.find(viewWithAccessibilityIdentifier: "painKindQuestion").text().string()
+                        try sheet.find(button: "Cancel").tap()
                     }
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) == nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(WatchPainKindPicker.self) }) == nil,
                         timeout: .seconds(5)
                     )
                 }
@@ -479,15 +479,15 @@ struct WatchHomeViewLogAnswerTests {
                     try await sut.inspection.inspect { view in
                         try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
                     }
-                    // The dialog shows on the view's next update, not at the tap.
+                    // The sheet shows on the view's next update, not at the tap.
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(ViewType.ConfirmationDialog.self) }) != nil,
+                        until: (try? await inspection.inspect { view in _ = try view.find(WatchPainKindPicker.self) }) != nil,
                         timeout: .seconds(5)
                     )
                     try await sut.inspection.inspect { view in
-                        let dialog = try view.find(ViewType.ConfirmationDialog.self)
-                        actualTitle = try dialog.title().string()
-                        try dialog.find(button: "Log another").tap()
+                        let sheet = try view.find(WatchPainKindPicker.self)
+                        actualTitle = try sheet.find(viewWithAccessibilityIdentifier: "painKindQuestion").text().string()
+                        try sheet.find(button: "Log another").tap()
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: secondWords) }) != nil,

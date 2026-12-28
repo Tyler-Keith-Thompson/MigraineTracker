@@ -22,11 +22,8 @@ import WatchTransfer
 // logged between, from the log button and from the sheet. The services are real over a mocked watch
 // session, as in WatchHomeViewTests.swift, which says more. 2026-12-15T15:00Z is 1_797_346_800.
 @MainActor
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized, .timeLimit(.minutes(1)), .hostedViewsGone)
 struct WatchHomeViewRepeatTests {
-    /// A tap whose question isn't on the screen yet.
-    private struct QuestionNotAsked: Error {}
-
     @Test func aMigraineAfterAHeadacheAndAnotherMigraineAsksAndLogAnotherLogsIt() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -84,21 +81,15 @@ struct WatchHomeViewRepeatTests {
                         until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "undoMigraine") }) == nil,
                         timeout: .seconds(5)
                     )
-                    // Undo's ten seconds pass at once here, so the sheet can still be closing, and SwiftUI
-                    // then takes the question away as soon as it is asked: the button is tapped again
-                    // until its question is there to answer.
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            guard let dialog = try? view.find(ViewType.ConfirmationDialog.self) else {
-                                try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
-                                throw QuestionNotAsked()
-                            }
-                            let question = try dialog.title().string()
-                            actualQuestion.withLock { $0 = question }
-                            try dialog.find(button: "Log another").tap()
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
+                    try await sut.inspection.inspect { view in
+                        try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        let sheet = try view.find(WatchPainKindPicker.self)
+                        let question = try sheet.find(viewWithAccessibilityIdentifier: "painKindQuestion").text().string()
+                        actualQuestion.withLock { $0 = question }
+                        try sheet.find(button: "Log another").tap()
+                    }
                     try await wait(
                         until: (try? await inspection.inspect { view in _ = try view.find(text: "Migraine logged at 3:00\u{202F}PM") }) != nil,
                         timeout: .seconds(5)
@@ -114,6 +105,58 @@ struct WatchHomeViewRepeatTests {
                 #expect(actualQuestion.withLock { $0 } == expectedQuestion)
                 #expect(actualKinds.count == 3)
                 #expect(actualKinds.count { $0 == .migraine } == 2)
+            }
+        }
+    }
+
+    // Two presentations of one screen, one asked for while the other closes, can leave watchOS showing no
+    // sheet at all until the app is opened again. Each button is tapped with the last one's sheet still
+    // open, so a second presentation would show beside the first.
+    @Test func theKindsTheLegendAndTheQuestionShareOneSheet() async throws {
+        try await withMainSerialExecutor {
+            try await withTestContainer {
+                let hour = Date(timeIntervalSince1970: 1_797_346_800)
+                let barometerService = MockBarometerService()
+                given(barometerService).readings().willReturn(PressureReadings { _ in })
+                Container.barometerService.register { barometerService }
+                let (contexts, _) = AsyncStream<[String: Data]>.makeStream()
+                let session = MockWatchSession()
+                given(session).receivedApplicationContext.willReturn(contexts)
+                Container.watchSession.register { session }
+                Container.pressureReportReceiver.useProduction()
+                Container.barometerRecorder.useProduction()
+                Container.migraineSender.useProduction()
+                Container.recentEntries.useProduction()
+                Container.migraineLogStore.useProduction()
+                Container.watchTransferClock.register { AnyClock(TestClock()) }
+                let clock = MockWallClock()
+                given(clock).now.willReturn(hour)
+                Container.migraineLogClock.register { clock }
+                Container.announcementService.useProduction()
+                Container.recentEntries().update(with: .logged(MigraineEntry(start: hour.addingTimeInterval(-600))), at: hour)
+                let expectedPresentations = [1, 1, 1]
+                var actualPresentations: [Int] = []
+                let sut = WatchHomeView()
+
+                try await ViewHosting.host(
+                    sut
+                        .environment(\.scenePhase, .active)
+                        .environment(\.locale, Locale(identifier: "en_US"))
+                        .environment(\.timeZone, try #require(TimeZone(identifier: "UTC")))
+                ) {
+                    for button in ["logAnotherKind", "symbolLegend", "logMigraine"] {
+                        try await sut.inspection.inspect { view in
+                            try view.find(viewWithAccessibilityIdentifier: button).button().tap()
+                        }
+                        try await sut.inspection.inspect { view in
+                            actualPresentations.append(
+                                view.findAll(ViewType.Sheet.self).count + view.findAll(ViewType.ConfirmationDialog.self).count
+                            )
+                        }
+                    }
+                }
+
+                #expect(actualPresentations == expectedPresentations)
             }
         }
     }
@@ -155,7 +198,7 @@ struct WatchHomeViewRepeatTests {
                         try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
                     }
                     try await sut.inspection.inspect { view in
-                        actualQuestion = try view.find(ViewType.ConfirmationDialog.self).title().string()
+                        actualQuestion = try view.find(viewWithAccessibilityIdentifier: "painKindQuestion").text().string()
                     }
                 }
                 let kept = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
@@ -224,23 +267,17 @@ struct WatchHomeViewRepeatTests {
                         until: (try? await inspection.inspect { view in _ = try view.find(viewWithAccessibilityIdentifier: "undoMigraine") }) == nil,
                         timeout: .seconds(5)
                     )
-                    // Undo's ten seconds pass at once here, so the sheet can still be closing, and SwiftUI
-                    // then takes the question away as soon as it is asked: the button is tapped again
-                    // until its question is there to answer.
-                    try await wait(
-                        until: (try? await inspection.inspect { view in
-                            guard let dialog = try? view.find(ViewType.ConfirmationDialog.self) else {
-                                try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
-                                throw QuestionNotAsked()
-                            }
-                            let question = try dialog.title().string()
-                            actualQuestion.withLock { $0 = question }
-                            try dialog.find(button: "Cancel").tap()
-                        }) != nil,
-                        timeout: .seconds(5)
-                    )
                     try await sut.inspection.inspect { view in
-                        closed = (try? view.find(ViewType.ConfirmationDialog.self)) == nil
+                        try view.find(viewWithAccessibilityIdentifier: "logMigraine").button().tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        let sheet = try view.find(WatchPainKindPicker.self)
+                        let question = try sheet.find(viewWithAccessibilityIdentifier: "painKindQuestion").text().string()
+                        actualQuestion.withLock { $0 = question }
+                        try sheet.find(button: "Cancel").tap()
+                    }
+                    try await sut.inspection.inspect { view in
+                        closed = (try? view.find(WatchPainKindPicker.self)) == nil
                     }
                 }
                 let kept = try await Container.migraineLogStore().entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()
