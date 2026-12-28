@@ -311,11 +311,21 @@ jobs:
 
       # The simulators the tests booted stay up otherwise, holding memory the release build's Bazel
       # server needs on a 7 GB runner. The lines before and after show what shutting them down frees.
+      # The shutdown can hang, so it gets 90 seconds, and no failure here stops the upload: the tests
+      # have passed by now, and the build only has less memory.
       - name: Shut down the test simulators
         timeout-minutes: 3
+        continue-on-error: true
         run: |
           memory_pressure | tail -1
-          xcrun simctl shutdown all || true
+          status=0
+          perl -e 'alarm 90; exec @ARGV' xcrun simctl shutdown all || status=$?
+          # 142 is 128 and SIGALRM's 14.
+          if [ "$status" -eq 142 ]; then
+            echo "::warning::Shutting down the test simulators was cut short after 90 seconds."
+          elif [ "$status" -ne 0 ]; then
+            echo "::warning::Shutting down the test simulators failed with exit code $status."
+          fi
           memory_pressure | tail -1
 
       - name: Upload to TestFlight
