@@ -65,6 +65,9 @@ struct PressureChartsSection<Adding: View>: View {
     let added: AddedMigraineCallout?
     /// Moves the selection on the lines by what the person did.
     let scrub: (TimelineScrub.Action) -> Void
+    /// The time the lines' selection stands at, as the screen holds it whenever it is asked, which a
+    /// finger on the chart moves.
+    let selection: Binding<Date?>
     /// Adds a migraine at a moment, or nil while none can be added.
     let addMigraine: MomentAdder?
     // Lets from the history screen rather than @Environment, since ViewInspector builds a child view
@@ -216,6 +219,7 @@ struct PressureChartsSection<Adding: View>: View {
             pulse: lines.pulse,
             formatter: lines.formatter,
             scrub: scrub,
+            selection: selection,
             addMigraine: addMigraine,
             callout: callout
         )
@@ -231,7 +235,7 @@ struct PressureChartsSection<Adding: View>: View {
         case .allWeather:
             AllWeatherPanel(
                 charts: lines.charts, health: health, marks: lines.marks, firstEntry: lines.firstEntry, selected: lines.moment, pulse: lines.pulse,
-                formatter: lines.formatter, forward: $forwardSeries, scrub: scrub, addMigraine: addMigraine, callout: callout
+                formatter: lines.formatter, forward: $forwardSeries, scrub: scrub, selection: selection, addMigraine: addMigraine, callout: callout
             )
         case .pressure: timeline(lines.charts.weatherTimeline, forecast: lines.charts.forecastTimeline, lines, callout: callout)
         case .barometer: timeline(lines.charts.barometerTimeline, forecast: nil, lines, callout: callout)
@@ -254,6 +258,7 @@ struct PressureChartsSection<Adding: View>: View {
             pulse: lines.pulse,
             formatter: lines.formatter,
             scrub: scrub,
+            selection: selection,
             addMigraine: addMigraine,
             callout: callout
         )

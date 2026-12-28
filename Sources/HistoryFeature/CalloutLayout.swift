@@ -1,5 +1,4 @@
 import CalloutPlacementModule
-import Charts
 import SwiftUI
 
 // A Layout rather than an offset read from a measured width: the callout's place depends on which
@@ -50,33 +49,5 @@ struct CalloutLayout: Layout {
             anchor: .topLeading,
             proposal: calloutProposal
         )
-    }
-}
-
-/// Where a chart's plot stands within the chart, and where the rule of the moment selected stands
-/// across it, both in the chart's own coordinates.
-struct ChartPlot: Equatable {
-    /// The plot's frame.
-    let frame: CGRect
-    /// The x of the moment's rule, or nil while none is selected or it is off the chart.
-    let selection: CGFloat?
-
-    /// The plot `proxy` lays out within `geometry`, the chart's whole frame, with the rule at
-    /// `selected`.
-    @MainActor
-    init(proxy: ChartProxy, geometry: GeometryProxy, selected: Date?) {
-        let frame = proxy.plotFrame.map { geometry[$0] } ?? CGRect(origin: .zero, size: geometry.size)
-        self.frame = frame
-        selection = selected.flatMap { proxy.position(forX: $0) }.map { frame.minX + $0 }
-    }
-}
-
-/// Carries a chart's plot from its background, where Swift Charts gives the proxy, up to the
-/// overlay that places the callout.
-struct ChartPlotKey: PreferenceKey {
-    static let defaultValue: ChartPlot? = nil
-
-    static func reduce(value: inout ChartPlot?, nextValue: () -> ChartPlot?) {
-        value = nextValue() ?? value
     }
 }

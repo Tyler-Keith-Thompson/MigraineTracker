@@ -6,6 +6,7 @@ import PressureHistogramModule
 import PressureHistory
 import PressureTimelineModule
 import PressureUnits
+import SwiftUI
 
 extension HistoryView {
     /// What the pressure charts show: a case for each state they can be in.
@@ -47,6 +48,24 @@ extension HistoryView.PressureState {
             // The store throws nothing else, but an error of unknown shape could carry a value.
             logger.error("Reading the pressure history failed: \(String(describing: error), privacy: .private)")
             return .failed
+        }
+    }
+}
+
+@MainActor
+extension Binding<HistoryView.PressureState> {
+    // Read from the screen's state when asked rather than as its body ran, so the charts, which SwiftUI
+    // leaves as they are while the selection moves, can hold it from their first drawing on.
+    // The chart reports the time under the finger while it's down and nil once it lifts, which
+    // keeps the moment rather than dropping it; the moment's start is what it reads back.
+    /// The time the charts' selection stands at, the moment's start, or nil while there is none, which
+    /// a finger on a chart moves through `scrub`.
+    func selection(moving scrub: @escaping (TimelineScrub.Action) -> Void) -> Binding<Date?> {
+        Binding<Date?> {
+            guard case .loaded(_, let selection) = wrappedValue else { return nil }
+            return selection.selected
+        } set: { date in
+            scrub(date.map(TimelineScrub.Action.drag) ?? .lift)
         }
     }
 }

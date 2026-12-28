@@ -13,6 +13,17 @@ struct OverlaidPlot {
     let health: [HealthSeries]
     /// The times the plot spans.
     let domain: ClosedRange<Date>
+    // Kept rather than looked for at each height, of which a line asks for hundreds.
+    private let seriesExtremes: [OverlaidSeries: ClosedRange<Double>]
+
+    /// The plot of `weather` and `health` over `domain`.
+    init(weather: [WeatherSeries], health: [HealthSeries], domain: ClosedRange<Date>) {
+        self.weather = weather
+        self.health = health
+        self.domain = domain
+        let extremes = weather.map { (OverlaidSeries.weather($0.quantity), $0.extremes) } + health.map { (.health($0.quantity), $0.extremes) }
+        seriesExtremes = extremes.reduce(into: [:]) { $0[$1.0] = $1.1 }
+    }
 
     // Room over the highest for the word "Forecast" and a high's own figure.
     /// The heights the plot spans.
@@ -36,10 +47,7 @@ struct OverlaidPlot {
 
     /// The values `series` runs between, or nil while it has none.
     func extremes(of series: OverlaidSeries) -> ClosedRange<Double>? {
-        switch series {
-        case .weather(let quantity): weather.first { $0.quantity == quantity }?.extremes
-        case .health(let quantity): health.first { $0.quantity == quantity }?.extremes
-        }
+        seriesExtremes[series]
     }
 
     /// How high `value` of `series` stands, from 0 to 1; halfway up its span for a series whose values

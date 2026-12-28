@@ -36,6 +36,9 @@ struct AllWeatherPanel: View {
     @Binding var forward: OverlaidSeries?
     /// Moves the selection by what the person did on the plot.
     let scrub: (TimelineScrub.Action) -> Void
+    /// The time the lines' selection stands at, as the screen holds it whenever it is asked, which a
+    /// finger on the chart moves.
+    let selection: Binding<Date?>
     /// Adds a migraine at a moment, or nil while none can be added.
     let addMigraine: MomentAdder?
     /// The callout of the moment selected, or of the migraine just added there, under the key, or nil
@@ -44,26 +47,22 @@ struct AllWeatherPanel: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledSpacing(.withinItem) private var lineSpacing
     @ScaledSpacing(.betweenItems) private var partSpacing
+    // Kept while the moment moves, which nothing it holds depends on.
+    @State private var remembered = Remembered<AllWeatherDrawing.Inputs, AllWeatherDrawing>()
 
     var body: some View {
-        let weather = charts.series(in: formatter.locale)
-        let span = span(of: weather)
-        let grain = LineGrain(of: DateInterval(start: span.domain.lowerBound, end: max(charts.interval.end, span.domain.lowerBound)))
-        let plot = OverlaidPlot(
-            weather: weather.map { $0.averaged(by: grain) },
-            health: health?.series(over: charts.period) ?? [],
-            domain: span.domain
-        )
+        let drawing = remembered.output(of: inputs, AllWeatherDrawing.init)
+        let (weather, plot, span) = (drawing.weather, drawing.plot, drawing.span)
         VStack(alignment: .leading, spacing: partSpacing) {
             VStack(alignment: .leading, spacing: lineSpacing) {
                 AllWeatherHeader(time: time(weather))
-                InlineNote(plot.drawn.isEmpty ? "Nothing to chart for this period yet." : caption(weather, grain: grain))
+                InlineNote(plot.drawn.isEmpty ? "Nothing to chart for this period yet." : caption(weather, grain: drawing.grain))
                     // The plot and the key say it, but for a chart with nothing in it.
                     .accessibilityHidden(!plot.drawn.isEmpty)
             }
             if !plot.drawn.isEmpty {
                 VStack(alignment: .leading, spacing: lineSpacing) {
-                    chart(plot, span: span)
+                    chart(drawing)
                     if dynamicTypeSize.isAccessibilitySize {
                         TimelineEnds(span: span)
                     }
@@ -81,18 +80,29 @@ struct AllWeatherPanel: View {
         }
     }
 
-    private func chart(_ plot: OverlaidPlot, span: TimelineSpan) -> some View {
+    /// What the plot's lines, averages and Health data are worked out from, which no moment is in.
+    var inputs: AllWeatherDrawing.Inputs {
+        AllWeatherDrawing.Inputs(
+            charts: charts, health: health, firstEntry: firstEntry,
+            locale: formatter.locale, calendar: formatter.calendar, timeZone: formatter.timeZone
+        )
+    }
+
+    private func chart(_ drawing: AllWeatherDrawing) -> some View {
+        let plot = drawing.plot
         let shown = forward.flatMap { plot.drawn.contains($0) ? $0 : nil }
         return OverlaidChart(
             plot: plot,
-            span: span,
+            content: drawing.content,
+            span: drawing.span,
             marks: marks,
             forward: shown,
             extremes: shown.flatMap { extremes(of: $0, in: plot) },
             spoken: spoken(plot),
-            audioGraph: audioGraph(plot, span: span),
+            audioGraph: AllWeatherAudioGraph(plot: plot, period: charts.period, timeStyle: drawing.span.timeStyle, formatter: formatter),
             selected: selected,
             scrub: scrub,
+            selection: selection,
             addMigraine: addMigraine
         )
     }
@@ -125,19 +135,6 @@ struct AllWeatherPanel: View {
         case .week: "Weekly averages, each low to high."
         }
         return [lines, forecast, pain].compactMap(\.self).joined(separator: " ")
-    }
-
-    /// The times the plot spans: the period's, and the forecast's past it while any line has one.
-    private func span(of weather: [WeatherSeries]) -> TimelineSpan {
-        TimelineSpan(
-            firstPoint: weather.compactMap(\.segments.first?.first?.time).min(),
-            period: charts.period,
-            interval: charts.interval(drawing: weather.contains { !$0.forecast.isEmpty }),
-            firstEntry: firstEntry,
-            locale: formatter.locale,
-            calendar: formatter.calendar,
-            timeZone: formatter.timeZone
-        )
     }
 }
 
@@ -211,37 +208,5 @@ extension AllWeatherPanel {
         }
         let forecast = plot.weather.allSatisfy(\.forecast.isEmpty) ? [] : ["Then the forecast."]
         return (["Latest:"] + weather + health + forecast + [marks.spoken(in: formatter.locale)]).joined(separator: " ")
-    }
-
-    private func audioGraph(_ plot: OverlaidPlot, span: TimelineSpan) -> OverlaidAudioGraph {
-        let lines = plot.weather.flatMap { series in
-            [
-                (series.spokenName, series.segments.flatMap(\.self)),
-                ("Forecast \(series.quantity.title.lowercased())", series.forecast)
-            ].map { name, points in
-                OverlaidAudioGraph.Series(name: name, isContinuous: true, points: points.map { point in
-                    OverlaidAudioGraph.Point(
-                        time: point.time, height: plot.height(of: point.value, in: .weather(series.quantity)), spoken: series.spokenValue(point.value)
-                    )
-                })
-            }
-        }
-        let marks = plot.health.map { series in
-            OverlaidAudioGraph.Series(name: series.quantity.title, isContinuous: false, points: series.points.map { point in
-                OverlaidAudioGraph.Point(
-                    time: point.time,
-                    height: plot.height(of: point.value, in: .health(series.quantity)),
-                    spoken: series.quantity.spoken(point.value, locale: formatter.locale)
-                )
-            })
-        }
-        let summaries = plot.weather.filter { !$0.isEmpty }.map { "\($0.spokenName): \($0.summary)" }
-            + plot.health.map { "\($0.quantity.title): \(formatter.summary(of: $0))" }
-        return OverlaidAudioGraph(
-            series: (lines + marks).filter { !$0.points.isEmpty },
-            title: "All weather over time, \(charts.period.span)",
-            summary: summaries.joined(separator: " "),
-            timeStyle: span.timeStyle
-        )
     }
 }

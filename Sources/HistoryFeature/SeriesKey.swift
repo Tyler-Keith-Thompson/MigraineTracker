@@ -92,15 +92,20 @@ private struct SeriesKeyLabel: View {
                     .font(.footnoteRegular)
                     .foregroundStyle(Color.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                // Beside the value where both fit on a line, under it otherwise, as a week's dates are.
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: spacing) {
-                        value
-                        time
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        value
-                        time
+                if entry.time == nil {
+                    // Alone rather than fitted, as the lines' values are at each moment a finger crosses.
+                    value
+                } else {
+                    // Beside the value where both fit on a line, under it otherwise, as a week's dates are.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: spacing) {
+                            value
+                            time
+                        }
+                        VStack(alignment: .leading, spacing: 0) {
+                            value
+                            time
+                        }
                     }
                 }
             }

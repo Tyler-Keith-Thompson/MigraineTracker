@@ -17,6 +17,11 @@ enum PainMarkStyle: CaseIterable, Hashable {
     /// Every kind the person named.
     case other
 
+    // Fixed rather than scaled: a mark's symbol stands for its kind, which the key names in text that
+    // grows, and a symbol grown with the text would hide the line under it.
+    /// How wide and tall the symbol over a mark on a chart is, in points.
+    static let symbolSize: CGFloat = 10
+
     /// The style of `category`.
     init(_ category: PainKind.Category) {
         switch category.kind {

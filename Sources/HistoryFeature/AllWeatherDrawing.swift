@@ -1,0 +1,59 @@
+import Foundation
+
+/// Everything the chart of all the weather draws but the moment selected: the weather's lines, by the
+/// grain the chart's length asks for, with the person's Health data, where each stands on the plot, and
+/// the times it spans.
+///
+/// It is worked out from ``Inputs`` alone, which hold no moment, so a finger moving along the plot needs
+/// no other.
+struct AllWeatherDrawing {
+    /// The weather's lines as the history was read, whose newest values and words the key gives.
+    let weather: [WeatherSeries]
+    /// The times the plot spans, and how the axis writes them.
+    let span: TimelineSpan
+    /// What a point of the lines drawn stands for.
+    let grain: LineGrain
+    /// What the plot draws and where.
+    let plot: OverlaidPlot
+    /// The marks the plot draws of the lines and the Health data, at their heights.
+    let content: OverlaidChartContent
+
+    /// What the drawing depends on.
+    struct Inputs: Equatable {
+        /// The charts whose weather the plot draws.
+        let charts: PressureCharts
+        /// The person's sleep and heart rate variability over the charts' period, or nil without either.
+        let health: HistoryHealth?
+        /// When the earliest entry in the period started, of any kind, whatever the filter shows, which
+        /// the whole history's span reaches back to.
+        let firstEntry: Date?
+        /// The locale, calendar and time zone the numbers and times are written in.
+        let locale: Locale
+        let calendar: Calendar
+        let timeZone: TimeZone
+    }
+
+    init(_ inputs: Inputs) {
+        let charts = inputs.charts
+        weather = charts.series(in: inputs.locale)
+        span = TimelineSpan(
+            firstPoint: weather.compactMap(\.segments.first?.first?.time).min(),
+            period: charts.period,
+            // The forecast's times past the period's while any line has one.
+            interval: charts.interval(drawing: weather.contains { !$0.forecast.isEmpty }),
+            firstEntry: inputs.firstEntry,
+            locale: inputs.locale,
+            calendar: inputs.calendar,
+            timeZone: inputs.timeZone
+        )
+        let start = span.domain.lowerBound
+        let grain = LineGrain(of: DateInterval(start: start, end: max(charts.interval.end, start)))
+        self.grain = grain
+        plot = OverlaidPlot(
+            weather: weather.map { $0.averaged(by: grain) },
+            health: inputs.health?.series(over: charts.period) ?? [],
+            domain: span.domain
+        )
+        content = OverlaidChartContent(plot)
+    }
+}

@@ -185,7 +185,7 @@ public struct HistoryView: View {
                             showsCallout = true
                             scrub(.clear)
                         },
-                        scrub: scrub,
+                        scrub: scrub, selection: $pressure.selection(moving: scrub),
                         addMigraine: migraineAdder,
                         locale: locale,
                         calendar: calendar,

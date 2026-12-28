@@ -55,6 +55,9 @@ struct PressureTimelinePanel: View {
     let formatter: MomentFormatter
     /// Moves the selection by what the person did on the chart.
     let scrub: (TimelineScrub.Action) -> Void
+    /// The time the lines' selection stands at, as the screen holds it whenever it is asked, which a
+    /// finger on the chart moves.
+    let selection: Binding<Date?>
     /// Adds a migraine at a moment, or nil while none can be added.
     let addMigraine: MomentAdder?
     /// The callout of the moment selected, or of the migraine just added there, over the chart, or nil
@@ -99,14 +102,11 @@ struct PressureTimelinePanel: View {
     }
 
     private var chart: TimelineChart {
-        let unit = timeline.unit.dimension
-        let style = style
-        return TimelineChart(
+        TimelineChart(
             segments: timeline.chartPoints(in: timeline.unit),
             forecast: forecastPoints,
             valueTitle: "Pressure",
-            axisLabel: { Measurement(value: $0, unit: unit).formatted(style).digits },
-            spokenValue: { Measurement(value: $0, unit: unit).formatted(style).spoken },
+            valueStyle: .pressure(timeline.unit, locale),
             name: timeline.source.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName),
             summary: summary,
             span: span,
@@ -116,6 +116,7 @@ struct PressureTimelinePanel: View {
             formatter: formatter,
             identifier: timeline.source.timelineIdentifier,
             scrub: scrub,
+            selection: selection,
             addMigraine: addMigraine,
             callout: callout
         )

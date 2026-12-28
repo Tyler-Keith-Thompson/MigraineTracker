@@ -45,6 +45,9 @@ struct ConditionTimelinePanel: View {
     let formatter: MomentFormatter
     /// Moves the selection by what the person did on the chart.
     let scrub: (TimelineScrub.Action) -> Void
+    /// The time the lines' selection stands at, as the screen holds it whenever it is asked, which a
+    /// finger on the chart moves.
+    let selection: Binding<Date?>
     /// Adds a migraine at a moment, or nil while none can be added.
     let addMigraine: MomentAdder?
     /// The callout of the moment selected, or of the migraine just added there, over the chart, or nil
@@ -87,13 +90,11 @@ struct ConditionTimelinePanel: View {
 
     private var chart: TimelineChart {
         let condition = timeline.condition
-        let locale = locale
         return TimelineChart(
             segments: timeline.chartPoints,
             forecast: forecastPoints,
             valueTitle: condition.spokenName,
-            axisLabel: { condition.digits($0, locale: locale) },
-            spokenValue: { condition.spoken($0, locale: locale) },
+            valueStyle: .condition(condition, locale),
             name: condition.spokenName,
             summary: summary,
             span: span,
@@ -103,6 +104,7 @@ struct ConditionTimelinePanel: View {
             formatter: formatter,
             identifier: condition.timelineIdentifier,
             scrub: scrub,
+            selection: selection,
             addMigraine: addMigraine,
             callout: callout
         )
