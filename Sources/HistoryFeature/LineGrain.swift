@@ -26,7 +26,7 @@ enum LineGrain: Equatable {
     }
 
     /// How long a stretch is averaged, or nil for a line drawn as it was read.
-    fileprivate var length: TimeInterval? {
+    var length: TimeInterval? {
         switch self {
         case .asRead: nil
         case .day: 86_400

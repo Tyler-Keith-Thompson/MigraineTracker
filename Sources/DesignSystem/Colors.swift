@@ -43,6 +43,8 @@ extension ColorToken {
     package static let amberTint = ColorToken(light: 0xF8EDD6, dark: 0x2E2914)
     /// The span of a chart that holds a forecast.
     package static let chartForecastSpan = ColorToken(light: 0xE6EAF0, dark: 0x1C2638)
+    /// The barometer on a chart of several series.
+    package static let chartBarometer = ColorToken(light: 0x4A5568, dark: 0xD5DCE8)
     /// The temperature on a chart of several series.
     package static let chartTemperature = ColorToken(light: 0xA87B00, dark: 0xA98A30)
     /// The relative humidity on a chart of several series.
@@ -111,6 +113,9 @@ extension Color {
 // differ, and each series carries a symbol too. Each passes 3:1 as a graphic on the surface and on the
 // forecast's span (ColorTokenTests); none is for text.
 extension Color {
+    // A gray, as it is the pressure again, read otherwise.
+    /// The barometer on a chart of several series.
+    public static let chartBarometer = Color(.chartBarometer)
     /// The temperature on a chart of several series.
     public static let chartTemperature = Color(.chartTemperature)
     /// The relative humidity on a chart of several series.

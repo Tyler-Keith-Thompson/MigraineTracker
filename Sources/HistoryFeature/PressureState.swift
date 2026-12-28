@@ -92,6 +92,8 @@ struct PressureCharts: Equatable {
     let weatherTimeline: PressureTimeline
     /// The phone barometer's pressure over time.
     let barometerTimeline: PressureTimeline
+    /// How the barometer moved apart from the weather, by the hour.
+    let barometerDepartures: BarometerDepartures
     /// The weather source's temperature over time.
     let temperatureTimeline: ConditionTimeline
     /// The weather source's relative humidity over time.
@@ -194,6 +196,7 @@ struct PressureCharts: Equatable {
             barometer: PressureHistogram(readings: readings, source: .barometer, unit: unit),
             weatherTimeline: PressureTimeline(entries: entries, source: .weather, unit: unit),
             barometerTimeline: PressureTimeline(entries: entries, source: .barometer, unit: unit),
+            barometerDepartures: BarometerDepartures(entries: entries),
             temperatureTimeline: temperature,
             humidityTimeline: humidity,
             airQualityTimeline: airQuality,
@@ -248,6 +251,7 @@ struct PressureCharts: Equatable {
             barometer: barometer,
             weatherTimeline: weatherTimeline,
             barometerTimeline: barometerTimeline,
+            barometerDepartures: barometerDepartures,
             temperatureTimeline: temperatureTimeline,
             humidityTimeline: humidityTimeline,
             airQualityTimeline: airQualityTimeline,

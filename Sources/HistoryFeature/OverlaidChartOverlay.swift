@@ -32,7 +32,7 @@ struct OverlaidChartOverlay: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let forward, let extremes {
-                figures(extremes, across: plot.span(of: forward), color: forward.color)
+                figures(extremes, across: plot.figureHeights(of: forward), color: forward.color)
             }
             if let ruleTime {
                 let rule = rulePosition(at: ruleTime)
@@ -99,7 +99,7 @@ struct OverlaidChartOverlay: View {
         }
     }
 
-    /// The low and the high, each on a thin line across the plot, the high's words over its line and the
+    /// The low and the high, at the ends of `span`, each on a thin line across the plot, the high's words over its line and the
     /// low's under it, so neither stands on the series.
     @ViewBuilder private func figures(_ extremes: Extremes, across span: ClosedRange<Double>, color: Color) -> some View {
         figure(extremes.high, at: position(of: span.upperBound), color: color, isOver: true)

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Everything the chart of all the weather draws but the moment selected: the weather's lines, by the
-/// grain the chart's length asks for, with the person's Health data, where each stands on the plot, and
+/// grain the chart's length asks for, the barometer's where it moved differently, with the person's Health data, where each stands on the plot, and
 /// the times it spans.
 ///
 /// It is worked out from ``Inputs`` alone, which hold no moment, so a finger moving along the plot needs
@@ -49,8 +49,12 @@ struct AllWeatherDrawing {
         let start = span.domain.lowerBound
         let grain = LineGrain(of: DateInterval(start: start, end: max(charts.interval.end, start)))
         self.grain = grain
+        let drawn = weather.map { $0.averaged(by: grain) }
+        let widest = Measurement(value: OverlaidPlot.widestScale, unit: UnitPressure.hectopascals)
         plot = OverlaidPlot(
-            weather: weather.map { $0.averaged(by: grain) },
+            weather: drawn,
+            barometer: drawn.first { $0.quantity == .pressure }.flatMap { charts.barometerSeries(beside: $0, by: grain, in: inputs.locale) },
+            widestScale: widest.converted(to: charts.weatherTimeline.unit.dimension).value,
             health: inputs.health?.series(over: charts.period) ?? [],
             domain: span.domain
         )

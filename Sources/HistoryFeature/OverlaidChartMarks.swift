@@ -44,13 +44,13 @@ struct OverlaidChartMarks: View, Equatable {
             ForEach(content.health, id: \.quantity) { series in
                 healthMarks(series)
             }
-            ForEach(linesBackToFront, id: \.quantity) { line in
+            ForEach(linesBackToFront, id: \.series) { line in
                 TimelineLine(
                     segments: line.segments,
                     forecast: line.forecast,
-                    valueTitle: line.quantity.title,
+                    valueTitle: line.series.title,
                     floor: OverlaidPlot.heights.lowerBound,
-                    look: look(of: line.quantity)
+                    look: look(of: line.series)
                 )
             }
             // Over the lines, which the person reads around them.
@@ -88,7 +88,7 @@ struct OverlaidChartMarks: View, Equatable {
     // The pressure over the others at rest, as it is what the person follows first.
     /// The lines in the order they are drawn, the one that leads last.
     private var linesBackToFront: [OverlaidChartContent.Line] {
-        content.lines.filter { .weather($0.quantity) != leading } + content.lines.filter { .weather($0.quantity) == leading }
+        content.lines.filter { $0.series != leading } + content.lines.filter { $0.series == leading }
     }
 
     /// The series drawn strongest: the one brought forward, or the pressure.
@@ -98,9 +98,8 @@ struct OverlaidChartMarks: View, Equatable {
 
     // One fill alone: four over each other would read as mud.
     /// How a line is drawn: thicker and filled while it leads, faded while another series is brought forward.
-    private func look(of quantity: WeatherSeries.Quantity) -> TimelineLine.Look {
-        let series = OverlaidSeries.weather(quantity)
-        return TimelineLine.Look(
+    private func look(of series: OverlaidSeries) -> TimelineLine.Look {
+        TimelineLine.Look(
             color: series.color.opacity(strength(of: series)), width: series == leading ? 3 : 1.5, isFilled: series == leading
         )
     }

@@ -7,6 +7,8 @@ import SwiftUI
 enum OverlaidSeries: Hashable {
     /// One of the weather's lines.
     case weather(WeatherSeries.Quantity)
+    /// The barometer's line, beside the pressure's.
+    case barometer
     /// One kind of the person's Health data.
     case health(HealthSeries.Quantity)
 
@@ -14,6 +16,7 @@ enum OverlaidSeries: Hashable {
     var title: String {
         switch self {
         case .weather(let quantity): quantity.title
+        case .barometer: "Barometer"
         case .health(let quantity): quantity.title
         }
     }
@@ -22,6 +25,8 @@ enum OverlaidSeries: Hashable {
     var symbolName: String {
         switch self {
         case .weather(.pressure): "gauge.with.dots.needle.33percent"
+        // Not the SF Symbol "barometer", a dial as the pressure's is, which reads as the same at this size.
+        case .barometer: "iphone"
         case .weather(.temperature): "thermometer.medium"
         case .weather(.humidity): "humidity"
         case .weather(.airQuality): "aqi.medium"
@@ -34,6 +39,7 @@ enum OverlaidSeries: Hashable {
     var color: Color {
         switch self {
         case .weather(.pressure): .front
+        case .barometer: .chartBarometer
         case .weather(.temperature): .chartTemperature
         case .weather(.humidity): .chartHumidity
         case .weather(.airQuality): .chartAirQuality
@@ -46,6 +52,7 @@ enum OverlaidSeries: Hashable {
     var identifier: String {
         switch self {
         case .weather(.pressure): "pressureKey"
+        case .barometer: "barometerKey"
         case .weather(.temperature): "temperatureKey"
         case .weather(.humidity): "humidityKey"
         case .weather(.airQuality): "airQualityKey"

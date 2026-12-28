@@ -20,7 +20,7 @@ struct AllWeatherAudioGraph {
         "All weather over time, \(period.span)"
     }
 
-    /// The graph: each line with its forecast after it, then the Health data, those with a point alone.
+    /// The graph: each line with its forecast after it, then the barometer's and the Health data, those with a point alone.
     var graph: OverlaidAudioGraph {
         let lines = plot.weather.flatMap { series in
             [
@@ -43,10 +43,21 @@ struct AllWeatherAudioGraph {
                 )
             })
         }
+        // The real readings, at the heights of a line whose offset is out, off the scale's ends included.
+        let barometer = plot.barometer.map { series in
+            OverlaidAudioGraph.Series(name: formatter.spokenBarometer, isContinuous: true, points: series.segments.flatMap(\.self).map { point in
+                OverlaidAudioGraph.Point(
+                    time: point.time,
+                    height: min(max(plot.height(of: point.value, in: .barometer), 0), 1),
+                    spoken: series.spokenValue(point.reading)
+                )
+            })
+        }
         let summaries = plot.weather.filter { !$0.isEmpty }.map { "\($0.spokenName): \($0.summary)" }
+            + [plot.barometer.map { "\(formatter.spokenBarometer): \($0.summary)" }].compactMap(\.self)
             + plot.health.map { "\($0.quantity.title): \(formatter.summary(of: $0))" }
         return OverlaidAudioGraph(
-            series: (lines + marks).filter { !$0.points.isEmpty },
+            series: (lines + [barometer].compactMap(\.self) + marks).filter { !$0.points.isEmpty },
             title: title,
             summary: summaries.joined(separator: " "),
             timeStyle: timeStyle

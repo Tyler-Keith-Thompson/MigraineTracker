@@ -219,13 +219,34 @@ struct MomentFormatter {
         }
     }
 
+    /// What the key under all the weather shows of the barometer at the moment: "29.12 inHg", what it read
+    /// there, or "No reading".
+    func barometerValue(at moment: PressureMoment) -> String {
+        moment.readings.first { $0.source == .barometer }.map(pressure(of:)) ?? "No reading"
+    }
+
+    /// The barometer as VoiceOver names it: "Phone barometer pressure".
+    var spokenBarometer: String {
+        PressureSource.barometer.spokenName(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName)
+    }
+
+    /// The barometer's reading at the moment in a sentence: "Phone barometer pressure 29.12 inches of
+    /// mercury."
+    func spokenBarometer(at moment: PressureMoment) -> String {
+        let reading = moment.readings.first { $0.source == .barometer }?.pressure
+        return reading.map { "\(spokenBarometer) \($0.formatted(pressureStyle).spoken)." } ?? "\(spokenBarometer), no reading."
+    }
+
     /// The moment as VoiceOver says it on the chart of all the weather: when it was, each line's value,
-    /// those of `health`, and what started in it: "December 15, 2026, 3:00 – 4:00 PM. Weather sea-level
-    /// pressure 29.92 inches of mercury. Temperature 68 degrees Fahrenheit. Relative humidity 64
-    /// percent. US Air Quality Index 42, good. Sleep 7 hours 12 minutes, night to December 15. No
-    /// migraine started."
-    func spokenWeather(_ moment: PressureMoment, health: [HealthSeries]) -> String {
-        spoken(moment, saying: WeatherSeries.Quantity.allCases.map { spoken($0, at: moment) } + health.map { spoken($0, at: moment) })
+    /// the barometer's after the pressure's when `showsBarometer`, those of `health`, and what started
+    /// in it: "December 15, 2026, 3:00 – 4:00 PM. Weather sea-level pressure 29.92 inches of mercury.
+    /// Temperature 68 degrees Fahrenheit. Relative humidity 64 percent. US Air Quality Index 42, good.
+    /// Sleep 7 hours 12 minutes, night to December 15. No migraine started."
+    func spokenWeather(_ moment: PressureMoment, showsBarometer: Bool, health: [HealthSeries]) -> String {
+        let lines = WeatherSeries.Quantity.allCases.flatMap { quantity in
+            [spoken(quantity, at: moment)] + (quantity == .pressure && showsBarometer ? [spokenBarometer(at: moment)] : [])
+        }
+        return spoken(moment, saying: lines + health.map { spoken($0, at: moment) })
     }
 
     /// The moment in words: when it was, `sentences`, and what started in it.

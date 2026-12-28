@@ -2,14 +2,14 @@ import Foundation
 
 /// What a plot's lines, bars and levels are and how high each stands.
 struct OverlaidChartContent: Equatable {
-    /// The weather's lines, in the order the key names them.
+    /// The weather's lines and the barometer's, in the order the key names them.
     let lines: [Line]
     /// The Health data, in the order the key names it.
     let health: [Health]
 
-    /// One line of the weather's, each point's value its height on the plot.
+    /// One line, each point's value its height on the plot.
     struct Line: Equatable {
-        let quantity: WeatherSeries.Quantity
+        let series: OverlaidSeries
         let segments: [[TimelineChart.Point]]
         let forecast: [TimelineChart.Point]
     }
@@ -24,13 +24,16 @@ struct OverlaidChartContent: Equatable {
 extension OverlaidChartContent {
     /// What `plot` draws.
     init(_ plot: OverlaidPlot) {
-        lines = plot.weather.map { series in
+        let weather = plot.weather.map { series in
             Line(
-                quantity: series.quantity,
+                series: .weather(series.quantity),
                 segments: series.segments.map { plot.fitted($0, of: series.quantity) },
                 forecast: plot.fitted(series.forecast, of: series.quantity)
             )
         }
+        let barometer = plot.barometer == nil ? [] : [Line(series: .barometer, segments: plot.barometerHeights, forecast: [])]
+        // After the pressure's, the first, which the key names it after too.
+        lines = weather.prefix(1) + barometer + weather.dropFirst()
         health = plot.health.map { series in
             Health(quantity: series.quantity, bars: series.bars(within: plot.domain).map { bar in
                 HealthSeries.Bar(start: bar.start, end: bar.end, value: plot.height(of: bar.value, in: .health(series.quantity)))

@@ -7,6 +7,9 @@ import SwiftUI
 /// shares them in Health and the period holds some, their sleep and heart rate variability
 /// (``OverlaidChart``).
 ///
+/// The barometer's line joins them on the pressure's scale only where it moved differently from the
+/// weather for hours (``BarometerSeries``).
+///
 /// Each line runs from its own low to its own high, so what moved together shows at a glance; the key
 /// under the plot (``SeriesKey``) holds the real values in the person's units, the newest or those at the
 /// moment selected, and tapping one brings its series forward. A finger on the plot, or VoiceOver's swipe
@@ -56,7 +59,7 @@ struct AllWeatherPanel: View {
         VStack(alignment: .leading, spacing: partSpacing) {
             VStack(alignment: .leading, spacing: lineSpacing) {
                 AllWeatherHeader(time: time(weather))
-                InlineNote(plot.drawn.isEmpty ? "Nothing to chart for this period yet." : caption(weather, grain: drawing.grain))
+                InlineNote(plot.drawn.isEmpty ? "Nothing to chart for this period yet." : caption(drawing))
                     // The plot and the key say it, but for a chart with nothing in it.
                     .accessibilityHidden(!plot.drawn.isEmpty)
             }
@@ -71,7 +74,7 @@ struct AllWeatherPanel: View {
                     }
                 }
                 .zIndex(1)
-                SeriesKey(entries: entries(weather, health: plot.health), forward: $forward)
+                SeriesKey(entries: entries(weather, plot: plot), forward: $forward)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -127,14 +130,18 @@ struct AllWeatherPanel: View {
     // no room for there.
     /// How to read the plot, in words under the header: what a line's height says, what the dashes are
     /// where the plot doesn't, and what the upright lines are while there are any.
-    private func caption(_ weather: [WeatherSeries], grain: LineGrain) -> String {
+    private func caption(_ drawing: AllWeatherDrawing) -> String {
+        let weather = drawing.weather
         let isLabelled = !dynamicTypeSize.isAccessibilitySize || weather.allSatisfy(\.forecast.isEmpty)
         let forecast = isLabelled ? nil : "Dashed: forecast."
         let pain = marks.marked.isEmpty ? nil : marks.distinguishesKinds ? "Upright: pain." : "Upright: migraines."
-        let lines = switch grain {
-        case .asRead: "Each line spans its low to high."
-        case .day: "Daily averages, each low to high."
-        case .week: "Weekly averages, each low to high."
+        let lines = switch (drawing.grain, drawing.plot.barometer == nil) {
+        case (.asRead, true): "Each line spans its low to high."
+        case (.day, true): "Daily averages, each low to high."
+        case (.week, true): "Weekly averages, each low to high."
+        case (.asRead, false): "Barometer on pressure's scale."
+        case (.day, false): "Daily averages. Barometer on pressure's scale."
+        case (.week, false): "Weekly averages. Barometer on pressure's scale."
         }
         return [lines, forecast, pain].compactMap(\.self).joined(separator: " ")
     }
@@ -142,9 +149,13 @@ struct AllWeatherPanel: View {
 
 // The key's entries.
 extension AllWeatherPanel {
-    private func entries(_ weather: [WeatherSeries], health: [HealthSeries]) -> [SeriesKey.Entry] {
+    private func entries(_ weather: [WeatherSeries], plot: OverlaidPlot) -> [SeriesKey.Entry] {
         let newest = newest(of: weather)
-        return weather.map { entry($0, newest: newest) } + health.map { series in
+        let lines = weather.flatMap { series in
+            [entry(series, newest: newest)]
+                + (series.quantity == .pressure ? plot.barometer.map { [entry($0, newest: newest)] } ?? [] : [])
+        }
+        return lines + plot.health.map { series in
             SeriesKey.Entry(
                 series: .health(series.quantity),
                 value: formatter.value(of: series, at: selected),
@@ -162,6 +173,20 @@ extension AllWeatherPanel {
             time: olderTime(of: series, than: newest),
             spoken: series.isEmpty ? series.nothingToChart : selected.map { formatter.spoken(series.quantity, at: $0) } ?? series.summary,
             isDrawn: !series.isEmpty
+        )
+    }
+
+    // Dated only when it is from before the hour the header names: its points are minutes apart, so one
+    // of that hour ends before the hour does.
+    private func entry(_ barometer: BarometerSeries, newest: DateInterval?) -> SeriesKey.Entry {
+        let latest = barometer.latest.interval
+        let isOlder = selected == nil && newest.map { latest.end <= $0.start } ?? false
+        return SeriesKey.Entry(
+            series: .barometer,
+            value: selected.map(formatter.barometerValue(at:)) ?? barometer.latest.written,
+            time: isOlder ? formatter.compactTime(of: latest) : nil,
+            spoken: selected.map(formatter.spokenBarometer(at:)) ?? barometer.summary,
+            isDrawn: true
         )
     }
 
@@ -189,6 +214,7 @@ extension AllWeatherPanel {
             func written(_ value: Double) -> String {
                 switch series {
                 case .weather(let quantity): plot.weather.first { $0.quantity == quantity }?.written(value) ?? ""
+                case .barometer: plot.barometer?.written(value) ?? ""
                 case .health(let quantity): quantity.written(value, locale: formatter.locale)
                 }
             }
@@ -203,12 +229,13 @@ extension AllWeatherPanel {
     /// What VoiceOver says of the plot: the moment selected with every value in it, or each series'
     /// newest value, and what is marked.
     private func spoken(_ plot: OverlaidPlot) -> String {
-        if let selected { return formatter.spokenWeather(selected, health: plot.health) }
+        if let selected { return formatter.spokenWeather(selected, showsBarometer: plot.barometer != nil, health: plot.health) }
         let weather = plot.weather.compactMap { series in series.latest.map { "\(series.spokenName) \($0.spoken)." } }
+        let barometer = plot.barometer.map { ["\(formatter.spokenBarometer) \($0.latest.spoken). It moved differently from the weather."] } ?? []
         let health = plot.health.compactMap { series in
             series.marks.last.map { "\(series.quantity.title) \(series.quantity.spoken($0.value, locale: formatter.locale))." }
         }
         let forecast = plot.weather.allSatisfy(\.forecast.isEmpty) ? [] : ["Then the forecast."]
-        return (["Latest:"] + weather + health + forecast + [marks.spoken(in: formatter.locale)]).joined(separator: " ")
+        return (["Latest:"] + weather + barometer + health + forecast + [marks.spoken(in: formatter.locale)]).joined(separator: " ")
     }
 }

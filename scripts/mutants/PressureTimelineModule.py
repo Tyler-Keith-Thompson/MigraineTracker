@@ -22,6 +22,7 @@ C = "ConditionTimeline.swift"
 P = "TimedPoint.swift"
 F = "PressureTimeline+Forecast.swift"
 G = "ConditionTimeline+Forecast.swift"
+D = "BarometerDepartures.swift"
 
 LADDER = "[1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720]"
 
@@ -237,4 +238,48 @@ MUTANTS = [
     Mutant("conditionforecastmomentignored", O, "conditions.contains { $0.source == .forecast && $0.value != nil }", "false"),
     Mutant("anyconditionmomentforecast", O, "$0.source == .forecast && $0.value != nil", "$0.value != nil"),
     Mutant("conditionforecastmomentwithoutvalue", O, "$0.source == .forecast && $0.value != nil", "$0.source == .forecast"),
+    # How the barometer departs from the weather: the limits.
+    Mutant("departuresmaller", D, "3.0", "2.9"),
+    Mutant("departurelarger", D, "3.0", "3.1"),
+    Mutant("departurenoshare", D, "smallestDeparture + shareOfOffset * abs(offset)", "smallestDeparture"),
+    Mutant("departuresignedshare", D, "shareOfOffset * abs(offset)", "shareOfOffset * offset"),
+    Mutant("departurelimitopen", D, "abs(departure) < limit", "abs(departure) <= limit"),
+    Mutant("departurelongerpause", D, "6 * hour", "7 * hour"),
+    Mutant("departurepauseopen", D, "time.timeIntervalSince(earlier.time) <= BarometerDepartures.longestPause",
+           "time.timeIntervalSince(earlier.time) < BarometerDepartures.longestPause"),
+    Mutant("departurefewerhours", D, "end - first >= fewestHours", "end - first >= fewestHours - 1"),
+    Mutant("departuremorehours", D, "end - first >= fewestHours", "end - first > fewestHours", nth=1),
+    Mutant("departurewholestretch", D, "84 * hour", "8_400 * hour"),
+    Mutant("departureshorterreach", D, "84 * hour", "83 * hour", nth=0),
+    Mutant("departureanyweather", D, "place.distance(to: weather) <= BarometerDepartures.weatherReach", "true"),
+    Mutant("departureweatherhere", D, "UnitLength.kilometers", "UnitLength.meters"),
+    # The offset, and the way an hour departs.
+    Mutant("departureuncentred", D, "hour.difference - offset", "hour.difference"),
+    Mutant("departuremean", D, "compared[first ..< end].map(\\.difference).median",
+           "compared[first ..< end].map(\\.difference).mean"),
+    Mutant("departuremedianlower", D, "(sorted[(count - 1) / 2] + sorted[count / 2]) / 2", "sorted[(count - 1) / 2]"),
+    Mutant("departureunsorted", D, "sorted()", "self"),
+    Mutant("departureanyside", D, "side == earlier.side", "(side == 0) == (earlier.side == 0)"),
+    # How many in a row, each of the whole condition, so its text stays whole for the next.
+    Mutant("departuretwohours", D, "run.count >= lastingHours && run[0].side != 0", "run.count >= 2 && run[0].side != 0"),
+    Mutant("departurefourhours", D, "run.count >= lastingHours && run[0].side != 0", "run.count >= 4 && run[0].side != 0"),
+    Mutant("departuresteadylasts", D, "run.count >= lastingHours && run[0].side != 0", "run.count >= 3"),
+    Mutant("departurestartalone", D, "(start + end) / 2", "start"),
+    Mutant("departurenextneeded", D, "pressures[point.time + BarometerDepartures.hour] ?? start", "pressures[point.time + BarometerDepartures.hour] ?? 0"),
+    # The stretches: the places either side of an adjacent hour first, then those either side of a gap.
+    Mutant("departurefamiliesmixed", D, "Dictionary(grouping: segments, by: \\.deviceFamily)", "Dictionary(grouping: segments) { _ in DeviceFamily?.none }"),
+    Mutant("departureplacesjoin", D, "Coordinate.areSamePlace(earlier.place, place)", "true", nth=0),
+    Mutant("departuregapsplits", D, "earlier.place != nil && place != nil && Coordinate.areSamePlace(earlier.place, place)", "false"),
+    Mutant("departuregapjoins", D, "earlier.place != nil && place != nil && Coordinate.areSamePlace(earlier.place, place)",
+           "Coordinate.areSamePlace(earlier.place, place)"),
+    Mutant("departurestretchlost", D, "Self.hours(of: points.compactMap { weather.compared(with: $0) }, stretch: index)",
+           "Self.hours(of: points.compactMap { weather.compared(with: $0) }, stretch: 0)"),
+    # The averages.
+    Mutant("averagesanyhour", D, "hours.contains(where: \\.isLasting) && abs(departure) >= hours.map(\\.limit).mean",
+           "abs(departure) >= hours.map(\\.limit).mean"),
+    Mutant("averagesanysize", D, "hours.contains(where: \\.isLasting) && abs(departure) >= hours.map(\\.limit).mean",
+           "hours.contains { $0.isLasting }"),
+    Mutant("averagesoneway", D, "hours.contains(where: \\.isLasting) && abs(departure) >= hours.map(\\.limit).mean",
+           "hours.contains { $0.isLasting } && departure >= hours.map(\\.limit).mean"),
+    Mutant("averagesnewestfirst", D, "$0.key > $1.key", "$0.key < $1.key"),
 ]

@@ -6,23 +6,49 @@ import Foundation
 /// Each weather line runs from its own lowest value, at the foot of its span, to its own highest, at the
 /// top, so the lines' shapes compare whatever their units. Sleep stands on the plot's foot, a bar as tall
 /// as its hours from zero, and the heart rate variability over it.
+///
+/// The barometer's line, while there is one, is on the pressure's scale, which opens as far as
+/// ``scale(of:holding:widest:)`` says to hold it.
 struct OverlaidPlot {
     /// The weather's lines, those with nothing in the period included.
     let weather: [WeatherSeries]
+    /// The barometer's line, or nil while it moves as the weather does.
+    let barometer: BarometerSeries?
     /// The person's Health data; none while there is none to draw.
     let health: [HealthSeries]
     /// The times the plot spans.
     let domain: ClosedRange<Date>
     // Kept rather than looked for at each height, of which a line asks for hundreds.
     private let seriesExtremes: [OverlaidSeries: ClosedRange<Double>]
+    /// The values at the foot and the top of the pressure's span.
+    private let pressureScale: ClosedRange<Double>?
+    // Kept too, as the moment's dots ask for it at every one a finger crosses.
+    /// The runs of the barometer's line at their heights, cut where they leave the pressure's span.
+    private(set) var barometerHeights: [[TimelineChart.Point]] = []
 
-    /// The plot of `weather` and `health` over `domain`.
-    init(weather: [WeatherSeries], health: [HealthSeries], domain: ClosedRange<Date>) {
+    /// The plot of `weather`, `barometer` and `health` over `domain`, the pressure's scale opening to
+    /// `widestScale` at most, in its unit, or to twice the pressure's own span.
+    init(
+        weather: [WeatherSeries],
+        barometer: BarometerSeries? = nil,
+        widestScale: Double = OverlaidPlot.widestScale,
+        health: [HealthSeries],
+        domain: ClosedRange<Date>
+    ) {
         self.weather = weather
+        self.barometer = barometer
         self.health = health
         self.domain = domain
         let extremes = weather.map { (OverlaidSeries.weather($0.quantity), $0.extremes) } + health.map { (.health($0.quantity), $0.extremes) }
-        seriesExtremes = extremes.reduce(into: [:]) { $0[$1.0] = $1.1 }
+            + [(.barometer, barometer?.readings)]
+        let seriesExtremes = extremes.reduce(into: [OverlaidSeries: ClosedRange<Double>]()) { $0[$1.0] = $1.1 }
+        self.seriesExtremes = seriesExtremes
+        pressureScale = seriesExtremes[.weather(.pressure)].map { pressure in
+            barometer?.extremes.map { Self.scale(of: pressure, holding: $0, widest: widestScale) } ?? pressure
+        }
+        barometerHeights = barometer?.chartPoints.flatMap { segment in
+            segment.map { TimelineChart.Point(time: $0.time, value: height(of: $0.value, in: .barometer)) }.cut(to: span(of: .barometer))
+        } ?? []
     }
 
     // Room over the highest for the word "Forecast" and a high's own figure.
@@ -31,7 +57,9 @@ struct OverlaidPlot {
 
     /// The series with something to draw, in the order the key names them.
     var drawn: [OverlaidSeries] {
-        weather.filter { !$0.isEmpty }.map { .weather($0.quantity) } + health.map { .health($0.quantity) }
+        weather.filter { !$0.isEmpty }.flatMap { series -> [OverlaidSeries] in
+            series.quantity == .pressure && barometer != nil ? [.weather(.pressure), .barometer] : [.weather(series.quantity)]
+        } + health.map { .health($0.quantity) }
     }
 
     /// The span of the plot's height `series` is fitted to.
@@ -41,11 +69,11 @@ struct OverlaidPlot {
         case .health(.heartRateVariability): 0.21 ... 0.28
         // Clear of the levels, which would read as parts of a line crossing them; down to the plot's
         // foot, but for a margin, once nothing stands there.
-        case .weather: health.isEmpty ? 0.06 ... 1 : 0.33 ... 1
+        case .weather, .barometer: health.isEmpty ? 0.06 ... 1 : 0.33 ... 1
         }
     }
 
-    /// The values `series` runs between, or nil while it has none.
+    /// The lowest and the highest value written of `series`, or nil while it has none.
     func extremes(of series: OverlaidSeries) -> ClosedRange<Double>? {
         seriesExtremes[series]
     }
@@ -54,11 +82,19 @@ struct OverlaidPlot {
     /// are all one.
     func height(of value: Double, in series: OverlaidSeries) -> Double {
         let span = span(of: series)
-        guard let extremes = extremes(of: series), extremes.upperBound > extremes.lowerBound else {
+        guard let extremes = scale(of: series), extremes.upperBound > extremes.lowerBound else {
             return (span.lowerBound + span.upperBound) / 2
         }
         let share = (value - extremes.lowerBound) / (extremes.upperBound - extremes.lowerBound)
         return span.lowerBound + share * (span.upperBound - span.lowerBound)
+    }
+
+    /// The values at the ends of the span of `series`.
+    private func scale(of series: OverlaidSeries) -> ClosedRange<Double>? {
+        switch series {
+        case .weather(.pressure), .barometer: pressureScale
+        case .weather, .health: extremes(of: series)
+        }
     }
 
     /// A weather line's points at their heights.
@@ -73,21 +109,23 @@ struct OverlaidPlot {
             guard let last = series.forecast.last ?? series.segments.last?.last else { return nil }
             return (.weather(series.quantity), height(of: last.value, in: .weather(series.quantity)))
         }
+        let barometer = barometerHeights.last?.last.map { [(OverlaidSeries.barometer, $0.value)] } ?? []
         let marks = health.compactMap { series -> (OverlaidSeries, Double)? in
             guard let last = series.marks.last else { return nil }
             return (.health(series.quantity), height(of: last.value, in: .health(series.quantity)))
         }
-        return Dictionary(uniqueKeysWithValues: lines + marks)
+        return Dictionary(uniqueKeysWithValues: lines + barometer + marks)
     }
 
-    /// Where the weather's lines cross the moment at `time`: how high each stands there, between the two
+    /// Where the lines cross the moment at `time`: how high each stands there, between the two
     /// points either side of it; none of a line that has a gap there.
     func crossings(at time: Date) -> [OverlaidSeries: Double] {
         let crossings = weather.compactMap { series -> (OverlaidSeries, Double)? in
             guard let value = (series.segments + [series.forecast]).lazy.compactMap({ $0.value(at: time) }).first else { return nil }
             return (.weather(series.quantity), height(of: value, in: .weather(series.quantity)))
         }
-        return Dictionary(uniqueKeysWithValues: crossings)
+        let barometer = barometerHeights.lazy.compactMap { $0.value(at: time) }.first.map { [(OverlaidSeries.barometer, $0)] } ?? []
+        return Dictionary(uniqueKeysWithValues: crossings + barometer)
     }
 }
 

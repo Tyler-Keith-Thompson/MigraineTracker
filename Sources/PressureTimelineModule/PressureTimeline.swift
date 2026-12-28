@@ -66,6 +66,15 @@ public struct PressureTimeline: Hashable, Sendable {
     /// - Complexity: O(*n* + *p* log *p*) for *n* entries and *p* points, at most
     ///   ``maximumPointCount``.
     public init(entries: some Sequence<PressureHistoryEntry>, source: PressureSource, unit: PressureUnit) {
+        self.init(entries: entries, source: source, unit: unit, bucketWidth: nil)
+    }
+
+    /// The timeline of the `source` entries among `entries`, in `unit`, in buckets of `bucketWidth`
+    /// seconds however many points that makes, or, when it is `nil`, of the width that keeps the line
+    /// to ``maximumPointCount``.
+    ///
+    /// - Complexity: O(*n* + *p* log *p*) for *n* entries and *p* points.
+    init(entries: some Sequence<PressureHistoryEntry>, source: PressureSource, unit: PressureUnit, bucketWidth fixedWidth: TimeInterval?) {
         let kept = entries.removingSuperseded()
         let samples = zip(kept, kept.map(\.reading).places()).compactMap { entry, place in
             entry.sample(of: source, in: unit, at: place)
@@ -73,12 +82,12 @@ public struct PressureTimeline: Hashable, Sendable {
         self.source = source
         self.unit = unit
         guard let earliest = samples.map(\.time).min(), let latest = samples.map(\.time).max() else {
-            bucketWidth = source.spacing
+            bucketWidth = fixedWidth ?? source.spacing
             segments = []
             pressureRange = nil
             return
         }
-        let width = Self.bucketWidth(from: earliest, to: latest, atLeast: source.spacing)
+        let width = fixedWidth ?? Self.bucketWidth(from: earliest, to: latest, atLeast: source.spacing)
         let totals = samples.reduce(into: [Double: BucketTotal]()) { totals, sample in
             totals[sample.bucket(width: width), default: BucketTotal()].add(sample)
         }

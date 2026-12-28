@@ -1104,5 +1104,229 @@
     "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
       "ConditionForecastTimelineTests/aMomentWhereTheConditionsForecastHasNoValueIsNotInTheForecast()"
     ]
+  },
+  "departuresmaller": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()"
+    ]
+  },
+  "departurelarger": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/theLimitGrowsWithTheOffset(offset:departure:expected:)"
+    ]
+  },
+  "departurenoshare": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/theLimitGrowsWithTheOffset(offset:departure:expected:)"
+    ]
+  },
+  "departuresignedshare": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/theLimitGrowsWithTheOffset(offset:departure:expected:)"
+    ]
+  },
+  "departurelimitopen": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/theLimitGrowsWithTheOffset(offset:departure:expected:)"
+    ]
+  },
+  "departurelongerpause": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/departingHoursTooFarApartDontCountInARow(pause:expected:)"
+    ]
+  },
+  "departurepauseopen": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/departingHoursTooFarApartDontCountInARow(pause:expected:)"
+    ]
+  },
+  "departurefewerhours": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/tooFewSharedHoursSayNothing(shared:expected:)"
+    ]
+  },
+  "departuremorehours": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/tooFewSharedHoursSayNothing(shared:expected:)"
+    ]
+  },
+  "departurewholestretch": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aLastingChangeBecomesTheOffset()"
+    ]
+  },
+  "departureshorterreach": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()"
+    ]
+  },
+  "departureanyweather": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/weatherReadForSomewhereElseIsNotCompared(degreesNorth:compared:)"
+    ]
+  },
+  "departureweatherhere": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/weatherReadForSomewhereElseIsNotCompared(degreesNorth:compared:)"
+    ]
+  },
+  "departureuncentred": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aBarometerThatFollowsTheWeatherAtAConstantOffsetIsNotNotable()",
+      "BarometerDeparturesTests/aChangeOfDeviceIsNotNotable()",
+      "BarometerDeparturesTests/aChangeOfPlaceIsNotNotable()",
+      "BarometerDeparturesTests/aGapWithNoPlaceKnownStartsAnotherOffset()",
+      "BarometerDeparturesTests/aLastingChangeBecomesTheOffset()",
+      "BarometerDeparturesTests/anotherDevicesHourDoesNotCutAStretch()",
+      "BarometerDeparturesTests/gapsAtOnePlaceKeepOneOffset()",
+      "BarometerDeparturesTests/oneOddReadingIsNotNotable()",
+      "BarometerDeparturesTests/smallNoiseIsNotNotable()",
+      "BarometerDeparturesTests/theLimitGrowsWithTheOffset(offset:departure:expected:)",
+      "BarometerDeparturesTests/weatherReadForSomewhereElseIsNotCompared(degreesNorth:compared:)"
+    ]
+  },
+  "departuremean": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aBarometerThatFollowsTheWeatherAtAConstantOffsetIsNotNotable()",
+      "BarometerDeparturesTests/aDepartureCountsOnceItLastsThreeHours(hours:expected:)",
+      "BarometerDeparturesTests/aLastingChangeBecomesTheOffset()",
+      "BarometerDeparturesTests/anAverageIsNotableOnlyWhenItStillDeparts(low:expected:)",
+      "BarometerDeparturesTests/anAverageOfOneOddReadingIsNotNotable()",
+      "BarometerDeparturesTests/theLimitGrowsWithTheOffset(offset:departure:expected:)"
+    ]
+  },
+  "departuremedianlower": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()"
+    ]
+  },
+  "departureunsorted": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aDepartureCountsOnceItLastsThreeHours(hours:expected:)",
+      "BarometerDeparturesTests/theLimitGrowsWithTheOffset(offset:departure:expected:)"
+    ]
+  },
+  "departureanyside": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/hoursThatDepartOppositeWaysDontAddUp()"
+    ]
+  },
+  "departuretwohours": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aDepartureCountsOnceItLastsThreeHours(hours:expected:)",
+      "BarometerDeparturesTests/departingHoursTooFarApartDontCountInARow(pause:expected:)"
+    ]
+  },
+  "departurefourhours": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aDepartureCountsOnceItLastsThreeHours(hours:expected:)",
+      "BarometerDeparturesTests/departingHoursTooFarApartDontCountInARow(pause:expected:)",
+      "BarometerDeparturesTests/weatherReadForSomewhereElseIsNotCompared(degreesNorth:compared:)"
+    ]
+  },
+  "departuresteadylasts": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aBarometerThatFollowsTheWeatherAtAConstantOffsetIsNotNotable()",
+      "BarometerDeparturesTests/aChangeOfDeviceIsNotNotable()",
+      "BarometerDeparturesTests/aChangeOfPlaceIsNotNotable()",
+      "BarometerDeparturesTests/aDepartureCountsOnceItLastsThreeHours(hours:expected:)",
+      "BarometerDeparturesTests/aGapWithNoPlaceKnownStartsAnotherOffset()",
+      "BarometerDeparturesTests/aLastingChangeBecomesTheOffset()",
+      "BarometerDeparturesTests/departingHoursTooFarApartDontCountInARow(pause:expected:)",
+      "BarometerDeparturesTests/gapsAtOnePlaceKeepOneOffset()",
+      "BarometerDeparturesTests/hoursThatDepartOppositeWaysDontAddUp()",
+      "BarometerDeparturesTests/oneOddReadingIsNotNotable()",
+      "BarometerDeparturesTests/smallNoiseIsNotNotable()",
+      "BarometerDeparturesTests/theLimitGrowsWithTheOffset(offset:departure:expected:)",
+      "BarometerDeparturesTests/weatherReadForSomewhereElseIsNotCompared(degreesNorth:compared:)"
+    ]
+  },
+  "departurestartalone": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aBarometerThatFollowsTheWeatherAtAConstantOffsetIsNotNotable()"
+    ]
+  },
+  "departurenextneeded": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aBarometerThatFollowsTheWeatherAtAConstantOffsetIsNotNotable()",
+      "BarometerDeparturesTests/aGapWithNoPlaceKnownStartsAnotherOffset()",
+      "BarometerDeparturesTests/anAverageIsNotableOnlyWhenItStillDeparts(low:expected:)",
+      "BarometerDeparturesTests/anotherDevicesHourDoesNotCutAStretch()"
+    ]
+  },
+  "departurefamiliesmixed": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aChangeOfDeviceIsNotNotable()",
+      "BarometerDeparturesTests/anotherDevicesHourDoesNotCutAStretch()"
+    ]
+  },
+  "departureplacesjoin": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aChangeOfPlaceIsNotNotable()"
+    ]
+  },
+  "departuregapsplits": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/anAverageOfOneOddReadingIsNotNotable()",
+      "BarometerDeparturesTests/anotherDevicesHourDoesNotCutAStretch()",
+      "BarometerDeparturesTests/departingHoursTooFarApartDontCountInARow(pause:expected:)",
+      "BarometerDeparturesTests/gapsAtOnePlaceKeepOneOffset()"
+    ]
+  },
+  "departuregapjoins": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesPropertyTests/anyHoursMatchTheReference()",
+      "BarometerDeparturesTests/aGapWithNoPlaceKnownStartsAnotherOffset()"
+    ]
+  },
+  "departurestretchlost": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesTests/aChangeOfDeviceIsNotNotable()",
+      "BarometerDeparturesTests/anotherDevicesHourDoesNotCutAStretch()"
+    ]
+  },
+  "averagesanyhour": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesTests/anAverageOfOneOddReadingIsNotNotable()"
+    ]
+  },
+  "averagesanysize": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesTests/anAverageIsNotableOnlyWhenItStillDeparts(low:expected:)"
+    ]
+  },
+  "averagesoneway": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesTests/anAverageIsNotableOnlyWhenItStillDeparts(low:expected:)"
+    ]
+  },
+  "averagesnewestfirst": {
+    "//Tests/PressureTimelineModuleTests:PressureTimelineModuleTests": [
+      "BarometerDeparturesTests/anAverageIsNotableOnlyWhenItStillDeparts(low:expected:)",
+      "BarometerDeparturesTests/anAverageOfOneOddReadingIsNotNotable()"
+    ]
   }
 }
