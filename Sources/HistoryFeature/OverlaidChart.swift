@@ -80,7 +80,7 @@ struct OverlaidChart: View {
             // Before the room for the symbols, so it lays out in the chart's frame. Clear of the rule, whose
             // dots say where each line stands, and from the plot's top, so it covers the word "Forecast" whole
             // rather than leaving a sliver of it.
-            .calloutOverPlot(callout, domain: plot.domain, selected: selected?.interval.start, isOverlaid: true)
+            .calloutOverPlot(callout, domain: plot.domain, selected: selected?.interval.start, selection: selection, isOverlaid: true)
             // The symbols stand over the plot, so room for them above it, or they'd cover the caption.
             .padding(.top, marks.distinguishesKinds ? PainMarkStyle.symbolSize + symbolSpacing : 0)
     }

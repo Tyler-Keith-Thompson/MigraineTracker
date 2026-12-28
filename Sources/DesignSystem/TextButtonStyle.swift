@@ -5,6 +5,7 @@ import SwiftUI
 /// row is the target.
 public struct TextButtonStyle: ButtonStyle {
     private let alignment: TextAlignment
+    private var disabledColor: Color?
 
     /// The style, its words centered or at one edge of the width.
     ///
@@ -14,7 +15,18 @@ public struct TextButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        TextButton(configuration: configuration, alignment: alignment)
+        TextButton(configuration: configuration, alignment: alignment, disabledColor: disabledColor)
+    }
+
+    /// This style with the words in `color` at full strength while the button is disabled, rather than
+    /// faded, for a button that stays off where the person still reads it.
+    ///
+    /// - Parameter color: The color of the words while the button is disabled.
+    /// - Returns: The style, the same while the button is enabled.
+    public func disabledColor(_ color: Color) -> TextButtonStyle {
+        var style = self
+        style.disabledColor = color
+        return style
     }
 }
 
@@ -30,6 +42,7 @@ extension ButtonStyle where Self == TextButtonStyle {
 private struct TextButton: View {
     let configuration: ButtonStyleConfiguration
     let alignment: TextAlignment
+    let disabledColor: Color?
     @ScaledMinimum(44, relativeTo: .headline) private var minimumHeight
     @Environment(\.isEnabled) private var isEnabled
 
@@ -38,10 +51,10 @@ private struct TextButton: View {
             .font(.bodyEmphasized)
             .multilineTextAlignment(alignment)
             .fixedSize(horizontal: false, vertical: true)
-            .foregroundStyle(Color.front)
+            .foregroundStyle(isEnabled ? Color.front : disabledColor ?? Color.front)
             .frame(maxWidth: .infinity, minHeight: minimumHeight, alignment: frameAlignment)
             .contentShape(Rectangle())
-            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.45)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : disabledColor == nil ? 0.45 : 1)
     }
 
     private var frameAlignment: Alignment {

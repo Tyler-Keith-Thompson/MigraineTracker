@@ -457,9 +457,9 @@ struct HistoryViewAllWeatherTests {
         }
     }
 
-    // 6:00 PM is the forecast's: the header over the values says so, and each value for VoiceOver, and no
-    // migraine can be added.
-    @Test func aMomentInTheForecastReadsEverySeriesAsTheForecastsAndOffersNoMigraine() async throws {
+    // 6:00 PM is the forecast's: the header over the values says so, and each value for VoiceOver, and the
+    // button that adds a migraine is there, in the past's words, but off.
+    @Test func aMomentInTheForecastReadsEverySeriesAsTheForecastsAndItsAddIsOff() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -549,8 +549,9 @@ struct HistoryViewAllWeatherTests {
                 var actualCallouts: Int?
                 var actualCalloutsScrubbing: Int?
                 var actualClearButton: Bool?
-                var actualWords: Int?
-                var actualAddButton: Bool?
+                var actualWords: [String] = []
+                var actualAddIsOff: Bool?
+                var actualAddHint: String?
                 var actualAddAction: Bool?
 
                 let sut = HistoryView(optionalFeatures: [.allWeatherChart])
@@ -593,8 +594,10 @@ struct HistoryViewAllWeatherTests {
                         actualCallouts = view.findAll(MomentCallout.self).count
                         let callout = try view.find(MomentCallout.self)
                         actualClearButton = (try? callout.find(viewWithAccessibilityIdentifier: "clearMoment")) != nil
-                        actualWords = callout.findAll(ViewType.Text.self).count
-                        actualAddButton = (try? view.find(viewWithAccessibilityIdentifier: "addMigraine")) != nil
+                        actualWords = try callout.findAll(ViewType.Text.self).map { try $0.string() }
+                        let add = try callout.find(AddAtMomentButton.self).find(ViewType.Button.self)
+                        actualAddIsOff = add.isDisabled()
+                        actualAddHint = try add.accessibilityHint().string()
                     }
                 }
 
@@ -605,8 +608,9 @@ struct HistoryViewAllWeatherTests {
                 #expect(actualCalloutsScrubbing == 0)
                 #expect(actualCallouts == 1)
                 #expect(actualClearButton == true)
-                #expect(actualWords == 0)
-                #expect(actualAddButton == false)
+                #expect(actualWords == ["Add a migraine here"])
+                #expect(actualAddIsOff == true)
+                #expect(actualAddHint == "A migraine can't be added in the forecast")
                 #expect(actualAddAction == false)
             }
         }

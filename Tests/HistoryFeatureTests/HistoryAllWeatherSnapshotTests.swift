@@ -26,8 +26,8 @@ import WeatherHistory
 
 // The chart of all the weather, turned on, on an iPhone: a week of the pressure, temperature, humidity
 // and air quality as lines over each other, going on as the forecast for three days, with the hour of a migraine
-// held in light and dark, at the smallest, the default and the largest accessibility text size; and at
-// the default size, at rest, an hour of the forecast held, and a period with no air quality.
+// held in light and dark, at the smallest, the default and the largest accessibility text size; an hour of
+// the forecast held; and at the default size, at rest, and a period with no air quality.
 // See HistoryViewSnapshotTests.swift for the traits each sets and the gates. Each wait polls until
 // SwiftUI has drawn what it looks for, which no hook announces, so it is bounded by a minute: a slow CI
 // runner never runs out of it, and a fast Mac waits only as long as the drawing takes. The time limit
@@ -49,6 +49,8 @@ struct HistoryAllWeatherSnapshotTests {
         (.momentHeld, .darkAccessibility5),
         (.atRest, .lightLarge),
         (.forecastMomentHeld, .lightLarge),
+        (.forecastMomentHeld, .darkLarge),
+        (.forecastMomentHeld, .lightAccessibility5),
         (.noAir, .lightLarge)
     ])
     func allTheWeatherOnAnIPhone(scene: AllWeatherScene, look: AllWeatherLook) async throws {

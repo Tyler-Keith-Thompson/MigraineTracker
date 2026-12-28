@@ -264,16 +264,17 @@ struct PressureChartsSection<Adding: View>: View {
 
     /// The callout of the moment selected over the chart of `series`.
     private func callout(_ moment: PressureMoment, series: HistorySeries, lines: Lines, isHeld: Bool) -> MomentCallout {
-        MomentCallout(
+        // Never at a moment still to come, whose words name no start either: it would be now's.
+        let adder = moment.isForecast ? nil : addMigraine
+        return MomentCallout(
             moment: moment,
             series: series,
             sources: [.weather, .barometer],
             conditions: lines.charts.conditionTimelines.map(\.condition),
             formatter: lines.formatter,
             isHeld: isHeld,
-            // Never at a moment still to come.
-            addMigraine: moment.isForecast ? nil : addMigraine.map { adder in { adder.add(moment) } },
-            addWords: addMigraine?.words(at: moment) ?? "Add a migraine here",
+            addMigraine: adder.map { adder in { adder.add(moment) } },
+            addWords: adder?.words(at: moment) ?? "Add a migraine here",
             showsAll: $showsAllReadings
         ) {
             scrub(.clear)

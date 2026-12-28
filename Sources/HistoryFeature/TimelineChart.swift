@@ -90,7 +90,7 @@ struct TimelineChart: View {
         ))
         .accessibilityIdentifier(identifier)
         // Before the room for the symbols, so it lays out in the chart's frame.
-        .calloutOverPlot(callout, domain: span.domain, selected: selected?.interval.start)
+        .calloutOverPlot(callout, domain: span.domain, selected: selected?.interval.start, selection: selection)
         // The symbols stand over the plot, so room for them above it, or they'd cover the caption.
         .padding(.top, marks.distinguishesKinds ? PainMarkStyle.symbolSize + symbolSpacing : 0)
     }

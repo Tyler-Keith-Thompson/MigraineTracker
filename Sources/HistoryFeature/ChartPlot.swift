@@ -17,6 +17,14 @@ struct ChartPlot: Equatable {
             length > 0 ? frame.minX + frame.width * selected.timeIntervalSince(domain.lowerBound) / length : frame.minX
         }
     }
+
+    /// The time at `position` across the plot, spanning `domain`: its first past the leading edge, its last past the
+    /// trailing one.
+    func time(at position: CGFloat, in domain: ClosedRange<Date>) -> Date {
+        guard frame.width > 0 else { return domain.lowerBound }
+        let share = min(max((position - frame.minX) / frame.width, 0), 1)
+        return domain.lowerBound + domain.upperBound.timeIntervalSince(domain.lowerBound) * share
+    }
 }
 
 // The frame alone rather than the moment's place too, which would change the chart it is read from at

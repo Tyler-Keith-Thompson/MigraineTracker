@@ -48,8 +48,8 @@ struct AllWeatherCalloutTests {
     // The plot of an iPhone 390 points wide is 326 by 200, half of it less the gap 153. A line of the words is
     // about 18 points, and × 44 by 44.
     @Test(
-        "At the default text size the callout holding a moment fits in the plot, is short where nothing started, and is × alone in the forecast",
-        arguments: [(true, false, 153.0, 100.0 ... 190), (false, false, 153, 44 ... 60), (false, true, 44, 44 ... 44)]
+        "At the default text size the callout holding a moment fits in the plot, is short where nothing started, and as short in the forecast",
+        arguments: [(true, false, 153.0, 100.0 ... 190), (false, false, 153, 44 ... 60), (false, true, 153, 44 ... 60)]
     )
     func theMomentsCalloutIsShort(started: Bool, isForecast: Bool, expectedWidth: CGFloat, expectedHeights: ClosedRange<CGFloat>) throws {
         let threePM = Date(timeIntervalSince1970: 1_797_346_800)
@@ -71,7 +71,7 @@ struct AllWeatherCalloutTests {
         let sut = UIHostingController(
             rootView: MomentCallout(
                 moment: moment, series: .allWeather, sources: [.weather], conditions: [], formatter: formatter, isHeld: true,
-                addMigraine: isForecast ? nil : {}, addWords: "Add a migraine here", showsAll: .constant(false), clear: {}
+                addMigraine: {}, addWords: "Add a migraine here", showsAll: .constant(false), clear: {}
             )
             .environment(\.dynamicTypeSize, .large)
         )

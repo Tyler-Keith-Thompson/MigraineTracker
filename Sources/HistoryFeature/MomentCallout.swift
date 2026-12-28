@@ -19,12 +19,13 @@ import SwiftUI
 /// where the start it adds at isn't the moment's, names it: "Add a migraine at 8:00 PM". Compact,
 /// over a plot too narrow for it at full width or at the accessibility text sizes, it leaves out the
 /// time and the value, which the chart's header shows over it, keeping a pressure's change beside ×. Only its
-/// buttons take a touch: a tap or a drag anywhere else on it reaches the chart under it, so the
-/// moment moves.
+/// buttons take a tap: a tap anywhere else on it, or a sideways drag from anywhere on it
+/// (``CalloutScrubGesture``), reaches the chart under it, so the moment moves.
 ///
 /// Over the chart of all the weather it is compact at every width and has no "All readings", as the
 /// header and the key say the moment's time and values. Where nothing started it says nothing: the add
-/// and × stand side by side, or × alone at a moment still to come, and it ``isEmpty`` while a finger scrubs.
+/// and × stand side by side, and it ``isEmpty`` while a finger scrubs. At a moment still to come it keeps
+/// its size and place there, the add dimmed and off.
 ///
 /// Its buttons are VoiceOver's, Voice Control's and Full Keyboard Access's to reach: "Clear", "All
 /// readings" with whether they're shown, and the add, by its words. Its words are hidden from
@@ -44,7 +45,7 @@ struct MomentCallout: View {
     /// finger scrubs.
     let isHeld: Bool
     /// Adds a migraine at the moment, or nil while none can be added: a migraine
-    /// is being saved or removed.
+    /// is being saved or removed, or the moment is still to come.
     let addMigraine: (() -> Void)?
     /// What the button that adds says: "Add a migraine here", or the start it logs when that isn't the
     /// moment's start, "Add a migraine at 8:00 PM".
@@ -93,18 +94,14 @@ struct MomentCallout: View {
     }
 
     // × has its own room around it, so it needs no margin, and the callout stays short.
-    /// The add and × side by side, or × alone, no wider than it is, at a moment still to come.
-    @ViewBuilder private var buttons: some View {
-        if moment.isForecast {
+    /// The add and × side by side.
+    private var buttons: some View {
+        HStack(alignment: .center, spacing: 0) {
+            addButton
             clearButton
-        } else {
-            HStack(alignment: .center, spacing: 0) {
-                addButton
-                clearButton
-            }
-            .padding(.leading, .betweenItems)
-            .padding(.vertical, .withinItem)
         }
+        .padding(.leading, .betweenItems)
+        .padding(.vertical, .withinItem)
     }
 
     private var words: some View {
@@ -334,10 +331,12 @@ struct MomentCallout: View {
     // Words alone rather than a capsule, in the callout's own size, so the callout stays small; a tap
     // adds the migraine at once, and the callout that says so takes this one's place. Off rather
     // than gone while it can't add, so the callout doesn't change shape while a migraine is saved.
-    // Gone at a moment still to come, where a migraine can't have started.
+    // At a moment still to come, where a migraine can't have started, off over all the weather, whose
+    // callout is little else: × alone in a corner of the plot looked broken. Gone on the other charts,
+    // whose callouts hold the moment's value there.
     @ViewBuilder private var addButton: some View {
-        if !moment.isForecast {
-            AddAtMomentButton(words: addWords, add: addMigraine)
+        if series == .allWeather || !moment.isForecast {
+            AddAtMomentButton(words: addWords, isForecast: moment.isForecast, add: moment.isForecast ? nil : addMigraine)
         }
     }
 

@@ -21,6 +21,8 @@ struct ClearMomentButton: View {
 struct AddAtMomentButton: View {
     /// What it says: "Add a migraine here".
     let words: String
+    /// Whether the moment is still to come, where none can be added.
+    let isForecast: Bool
     /// Adds a migraine at the moment, or nil while none can be added, when the button is off.
     let add: (() -> Void)?
 
@@ -31,10 +33,11 @@ struct AddAtMomentButton: View {
             Text(words)
                 .font(.footnoteRegular.weight(.semibold))
         }
-        .buttonStyle(.leadingText)
+        // It stays off for as long as the moment is held, so its words stay easy to read.
+        .buttonStyle(isForecast ? .leadingText.disabledColor(.inkMuted) : .leadingText)
         .disabled(add == nil)
         .accessibilityLabel(words)
-        .accessibilityHint("Adds a migraine starting at the time selected")
+        .accessibilityHint(isForecast ? "A migraine can't be added in the forecast" : "Adds a migraine starting at the time selected")
         .accessibilityIdentifier("addMigraine")
     }
 }

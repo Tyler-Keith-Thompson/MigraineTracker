@@ -30,4 +30,23 @@ import Testing
 
         #expect(sut.selection == 10)
     }
+
+    @Test(arguments: [(10.0, 0.0), (60, 6), (110, 12), (210, 24), (310, 24), (-90, 0)])
+    func aPlaceAcrossThePlotIsItsTimeHeldToThePlot(position: Double, expectedHour: Double) {
+        let midnight = Date(timeIntervalSince1970: 1_797_638_400)
+        let domain = midnight ... midnight + 86_400
+
+        let sut = ChartPlot(frame: CGRect(x: 10, y: 5, width: 200, height: 100), domain: domain, selected: nil)
+
+        #expect(sut.time(at: position, in: domain) == midnight + expectedHour * 3_600)
+    }
+
+    @Test func aPlotWithNoWidthIsItsFirstTimeEverywhere() {
+        let midnight = Date(timeIntervalSince1970: 1_797_638_400)
+        let domain = midnight ... midnight + 86_400
+
+        let sut = ChartPlot(frame: CGRect(x: 10, y: 5, width: 0, height: 100), domain: domain, selected: nil)
+
+        #expect(sut.time(at: 60, in: domain) == midnight)
+    }
 }
