@@ -1,8 +1,8 @@
 // The faces as ViewInspector reads them. The corner face is the watch's alone, and swift-snapshot-
 // testing draws no images on watchOS, so these tests pin it, and the other faces beside it, in the
 // watch simulator; PressureWidgetFeatureSnapshotTests pins how the others look, in the iOS simulator.
-// The corner's curved line is WidgetKit's `widgetLabel`, whose content ViewInspector can't reach; its
-// words are the label's `cornerLine`, which PressureWidgetLabelTests pins.
+// The corner's curved line is WidgetKit's `widgetLabel`, whose content ViewInspector can't reach, so its
+// view is tested alone; its words are the label's `cornerLines`, which PressureWidgetWordsTests pins.
 #if os(watchOS)
 import Foundation
 import MigrainePrediction
@@ -14,6 +14,15 @@ import ViewInspector
 @MainActor
 @Suite
 struct PressureFaceViewTests {
+    @Test func theCornersLinePicksTheFirstWordingThatFits() throws {
+        let lines = ["Pressure falling", "Pressure down", "Pressure"]
+        let sut = PressureCornerLine(lines: lines)
+
+        let actual = try sut.inspect().viewThatFits().findAll(ViewType.Text.self).map { try $0.string() }
+
+        #expect(actual == lines)
+    }
+
     @Test func theCornerFaceShowsTheRisksSymbolInItsColorAndReadsBothAsOneSentence() throws {
         let label = PressureWidgetLabel(
             trendSymbolName: "arrow.up.right",
@@ -26,7 +35,7 @@ struct PressureFaceViewTests {
             faceSymbolName: "exclamationmark.triangle.fill",
             faceTone: .strong,
             faceCaption: "High risk",
-            cornerLine: "High risk",
+            cornerLines: ["High risk"],
             line: "Pressure \u{2197}\u{FE0E} · High risk",
             accessibilityLabel: "Pressure rising. High migraine risk for the next 24 hours"
         )
@@ -57,7 +66,7 @@ struct PressureFaceViewTests {
             faceSymbolName: "clock",
             faceTone: .calm,
             faceCaption: "4h",
-            cornerLine: "4 hours ago",
+            cornerLines: ["4 hours ago"],
             line: "Pressure \u{2198}\u{FE0E} · 4 hours ago",
             accessibilityLabel: "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         )
@@ -88,7 +97,7 @@ struct PressureFaceViewTests {
             faceSymbolName: nil,
             faceTone: .calm,
             faceCaption: nil,
-            cornerLine: "--",
+            cornerLines: ["--"],
             line: "--",
             accessibilityLabel: "No pressure from your iPhone yet"
         )
@@ -115,7 +124,7 @@ struct PressureFaceViewTests {
             faceSymbolName: "clock",
             faceTone: .calm,
             faceCaption: "4h",
-            cornerLine: "4 hours ago",
+            cornerLines: ["4 hours ago"],
             line: "Pressure \u{2198}\u{FE0E} · 4 hours ago",
             accessibilityLabel: "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         )
@@ -145,7 +154,7 @@ struct PressureFaceViewTests {
             faceSymbolName: "exclamationmark.triangle.fill",
             faceTone: .strong,
             faceCaption: "High risk",
-            cornerLine: "High risk",
+            cornerLines: ["High risk"],
             line: "Pressure \u{2193} · High risk",
             accessibilityLabel: "Pressure falling fast. High migraine risk for the next 24 hours"
         )
@@ -172,7 +181,7 @@ struct PressureFaceViewTests {
             faceSymbolName: "exclamationmark.circle",
             faceTone: .notable,
             faceCaption: "Moderate",
-            cornerLine: "Moderate risk",
+            cornerLines: ["Moderate risk"],
             line: "Pressure \u{2197}\u{FE0E} · Moderate risk",
             accessibilityLabel: "Pressure rising. Moderate migraine risk for the next 24 hours"
         )
@@ -204,7 +213,7 @@ struct PressureFaceViewTests {
             faceSymbolName: symbolName,
             faceTone: level.tone,
             faceCaption: words,
-            cornerLine: words,
+            cornerLines: [words],
             line: "Pressure \u{2197}\u{FE0E} · \(words)",
             accessibilityLabel: spoken
         )
@@ -233,7 +242,7 @@ struct PressureFaceViewTests {
             faceSymbolName: "arrow.up.right",
             faceTone: .calm,
             faceCaption: "Pressure",
-            cornerLine: "Pressure rising",
+            cornerLines: ["Pressure rising", "Pressure up", "Pressure"],
             line: "Pressure rising",
             accessibilityLabel: "Pressure rising"
         )
@@ -260,7 +269,7 @@ struct PressureFaceViewTests {
             faceSymbolName: nil,
             faceTone: .calm,
             faceCaption: nil,
-            cornerLine: "--",
+            cornerLines: ["--"],
             line: "--",
             accessibilityLabel: "No pressure from your iPhone yet"
         )
@@ -288,7 +297,7 @@ struct PressureFaceViewTests {
             faceSymbolName: "exclamationmark.triangle.fill",
             faceTone: .strong,
             faceCaption: "High risk",
-            cornerLine: "High risk",
+            cornerLines: ["High risk"],
             line: "Pressure \u{2192} · High risk",
             accessibilityLabel: "Pressure steady. High migraine risk for the next 24 hours"
         )

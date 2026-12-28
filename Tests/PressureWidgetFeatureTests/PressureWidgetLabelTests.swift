@@ -23,7 +23,7 @@ struct PressureWidgetLabelTests {
             faceSymbolName: nil,
             faceTone: .calm,
             faceCaption: nil,
-            cornerLine: "--",
+            cornerLines: ["--"],
             line: "--",
             accessibilityLabel: "No pressure from your iPhone yet"
         )
@@ -55,7 +55,7 @@ struct PressureWidgetLabelTests {
             faceSymbolName: "exclamationmark.triangle.fill",
             faceTone: .strong,
             faceCaption: "High risk",
-            cornerLine: "High risk",
+            cornerLines: ["High risk"],
             line: "Pressure \u{2193} · High risk",
             accessibilityLabel: "Pressure falling fast. High migraine risk for the next 24 hours"
         )
@@ -86,7 +86,7 @@ struct PressureWidgetLabelTests {
             faceSymbolName: "arrow.up.right",
             faceTone: .calm,
             faceCaption: "Pressure",
-            cornerLine: "Pressure rising",
+            cornerLines: ["Pressure rising", "Pressure up", "Pressure"],
             line: "Pressure rising",
             accessibilityLabel: "Pressure rising"
         )
@@ -118,7 +118,7 @@ struct PressureWidgetLabelTests {
             faceSymbolName: "exclamationmark.circle",
             faceTone: .notable,
             faceCaption: "Moderate",
-            cornerLine: "Moderate risk",
+            cornerLines: ["Moderate risk"],
             line: "Moderate risk",
             accessibilityLabel: "No pressure trend yet. Moderate migraine risk for the next 24 hours"
         )
@@ -150,7 +150,7 @@ struct PressureWidgetLabelTests {
             faceSymbolName: "clock",
             faceTone: .calm,
             faceCaption: "4h",
-            cornerLine: "4 hours ago",
+            cornerLines: ["4 hours ago"],
             line: "Pressure \u{2198}\u{FE0E} · 4 hours ago",
             accessibilityLabel: "Pressure falling, from 4 hours ago. Low migraine risk for the next 24 hours"
         )

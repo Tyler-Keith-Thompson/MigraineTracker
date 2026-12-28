@@ -48,9 +48,10 @@ struct PressureWidgetLabel: Equatable {
     /// report is old, else "High risk" or "Moderate", else "Pressure" under the arrow or "No trend yet";
     /// `nil` before any report, when the face shows ``trend``'s "--".
     let faceCaption: String?
-    /// The line curved beside the corner face, which names its symbol, the circular face's: "4 hours ago",
-    /// "High risk", "Pressure falling", "No trend yet" or "--".
-    let cornerLine: String
+    /// The line curved beside the corner face, which names its symbol, the circular face's, in each wording
+    /// it may take, the longest first: "4 hours ago", "High risk", "No trend yet" or "--" alone, or
+    /// "Pressure falling", "Pressure down" and "Pressure". The face shows the first that fits.
+    let cornerLines: [String]
     /// The one line the inline face shows: "Pressure ↘ · High risk", "Pressure ↘ · 4 hours ago",
     /// "Pressure falling" for a report without a risk.
     let line: String
@@ -82,7 +83,7 @@ extension PressureWidgetLabel {
             faceSymbolName = nil
             faceTone = .calm
             faceCaption = nil
-            cornerLine = PressureReport.placeholder
+            cornerLines = [PressureReport.placeholder]
             line = PressureReport.placeholder
             accessibilityLabel = "No pressure from your iPhone yet"
             return
@@ -103,8 +104,8 @@ extension PressureWidgetLabel {
         // risk going up or down: the risk when there is one, which is what the person looks for first.
         faceSymbolName = age == nil ? report.risk?.symbolName ?? report.trend.symbolName : PressureReport.staleSymbolName
         faceTone = report.risk?.tone ?? report.trend.tone
-        faceCaption = age?.short ?? report.risk?.circularPhrase ?? (report.trend == .unknown ? report.trend.cornerPhrase : "Pressure")
-        cornerLine = age?.full ?? risk ?? report.trend.cornerPhrase
+        faceCaption = age?.short ?? report.risk?.circularPhrase ?? report.trend.cornerPhrases.last
+        cornerLines = (age?.full ?? risk).map { [$0] } ?? report.trend.cornerPhrases
         line = Self.line(trend: report.trend, risk: risk, age: age?.full)
         let spokenAge = age.map { ", from \($0.full)" } ?? ""
         // Names the main kind, which the risk is for, as the watch app's screen does; the faces have no room.
@@ -148,15 +149,21 @@ extension PressureWidgetLabel {
 }
 
 extension PressureTendency.Trend {
-    // The corner's curve holds about 16 characters (a 46 mm watch's Infograph face), which "Pressure
-    // falling fast" is past, so there the arrow's slope alone tells a fast fall.
-    /// The trend in the few words the corner face has room for, and the circular one without a trend.
-    fileprivate var cornerPhrase: String {
+    // The corner's curve, measured in all four of Infograph's corners, where the watch writes it in
+    // capitals: a 49 mm watch holds "Pressure falling", a 40 mm one cuts it, "Pressure rising" and
+    // "Pressure steady" off and holds nothing wider than "Pressure down", which Bold Text cuts off too. So
+    // each trend has a shorter wording, and last the pressure's name alone, whose arrow tells the trend, as
+    // on the circular face. The arrow's slope alone tells a fast fall. Rejected: the shorter words on every
+    // watch, as the larger ones hold the words the other faces use; and smaller, condensed or tightened
+    // type, which the watch ignores there.
+    /// The trend in the wordings the corner face picks from, the longest first. The last is the circular
+    /// face's too.
+    fileprivate var cornerPhrases: [String] {
         switch self {
-        case .rising: "Pressure rising"
-        case .steady: "Pressure steady"
-        case .falling, .fallingFast: "Pressure falling"
-        case .unknown: "No trend yet"
+        case .rising: ["Pressure rising", "Pressure up", "Pressure"]
+        case .steady: ["Pressure steady", "Pressure flat", "Pressure"]
+        case .falling, .fallingFast: ["Pressure falling", "Pressure down", "Pressure"]
+        case .unknown: ["No trend yet"]
         }
     }
 
