@@ -1,4 +1,3 @@
-import CalloutPlacementModule
 import Foundation
 import MigraineLog
 import DesignSystem
@@ -52,18 +51,11 @@ struct TimelineChart: View {
     /// The callout of the moment selected, or of the migraine just added there, drawn over the top of
     /// the plot, or nil while there is neither.
     let callout: ChartCallout?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // One chart at a time, so it leaves room on a phone's screen for the header above it: at 200 a
     // week's daily swing and each migraine's mark still read apart on a phone's width. Scaled, rather
     // than fixed, so it grows with the axis labels' text.
     @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 200
     @ScaledSpacing(.withinItem) private var symbolSpacing
-    // Between the callout and the rule beside it, and the plot's top over it.
-    @ScaledSpacing(.betweenItems) private var calloutGap
-    // Wide enough for a moment's hours with its day, and the two actions, on a line each at the
-    // default size. A plot under 480 points (every iPhone held upright), whose 0.6 is narrower, gets
-    // the compact callout, which leaves out what the header shows.
-    @ScaledMetric(relativeTo: .footnote) private var calloutWidth: CGFloat = 288
 
     var body: some View {
         TimelineChartMarks(content: TimelineChartMarks.Content(
@@ -97,17 +89,8 @@ struct TimelineChart: View {
             name: name, summary: summary, timeStyle: span.timeStyle, period: period
         ))
         .accessibilityIdentifier(identifier)
-        // After the chart's own accessibility, which ignores its children, so the callout's buttons
-        // are elements of their own; before the room for the symbols, so it lays out in the chart's
-        // frame.
-        .overlayPreferenceValue(ChartPlotKey.self, alignment: .topLeading) { frame in
-            if let callout {
-                let plot = frame.map { ChartPlot(frame: $0, domain: span.domain, selected: selected?.interval.start) }
-                CalloutLayout(plot: plot, gap: calloutGap, maxWidth: calloutWidth, spansChart: dynamicTypeSize.isAccessibilitySize) {
-                    callout.compact(plot.map { CalloutPlacement.isCompact(plotWidth: $0.frame.width, maxWidth: calloutWidth) } == true)
-                }
-            }
-        }
+        // Before the room for the symbols, so it lays out in the chart's frame.
+        .calloutOverPlot(callout, domain: span.domain, selected: selected?.interval.start)
         // The symbols stand over the plot, so room for them above it, or they'd cover the caption.
         .padding(.top, marks.distinguishesKinds ? PainMarkStyle.symbolSize + symbolSpacing : 0)
     }

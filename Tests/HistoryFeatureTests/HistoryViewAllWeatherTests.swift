@@ -547,6 +547,9 @@ struct HistoryViewAllWeatherTests {
                 var actualKeyValues: [String] = []
                 var actualChartValue: String?
                 var actualCallouts: Int?
+                var actualCalloutsScrubbing: Int?
+                var actualClearButton: Bool?
+                var actualWords: Int?
                 var actualAddButton: Bool?
                 var actualAddAction: Bool?
 
@@ -573,7 +576,10 @@ struct HistoryViewAllWeatherTests {
                     try await sut.inspection.inspect { view in
                         let chart = try view.find(OverlaidChart.self).actualView()
                         chart.scrub(.drag(Date(timeIntervalSince1970: 1_797_357_600)))
-                        chart.scrub(.lift)
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualCalloutsScrubbing = view.findAll(MomentCallout.self).count
+                        try view.find(OverlaidChart.self).actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         actualLabels = try view.find(SeriesKey.self).actualView().entries.map(\.value)
@@ -585,6 +591,9 @@ struct HistoryViewAllWeatherTests {
                     }
                     try await sut.inspection.inspect { view in
                         actualCallouts = view.findAll(MomentCallout.self).count
+                        let callout = try view.find(MomentCallout.self)
+                        actualClearButton = (try? callout.find(viewWithAccessibilityIdentifier: "clearMoment")) != nil
+                        actualWords = callout.findAll(ViewType.Text.self).count
                         actualAddButton = (try? view.find(viewWithAccessibilityIdentifier: "addMigraine")) != nil
                     }
                 }
@@ -593,7 +602,10 @@ struct HistoryViewAllWeatherTests {
                 #expect(actualTime?.hasPrefix("Forecast: Dec 15, 6:00") == true)
                 #expect(actualKeyValues == expectedPhrases)
                 #expect(actualChartValue?.contains(expectedPhrases.joined(separator: " ")) == true)
+                #expect(actualCalloutsScrubbing == 0)
                 #expect(actualCallouts == 1)
+                #expect(actualClearButton == true)
+                #expect(actualWords == 0)
                 #expect(actualAddButton == false)
                 #expect(actualAddAction == false)
             }
@@ -737,9 +749,11 @@ struct HistoryViewAllWeatherTests {
         }
     }
 
-    // The callout under the key, with a moment held: no "All readings", as every value is over it; its
-    // button, or VoiceOver's action on the plot, adds a migraine there, marked on the plot; × lets go of
-    // the moment.
+    // The callout, over the plot: with a finger down, only what started then, whose words let a drag through
+    // to the plot and are hidden from VoiceOver, which hears them as the plot's value, and no callout where
+    // nothing did; with that moment held, × and the add button alone, elements of their own.
+    // The button, or VoiceOver's action on the plot, adds a migraine there, marked on the plot and said over
+    // it, with Undo and Change time; × lets go of the moment.
     @Test(arguments: [false, true]) func aMigraineAddedFromAHeldMomentIsMarkedOnThePlot(byVoiceOver: Bool) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
@@ -818,7 +832,16 @@ struct HistoryViewAllWeatherTests {
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let onePM = Date(timeIntervalSince1970: 1_797_339_600)
-                var actualAllReadings: Bool?
+                let identifiers = ["clearMoment", "allReadings", "addMigraine"]
+                var actualScrubbingButtons: [Bool] = []
+                var actualHeldButtons: [Bool] = []
+                var actualLabels: [String] = []
+                var actualWordsTakeTouches: Bool?
+                var actualWordsAreHidden: Bool?
+                var actualCalloutsScrubbingNothing: Int?
+                var actualHeldWords: Int?
+                var actualChartHeld: String?
+                var actualAddedButtons: [Bool] = []
                 var actualMarks: [Date] = []
                 var actualLoggedStarts: [Date] = []
                 var actualSelectedAfterClear: Date?
@@ -845,11 +868,28 @@ struct HistoryViewAllWeatherTests {
                     )
                     try await sut.inspection.inspect { view in
                         let chart = try view.find(OverlaidChart.self).actualView()
-                        chart.scrub(.drag(onePM))
-                        chart.scrub(.lift)
+                        chart.scrub(.drag(Date(timeIntervalSince1970: 1_797_348_600)))
                     }
                     try await sut.inspection.inspect { view in
-                        actualAllReadings = (try? view.find(button: "All readings")) != nil
+                        let callout = try view.find(OverlaidChart.self).find(MomentCallout.self)
+                        actualScrubbingButtons = identifiers.map { (try? callout.find(viewWithAccessibilityIdentifier: $0)) != nil }
+                        let words = try callout.find(text: "Migraine started at 3:30\u{202F}PM")
+                        actualWordsTakeTouches = words.allowsHitTesting()
+                        actualWordsAreHidden = try words.accessibilityHidden()
+                        try view.find(OverlaidChart.self).actualView().scrub(.drag(onePM))
+                    }
+                    try await sut.inspection.inspect { view in
+                        actualCalloutsScrubbingNothing = view.findAll(MomentCallout.self).count
+                        try view.find(OverlaidChart.self).actualView().scrub(.lift)
+                    }
+                    try await sut.inspection.inspect { view in
+                        let callout = try view.find(OverlaidChart.self).find(MomentCallout.self)
+                        actualHeldButtons = identifiers.map { (try? callout.find(viewWithAccessibilityIdentifier: $0)) != nil }
+                        actualHeldWords = callout.findAll(ViewType.Text.self).count
+                        actualChartHeld = try view.find(viewWithAccessibilityIdentifier: "allWeatherChart").accessibilityValue().string()
+                        actualLabels = try ["clearMoment", "addMigraine"].map {
+                            try callout.find(viewWithAccessibilityIdentifier: $0).button().accessibilityLabel().string()
+                        }
                         if byVoiceOver {
                             try view.find(viewWithAccessibilityIdentifier: "allWeatherChart")
                                 .accessibilityActions().find(button: "Add a migraine here").tap()
@@ -858,7 +898,9 @@ struct HistoryViewAllWeatherTests {
                         }
                     }
                     try await wait(
-                        until: (try? await inspection.inspect { view in _ = try view.find(AddedMigraineCallout.self) }) != nil,
+                        until: (try? await inspection.inspect { view in
+                            _ = try view.find(OverlaidChart.self).find(AddedMigraineCallout.self)
+                        }) != nil,
                         timeout: .seconds(5)
                     )
                     try await wait(
@@ -871,6 +913,8 @@ struct HistoryViewAllWeatherTests {
                     )
                     try await sut.inspection.inspect { view in
                         actualMarks = try view.find(AllWeatherPanel.self).actualView().marks.marked.map(\.start).sorted()
+                        let added = try view.find(OverlaidChart.self).find(AddedMigraineCallout.self)
+                        actualAddedButtons = ["Undo", "Change time"].map { (try? added.find(button: $0)) != nil }
                     }
                     try await sut.inspection.inspect { view in
                         let chart = try view.find(OverlaidChart.self).actualView()
@@ -888,7 +932,16 @@ struct HistoryViewAllWeatherTests {
                 }
 
                 let expectedStarts = [onePM, Date(timeIntervalSince1970: 1_797_348_600)]
-                #expect(actualAllReadings == false)
+                #expect(actualScrubbingButtons == [false, false, false])
+                #expect(actualWordsTakeTouches == false)
+                #expect(actualWordsAreHidden == true)
+                #expect(actualCalloutsScrubbingNothing == 0)
+                #expect(actualHeldButtons == [true, false, true])
+                // The add button's own.
+                #expect(actualHeldWords == 1)
+                #expect(actualChartHeld?.hasSuffix("No migraine started.") == true)
+                #expect(actualLabels == ["Clear", "Add a migraine here"])
+                #expect(actualAddedButtons == [true, true])
                 #expect(actualMarks == expectedStarts)
                 #expect(actualLoggedStarts == expectedStarts)
                 #expect(actualSelectedAfterClear == nil)

@@ -140,6 +140,11 @@ struct MomentFormatter {
         return "\(phrases.formatted(.list(type: .and).locale(locale))) started"
     }
 
+    /// Whether the log is known to hold nothing the filter shows that started in `moment`.
+    func nothingStarted(in moment: PressureMoment) -> Bool {
+        entries.map { moment.migraines.kinds(among: $0).isEmpty } ?? false
+    }
+
     // A line a kind rather than one sentence, so each kind's words stand beside its symbol.
     /// The entries that started in the moment as a line for each kind, in the order each first
     /// started: one entry alone as "Headache started at 3:12 PM", several as "2 migraines started",

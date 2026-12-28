@@ -22,8 +22,9 @@ import SwiftUI
 /// buttons take a touch: a tap or a drag anywhere else on it reaches the chart under it, so the
 /// moment moves.
 ///
-/// Under the chart of all the weather it is compact too and has no "All readings", as the header and
-/// the key say the moment's time and values.
+/// Over the chart of all the weather it is compact at every width and has no "All readings", as the
+/// header and the key say the moment's time and values. Where nothing started it says nothing: the add
+/// and × stand side by side, or × alone at a moment still to come, and it ``isEmpty`` while a finger scrubs.
 ///
 /// Its buttons are VoiceOver's, Voice Control's and Full Keyboard Access's to reach: "Clear", "All
 /// readings" with whether they're shown, and the add, by its words. Its words are hidden from
@@ -61,6 +62,52 @@ struct MomentCallout: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.choice, style: .continuous)
+        content
+            .background(shape.fill(Color.raised).passingThrough())
+            // A hairline in both modes: it floats over the chart's gridlines and fill, which the raised
+            // color alone doesn't part it from in light mode.
+            .overlay { shape.strokeBorder(Color.hairline, lineWidth: 1).passingThrough() }
+            // Its buttons alone, so each is reached on its own; the words are the chart's value's.
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("momentCallout")
+    }
+
+    /// Whether it has nothing to show, so it isn't drawn: over the chart of all the weather while a finger
+    /// scrubs a moment in which nothing started.
+    var isEmpty: Bool {
+        !isHeld && isButtonsAlone
+    }
+
+    /// Whether it leaves out that nothing started, as over the chart of all the weather, a drawing rather
+    /// than words.
+    private var isButtonsAlone: Bool {
+        series == .allWeather && formatter.nothingStarted(in: moment)
+    }
+
+    @ViewBuilder private var content: some View {
+        if isButtonsAlone {
+            buttons
+        } else {
+            words
+        }
+    }
+
+    // × has its own room around it, so it needs no margin, and the callout stays short.
+    /// The add and × side by side, or × alone, no wider than it is, at a moment still to come.
+    @ViewBuilder private var buttons: some View {
+        if moment.isForecast {
+            clearButton
+        } else {
+            HStack(alignment: .center, spacing: 0) {
+                addButton
+                clearButton
+            }
+            .padding(.leading, .betweenItems)
+            .padding(.vertical, .withinItem)
+        }
+    }
+
+    private var words: some View {
         VStack(alignment: .leading, spacing: lineSpacing) {
             // The chart's header over it says the time and the value, so where the callout is narrow
             // it keeps to what only it says, and stays shorter than the chart.
@@ -105,13 +152,6 @@ struct MomentCallout: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.betweenItems)
-        .background(shape.fill(Color.raised).passingThrough())
-        // A hairline in both modes: it floats over the chart's gridlines and fill, which the raised
-        // color alone doesn't part it from in light mode.
-        .overlay { shape.strokeBorder(Color.hairline, lineWidth: 1).passingThrough() }
-        // Its buttons alone, so each is reached on its own; the words are the chart's value's.
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("momentCallout")
     }
 
     /// Whether it leaves out the time and the chart's value, which are read off what is over it.
@@ -119,10 +159,10 @@ struct MomentCallout: View {
         isCompact || dynamicTypeSize.isAccessibilitySize || series == .allWeather
     }
 
-    // Under the chart of all the weather the callout may be as tall as it needs, while over a chart a row
-    // for × alone would cover more of the line.
-    /// Whether × takes a row over the words at the accessibility sizes, where beside them it breaks
-    /// them mid-word.
+    // Its words there lead with what started, which beside × break mid-word on an iPhone and take
+    // more lines than the row does.
+    /// Whether × takes a row over the words, as over the chart of all the weather at the accessibility
+    /// sizes.
     private var putsClearOverWords: Bool {
         dynamicTypeSize.isAccessibilitySize && series == .allWeather
     }
@@ -189,13 +229,7 @@ struct MomentCallout: View {
     }
 
     private var clearButton: some View {
-        Button(action: clear) {
-            Image(systemName: "xmark")
-        }
-        .buttonStyle(.icon)
-        .accessibilityLabel("Clear")
-        .accessibilityHint("Takes the selection off the chart")
-        .accessibilityIdentifier("clearMoment")
+        ClearMomentButton(clear: clear)
     }
 
     /// The chart's own value at the moment, a pressure's change beside it, or under it where the two
@@ -230,33 +264,8 @@ struct MomentCallout: View {
         }
     }
 
-    // Once the log holds another kind, a line a kind, each after its symbol in its kind's color, as
-    // the list and the key show it, the words in the text's own shade, which every marker color
-    // can't match for contrast. A log of migraines alone keeps its one line in the migraines' red.
-    /// The entries that started in the moment.
-    @ViewBuilder private var started: some View {
-        let lines = formatter.logHoldsOtherKinds ? formatter.startedLines(of: moment) : []
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: lineSpacing) {
-                ForEach(lines, id: \.self) { line in
-                    HStack(alignment: .firstTextBaseline, spacing: lineSpacing) {
-                        PainMarkSymbol(style: PainMarkStyle(line.kind.category))
-                        Text(line.words)
-                            .font(.footnoteRegular)
-                            .foregroundStyle(Color.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .passingThrough()
-            .accessibilityIdentifier("momentStarted")
-        } else {
-            Text(formatter.migraines(of: moment))
-                .font(.footnoteRegular)
-                .foregroundStyle(moment.migraines.isEmpty ? Color.inkMuted : Color.signal)
-                .fixedSize(horizontal: false, vertical: true)
-                .passingThrough()
-        }
+    private var started: some View {
+        StartedEntries(moment: moment, formatter: formatter)
     }
 
     private var allReadings: some View {
@@ -328,17 +337,7 @@ struct MomentCallout: View {
     // Gone at a moment still to come, where a migraine can't have started.
     @ViewBuilder private var addButton: some View {
         if !moment.isForecast {
-            Button {
-                addMigraine?()
-            } label: {
-                Text(addWords)
-                    .font(.footnoteRegular.weight(.semibold))
-            }
-            .buttonStyle(.leadingText)
-            .disabled(addMigraine == nil)
-            .accessibilityLabel(addWords)
-            .accessibilityHint("Adds a migraine starting at the time selected")
-            .accessibilityIdentifier("addMigraine")
+            AddAtMomentButton(words: addWords, add: addMigraine)
         }
     }
 
@@ -349,38 +348,5 @@ struct MomentCallout: View {
     private func reading(of source: PressureSource) -> PressureMoment.Reading? {
         let shown = source == .weather && moment.isForecast ? PressureSource.forecast : source
         return moment.readings.first { $0.source == shown }
-    }
-}
-
-// Hidden from VoiceOver as well as from touches: the chart's value already says the moment in full,
-// every series' reading and what started in it, so the callout's words would be heard twice.
-// Rejected: the callout as one element labelled with the moment (its buttons then reached only as
-// custom actions, which Voice Control and Full Keyboard Access don't offer), and turning off hit
-// testing on the whole callout (its buttons with it).
-extension View {
-    /// This part of the callout with touches passing through it to the chart under it, and hidden
-    /// from VoiceOver, which hears the moment as the chart's value.
-    fileprivate func passingThrough() -> some View {
-        allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
-
-extension HistorySeries {
-    /// Whether the series' chart draws `source`: the pressure and all the weather the weather's, the
-    /// barometer its own.
-    fileprivate func charts(_ source: PressureSource) -> Bool {
-        switch (self, source) {
-        case (.allWeather, .weather), (.pressure, .weather), (.barometer, .barometer): true
-        default: false
-        }
-    }
-
-    /// Whether the series' chart draws `condition`.
-    fileprivate func charts(_ condition: ConditionTimeline.Condition) -> Bool {
-        switch (self, condition) {
-        case (.allWeather, _), (.temperature, .temperature), (.humidity, .relativeHumidity), (.airQuality, .usAirQualityIndex): true
-        default: false
-        }
     }
 }

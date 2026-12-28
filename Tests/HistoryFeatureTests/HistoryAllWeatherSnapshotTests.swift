@@ -5,6 +5,7 @@ import Announcements
 import BarometerService
 import BazelSnapshotTesting
 import Clocks
+import ConcurrencyExtras
 import DependencyInjection
 import DesignSystem
 import Foundation
@@ -38,6 +39,12 @@ struct HistoryAllWeatherSnapshotTests {
         (AllWeatherScene.momentHeld, AllWeatherLook.lightXSmall),
         (.momentHeld, .darkXSmall),
         (.momentHeld, .lightLarge),
+        (.momentHeld, .darkLarge),
+        (.earlyMomentHeld, .lightLarge),
+        (.middleMomentHeld, .lightLarge),
+        (.added, .lightLarge),
+        (.added, .darkLarge),
+        (.added, .lightAccessibility5),
         (.momentHeld, .lightAccessibility5),
         (.momentHeld, .darkAccessibility5),
         (.atRest, .lightLarge),
@@ -51,18 +58,21 @@ struct HistoryAllWeatherSnapshotTests {
             let clock = MockWallClock()
             given(clock).now.willReturn(now)
             // Two migraines and a headache, or at rest three migraines.
-            let entries = [
+            let entries = LockIsolated([
                 MigraineEntry(start: Date(timeIntervalSince1970: 1_796_920_920)),
                 MigraineEntry(start: Date(timeIntervalSince1970: 1_797_100_920), kind: scene == .atRest ? .migraine : .headache),
                 MigraineEntry(start: Date(timeIntervalSince1970: 1_797_262_920))
-            ]
+            ])
             let asked = SingleValueSubject<Void>()
             let migraineLog = MockMigraineLogStore()
             given(migraineLog).entries(in: .any).willProduce { _ in
                 DeferredTask {
                     try? asked.send()
-                    return entries
+                    return entries.value
                 }.eraseToAnyUnitOfWork()
+            }
+            given(migraineLog).append(.any).willProduce { entry in
+                DeferredTask { entries.withValue { $0.append(entry) } }.eraseToAnyUnitOfWork()
             }
             // The weather by the hour from now, on a front's swing of the pressure with the day's two
             // tides on it, the temperature's and the humidity's days against each other, and the air
@@ -191,12 +201,14 @@ struct HistoryAllWeatherSnapshotTests {
                 }) != nil,
                 timeout: .seconds(60)
             )
-            // The hour of the last migraine, or 6:00 PM, two hours into the forecast, held as a finger
-            // lifted there leaves it.
+            // The hour of the last migraine, 6:00 PM, two hours into the forecast, 6:00 AM on the first whole
+            // day, or 3:00 PM on December 13, the plot's middle, held as a finger lifted there leaves it.
             let moment: Double? = switch scene {
             case .atRest: nil
             case .momentHeld, .noAir: 1_797_262_920
             case .forecastMomentHeld: 1_797_357_600
+            case .earlyMomentHeld: 1_796_796_000
+            case .middleMomentHeld, .added: 1_797_174_000
             }
             if let moment {
                 try await inspection.inspect { view in
@@ -207,6 +219,20 @@ struct HistoryAllWeatherSnapshotTests {
                 try await wait(
                     until: (try? await inspection.inspect { view in
                         _ = try view.find(MomentCallout.self)
+                    }) != nil,
+                    timeout: .seconds(60)
+                )
+            }
+            if scene == .added {
+                try await inspection.inspect { view in
+                    try view.find(viewWithAccessibilityIdentifier: "addMigraine").button().tap()
+                }
+                try await wait(
+                    until: (try? await inspection.inspect { view in
+                        _ = try view.find(viewWithAccessibilityIdentifier: "changeAddedMigraineTime")
+                        guard try view.find(AllWeatherPanel.self).actualView().marks.marked.count == 4 else {
+                            throw InspectionError.notSupported("Not marked yet")
+                        }
                     }) != nil,
                     timeout: .seconds(60)
                 )
@@ -237,6 +263,12 @@ enum AllWeatherScene: String, Sendable, CustomStringConvertible {
     case momentHeld
     /// An hour of the forecast held.
     case forecastMomentHeld
+    /// An hour at the plot's leading edge held, in which nothing started.
+    case earlyMomentHeld
+    /// The hour in the middle of the plot held, where the callout has the least room beside the rule.
+    case middleMomentHeld
+    /// A migraine just added at the hour in the middle of the plot.
+    case added
     /// The hour of a migraine held, over a period with no air quality.
     case noAir
 

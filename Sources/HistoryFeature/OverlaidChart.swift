@@ -41,6 +41,9 @@ struct OverlaidChart: View {
     let selection: Binding<Date?>
     /// Adds a migraine at a moment, or nil while none can be added.
     let addMigraine: MomentAdder?
+    /// The callout of the moment selected, or of the migraine just added there, drawn over the top of
+    /// the plot, or nil while there is neither.
+    let callout: ChartCallout?
     @ScaledMetric(relativeTo: .largeTitle) private var symbolColumn: CGFloat = 24
     @ScaledSpacing(.withinItem) private var symbolSpacing
 
@@ -74,6 +77,10 @@ struct OverlaidChart: View {
             }
             .accessibilityChartDescriptor(audioGraph)
             .accessibilityIdentifier("allWeatherChart")
+            // Before the room for the symbols, so it lays out in the chart's frame. Clear of the rule, whose
+            // dots say where each line stands, and from the plot's top, so it covers the word "Forecast" whole
+            // rather than leaving a sliver of it.
+            .calloutOverPlot(callout, domain: plot.domain, selected: selected?.interval.start, isOverlaid: true)
             // The symbols stand over the plot, so room for them above it, or they'd cover the caption.
             .padding(.top, marks.distinguishesKinds ? PainMarkStyle.symbolSize + symbolSpacing : 0)
     }

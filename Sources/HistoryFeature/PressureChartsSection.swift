@@ -19,8 +19,7 @@ import SwiftUI
 /// what came before it follow the chart.
 ///
 /// While the person tries it, a chip before the others, "All weather", lays the weather's four and the
-/// person's sleep and heart rate variability over each other in one plot (``AllWeatherPanel``), whose
-/// callouts stand under it.
+/// person's sleep and heart rate variability over each other in one plot (``AllWeatherPanel``).
 ///
 /// A series with no readings in the period says so in place of its line and has no histogram; the
 /// barometer's chip shows only on a device with a barometer or while the period holds its readings
@@ -225,11 +224,10 @@ struct PressureChartsSection<Adding: View>: View {
         )
     }
 
-    /// The chart of `series`, with the callout of the moment selected over it, or under all the
-    /// weather's key.
+    /// The chart of `series`, with the callout of the moment selected over it.
     @ViewBuilder private func chart(_ series: HistorySeries, _ lines: Lines, isHeld: Bool) -> some View {
-        let callout = showsCallout
-            ? lines.moment.map { ChartCallout.moment(self.callout($0, series: series, lines: lines, isHeld: isHeld)) }
+        let callout: ChartCallout? = showsCallout
+            ? lines.moment.map { self.callout($0, series: series, lines: lines, isHeld: isHeld) }.flatMap { $0.isEmpty ? nil : .moment($0) }
             : dynamicTypeSize.isAccessibilitySize ? nil : added.map(ChartCallout.added)
         switch series {
         case .allWeather:

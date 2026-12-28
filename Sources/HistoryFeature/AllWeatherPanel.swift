@@ -12,8 +12,8 @@ import SwiftUI
 /// moment selected, and tapping one brings its series forward. A finger on the plot, or VoiceOver's swipe
 /// up or down on it, selects the moment.
 ///
-/// The callout stands under the key rather than over the lines, as the key says the values: what started
-/// then, × and "Add a migraine here".
+/// A callout over the plot, on the half away from the moment, says what started then, with × and "Add a
+/// migraine here"; the key says the values and the header the time.
 struct AllWeatherPanel: View {
     /// The charts whose weather the plot draws.
     let charts: PressureCharts
@@ -41,8 +41,8 @@ struct AllWeatherPanel: View {
     let selection: Binding<Date?>
     /// Adds a migraine at a moment, or nil while none can be added.
     let addMigraine: MomentAdder?
-    /// The callout of the moment selected, or of the migraine just added there, under the key, or nil
-    /// while there is neither.
+    /// The callout of the moment selected, or of the migraine just added there, over the plot, or
+    /// nil while there is neither.
     let callout: ChartCallout?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledSpacing(.withinItem) private var lineSpacing
@@ -63,14 +63,15 @@ struct AllWeatherPanel: View {
             if !plot.drawn.isEmpty {
                 VStack(alignment: .leading, spacing: lineSpacing) {
                     chart(drawing)
+                        // Over the ends written under it, and with the outer one over the key, so a
+                        // callout taller than the plot covers them.
+                        .zIndex(1)
                     if dynamicTypeSize.isAccessibilitySize {
                         TimelineEnds(span: span)
                     }
                 }
+                .zIndex(1)
                 SeriesKey(entries: entries(weather, health: plot.health), forward: $forward)
-            }
-            if let callout {
-                callout
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -103,7 +104,8 @@ struct AllWeatherPanel: View {
             selected: selected,
             scrub: scrub,
             selection: selection,
-            addMigraine: addMigraine
+            addMigraine: addMigraine,
+            callout: callout
         )
     }
 
