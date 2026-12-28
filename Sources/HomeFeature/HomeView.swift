@@ -186,7 +186,7 @@ public struct HomeView: View {
                         dismissal: NotificationOfferDismissal(defaults: homeDefaults),
                         isRegular: horizontalSizeClass == .regular,
                         showsOtherKindButton: companion.leavesOtherKindToScroll,
-                        height: geometry.size.height - 2 * Spacing.margin.points
+                        room: HomeRoom(height: geometry.size.height - 2 * Spacing.margin.points, textSize: dynamicTypeSize)
                     ) {
                         panels
                     } otherKindButton: {

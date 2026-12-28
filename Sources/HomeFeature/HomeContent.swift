@@ -42,23 +42,24 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
     let isRegular: Bool
     /// Whether the button that logs another kind is here rather than pinned.
     let showsOtherKindButton: Bool
-    /// The height the screen shows above its pinned buttons, inside its margins.
-    let height: CGFloat
+    /// The room above the pinned buttons, inside the margins.
+    let room: HomeRoom
     /// The panels over the pressure.
     @ViewBuilder let panels: Panels
     /// The button that logs another kind, at the end of what scrolls while it isn't pinned (`PinnedCompanion`).
     @ViewBuilder let otherKindButton: OtherKindButton
     // The gaps between sections grow with the text; the side margin stays fixed (Spacing.margin).
     @ScaledSpacing(.betweenSections) private var sectionSpacing
+    @ScaledSpacing(.betweenGroups) private var shortSectionSpacing
 
     var body: some View {
         Group {
             if isRegular {
                 regular
             } else {
-                VStack(alignment: .leading, spacing: sectionSpacing) {
+                VStack(alignment: .leading, spacing: columnSpacing) {
                     panels
-                    VStack(alignment: .leading, spacing: sectionSpacing) {
+                    VStack(alignment: .leading, spacing: columnSpacing) {
                         content(drawingSparkline: true)
                         riskView(inFull: false)
                         // As wide as the screen, so the card under it is too.
@@ -73,8 +74,13 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
         }
     }
 
+    /// The gap between the sections of the one column, closed up on a short screen.
+    private var columnSpacing: CGFloat {
+        room.isShort ? shortSectionSpacing : sectionSpacing
+    }
+
     private var regular: some View {
-        RegularHome(height: height, curve: curve) {
+        RegularHome(height: room.height, curve: curve) {
             panels
         } pressure: {
             content(drawingSparkline: false)
@@ -149,7 +155,7 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
                         timeZone: words.timeZone
                     )
                 },
-                sparkline: drawingSparkline ? sparkline : nil,
+                sparkline: drawingSparkline ? sparkline?.shallow(room.isShort) : nil,
                 unit: unit,
                 locale: words.locale,
                 calendar: words.calendar,

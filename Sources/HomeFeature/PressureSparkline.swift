@@ -30,6 +30,8 @@ struct PressureSparkline: View {
     let forecast: [Point]
     /// The newest weather reading's point, the line's middle.
     let latest: Point
+    /// Whether the line is drawn three quarters as tall, for a short screen.
+    private var isShallow = false
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 72
 
     /// How far either side of the newest weather reading the line reaches.
@@ -64,8 +66,15 @@ struct PressureSparkline: View {
         GeometryReader { geometry in
             curve(in: geometry.size)
         }
-        .frame(height: height)
+        .frame(height: isShallow ? height * 0.75 : height)
         .accessibilityHidden(true)
+    }
+
+    /// The line, drawn three quarters as tall when `isShallow`.
+    func shallow(_ isShallow: Bool) -> PressureSparkline {
+        var line = self
+        line.isShallow = isShallow
+        return line
     }
 
     /// The area, the line and the forecast's dashes in `size`, the newest reading's dot on the line;
