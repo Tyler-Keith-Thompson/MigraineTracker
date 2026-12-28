@@ -1,0 +1,66 @@
+import SwiftUI
+import Testing
+import ViewInspector
+@testable import HistoryFeature
+
+// The key under the plot of all the weather, by itself; HistoryViewAllWeatherTests has it on the screen.
+@MainActor
+@Suite struct SeriesKeyTests {
+    @Test func anEntrySaysItsNameItsValueAndWhatATapDoes() throws {
+        let entries = [
+            SeriesKey.Entry(series: .weather(.temperature), value: "52°F", time: nil, spoken: "Latest 52 degrees Fahrenheit.", isDrawn: true),
+            SeriesKey.Entry(series: .health(.sleep), value: "7 h", time: "Dec 15", spoken: "Latest 7 hours.", isDrawn: true)
+        ]
+
+        let sut = SeriesKey(entries: entries, forward: .constant(.health(.sleep)))
+        let temperature = try sut.inspect().find(viewWithAccessibilityIdentifier: "temperatureKey")
+        let sleep = try sut.inspect().find(viewWithAccessibilityIdentifier: "sleepKey")
+
+        #expect(try temperature.accessibilityLabel().string() == "Temperature")
+        #expect(try temperature.accessibilityValue().string() == "Latest 52 degrees Fahrenheit.")
+        #expect(try temperature.accessibilityHint().string() == "Brings it forward on the chart")
+        #expect(try temperature.find(text: "52°F").string() == "52°F")
+        #expect(try sleep.accessibilityLabel().string() == "Sleep")
+        #expect(try sleep.accessibilityHint().string() == "Shows every line alike again")
+        #expect(try sleep.find(text: "Dec 15").string() == "Dec 15")
+    }
+
+    @Test func aTapBringsTheSeriesForwardAndOnTheOneForwardPutsAllBack() throws {
+        let entries = [WeatherSeries.Quantity.pressure, .humidity].map {
+            SeriesKey.Entry(series: .weather($0), value: "1", time: nil, spoken: "One.", isDrawn: true)
+        }
+        var forward: OverlaidSeries?
+        var actual: [OverlaidSeries?] = []
+
+        for key in ["pressureKey", "humidityKey", "humidityKey"] {
+            let sut = SeriesKey(entries: entries, forward: Binding { forward } set: { forward = $0 })
+            try sut.inspect().find(viewWithAccessibilityIdentifier: key).button().tap()
+            actual.append(forward)
+        }
+
+        #expect(actual == [.weather(.pressure), .weather(.humidity), nil])
+    }
+
+    @Test func aSeriesThatIsNotDrawnIsOffAndSaysWhy() throws {
+        let entry = SeriesKey.Entry(
+            series: .weather(.airQuality), value: "No data", time: nil, spoken: "No air quality data for this period yet.", isDrawn: false
+        )
+
+        let sut = SeriesKey(entries: [entry], forward: .constant(nil))
+        let actual = try sut.inspect().find(viewWithAccessibilityIdentifier: "airQualityKey")
+
+        #expect(try actual.button().isDisabled())
+        #expect(try actual.find(text: "No data").string() == "No data")
+        #expect(try actual.accessibilityValue().string() == "No air quality data for this period yet.")
+        #expect(try actual.accessibilityHint().string().isEmpty)
+    }
+
+    @Test func theHeadingWritesTheTimeOnlyWhenThereIsOne() throws {
+        let timed = AllWeatherHeader(time: "Latest: Dec 15, 3:00 PM")
+        let untimed = AllWeatherHeader(time: nil)
+
+        #expect(try timed.inspect().find(viewWithAccessibilityIdentifier: "allWeatherTime").text().string() == "Latest: Dec 15, 3:00 PM")
+        #expect(throws: InspectionError.self) { try untimed.inspect().find(viewWithAccessibilityIdentifier: "allWeatherTime") }
+        #expect(try untimed.inspect().find(text: "All weather").string() == "All weather")
+    }
+}

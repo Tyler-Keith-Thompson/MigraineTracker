@@ -24,7 +24,7 @@ import WeatherHistory
 @testable import HistoryFeature
 
 // The chart of all the weather, turned on, on an iPhone: a week of the pressure, temperature, humidity
-// and air quality in four bands, going on as the forecast for three days, with the hour of a migraine
+// and air quality as lines over each other, going on as the forecast for three days, with the hour of a migraine
 // held in light and dark, at the smallest, the default and the largest accessibility text size; and at
 // the default size, at rest, an hour of the forecast held, and a period with no air quality.
 // See HistoryViewSnapshotTests.swift for the traits each sets and the gates. Each wait polls until
@@ -181,7 +181,7 @@ struct HistoryAllWeatherSnapshotTests {
             defer { window.isHidden = true }
             try await asked.execute()
             // The air's forecast is drawn last; without it, the humidity's comes with the weather's.
-            let last = hasAir ? "airQualityBand" : "humidityBand"
+            let last = hasAir ? "airQualityKey" : "humidityKey"
             try await wait(
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
@@ -222,7 +222,8 @@ struct HistoryAllWeatherSnapshotTests {
                         traits.userInterfaceStyle = UIUserInterfaceStyle(look.colorScheme)
                     }
                 ),
-                named: "\(scene)-\(look)"
+                named: "\(scene)-\(look)",
+                redrawsSymbols: true
             )
         }
     }

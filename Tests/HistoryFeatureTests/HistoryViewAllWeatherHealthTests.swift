@@ -21,16 +21,16 @@ import ViewInspector
 import WeatherHistory
 @testable import HistoryFeature
 
-// Sleep and heart rate variability under the weather on the chart of all the weather. The clock, the
+// Sleep and heart rate variability with the weather on the chart of all the weather. The clock, the
 // place, the weather, the forecast and the migraine are HistoryViewAllWeatherTests'; Health answers what
-// each test says. See HealthBandTests for the words.
+// each test says. See HealthSeriesTests for the words.
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct HistoryViewAllWeatherHealthTests {
-    // At rest each band shows its newest value and when it is from, and the last writes the times. A
-    // finger on the sleep at 1:20 PM selects 1:00 PM on all six, each telling VoiceOver the time, its own
-    // value first, then the others'; its swipe down steps them all an hour back.
-    @Test func sleepAndHeartRateVariabilityStandUnderTheWeatherAndShareItsMoment() async throws {
+    // At rest each one's entry in the key, after the weather's, shows its newest value and when it is
+    // from. A finger on the plot at 1:20 PM selects 1:00 PM, and the plot tells VoiceOver the time and all
+    // six; its swipe down steps an hour back.
+    @Test func sleepAndHeartRateVariabilityShareThePlotTheKeyAndTheMoment() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -113,26 +113,34 @@ struct HistoryViewAllWeatherHealthTests {
                 Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
-                let bands = ["pressureBand", "temperatureBand", "humidityBand", "airQualityBand", "sleepBand", "heartRateVariabilityBand"]
+                let keys = ["pressureKey", "temperatureKey", "humidityKey", "airQualityKey", "sleepKey", "heartRateVariabilityKey"]
                 let weatherAtOne = "Weather sea-level pressure 1011 hectopascals. Temperature 62 degrees Fahrenheit. Relative humidity 52 percent. "
                     + "US Air Quality Index 32, good."
                 let time = "December 15, 2026, 1:00\u{2009}–\u{2009}2:00\u{202F}PM."
                 let sleepAtOne = "Sleep 7 hours 12 minutes, night to December 15."
                 let heartAtOne = "Heart rate variability 48 milliseconds, December 15."
-                let expectedLabels: [HealthBand.Quantity: [String?]] = [
-                    .sleep: ["7\u{00A0}h 12\u{00A0}min", "night to Dec 15"], .heartRateVariability: ["48\u{00A0}ms", "Dec 15"]
+                let expectedLabels: [HealthSeries.Quantity: [String?]] = [
+                    .sleep: ["7\u{00A0}h 12\u{00A0}min", "Dec 15"], .heartRateVariability: ["48\u{00A0}ms", "Dec 15"]
                 ]
                 let expectedAtRest = [
-                    "Latest 7 hours 12 minutes, night to December 15. At 7 hours 12 minutes. 1 migraine marked.",
-                    "Latest 48 milliseconds, December 15. At 48 milliseconds. 1 migraine marked."
+                    "Latest 7 hours 12 minutes, night to December 15. At 7 hours 12 minutes.",
+                    "Latest 48 milliseconds, December 15. At 48 milliseconds."
                 ]
-                var actualLabels: [HealthBand.Quantity: [String?]] = [:]
-                var actualTimedWeather: [Bool] = []
-                var actualTimedHealth: [Bool] = []
-                var actualDomains: Set<ClosedRange<Date>> = []
+                let expectedDrawn: [OverlaidSeries] = [
+                    .weather(.pressure), .weather(.temperature), .weather(.humidity), .weather(.airQuality),
+                    .health(.sleep), .health(.heartRateVariability)
+                ]
+                let expectedChartAtRest = "Latest: Weather sea-level pressure 1009 hectopascals. Temperature 60 degrees Fahrenheit. "
+                    + "Relative humidity 50 percent. US Air Quality Index 30, good. Sleep 7 hours 12 minutes. "
+                    + "Heart rate variability 48 milliseconds. Then the forecast. 1 migraine marked."
+                var actualLabels: [HealthSeries.Quantity: [String?]] = [:]
+                var actualDrawn: [OverlaidSeries] = []
+                var actualDomains: [ClosedRange<Date>] = []
                 var actualAtRest: [String] = []
+                var actualChartAtRest: String?
                 var actualHeld: [String] = []
-                var actualStarts: [Date?] = []
+                var actualChartHeld: String?
+                var actualStart: Date?
 
                 let sut = HistoryView(optionalFeatures: [.allWeatherChart])
                 // The polls below run off the main actor, so they hold the inspection rather than the view.
@@ -144,48 +152,47 @@ struct HistoryViewAllWeatherHealthTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            let value = try view.find(viewWithAccessibilityIdentifier: "airQualityBand").accessibilityValue().string()
-                            guard value.contains("Then the forecast"), value.contains("marked") else {
+                            let air = try view.find(viewWithAccessibilityIdentifier: "airQualityKey").accessibilityValue().string()
+                            let chart = try view.find(viewWithAccessibilityIdentifier: "allWeatherChart").accessibilityValue().string()
+                            guard air.contains("Then the forecast"), chart.contains("marked") else {
                                 throw InspectionError.notSupported("Not drawn yet")
                             }
-                            _ = try view.find(viewWithAccessibilityIdentifier: "sleepBand")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "sleepKey")
                         }) != nil,
                         timeout: .seconds(10)
                     )
                     try await sut.inspection.inspect { view in
-                        for label in try view.findAll(HealthBandLabel.self).map({ try $0.actualView() }) {
-                            actualLabels[label.band.quantity] = [label.value, label.time]
+                        for entry in try view.find(SeriesKey.self).actualView().entries {
+                            if case .health(let quantity) = entry.series { actualLabels[quantity] = [entry.value, entry.time] }
                         }
-                        let weather = try view.findAll(WeatherBandChart.self).map { try $0.actualView() }
-                        let health = try view.findAll(HealthBandChart.self).map { try $0.actualView() }
-                        actualTimedWeather = weather.map(\.showsTimes)
-                        actualTimedHealth = health.map(\.showsTimes)
-                        actualDomains = Set(weather.map(\.span.domain) + health.map(\.span.domain))
-                        actualAtRest = try bands.suffix(2).map { try view.find(viewWithAccessibilityIdentifier: $0).accessibilityValue().string() }
-                        let sleep = try #require(health.first)
-                        sleep.scrub(.drag(midnight.addingTimeInterval(13 * 3_600 + 1_200)))
-                        sleep.scrub(.lift)
+                        let charts = try view.findAll(OverlaidChart.self).map { try $0.actualView() }
+                        actualDrawn = charts.flatMap(\.plot.drawn)
+                        actualDomains = charts.map(\.span.domain)
+                        actualAtRest = try keys.suffix(2).map { try view.find(viewWithAccessibilityIdentifier: $0).accessibilityValue().string() }
+                        actualChartAtRest = try view.find(viewWithAccessibilityIdentifier: "allWeatherChart").accessibilityValue().string()
+                        let chart = try #require(charts.first)
+                        chart.scrub(.drag(midnight.addingTimeInterval(13 * 3_600 + 1_200)))
+                        chart.scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        actualHeld = try bands.map { try view.find(viewWithAccessibilityIdentifier: $0).accessibilityValue().string() }
-                        try #require(view.findAll(HealthBandChart.self).last).actualView().adjust(.decrement)
+                        actualHeld = try keys.map { try view.find(viewWithAccessibilityIdentifier: $0).accessibilityValue().string() }
+                        actualChartHeld = try view.find(viewWithAccessibilityIdentifier: "allWeatherChart").accessibilityValue().string()
+                        try view.find(OverlaidChart.self).actualView().adjust(.decrement)
                     }
                     try await sut.inspection.inspect { view in
-                        actualStarts = try view.findAll(WeatherBandChart.self).map { try $0.actualView().selected?.interval.start }
-                            + view.findAll(HealthBandChart.self).map { try $0.actualView().selected?.interval.start }
+                        actualStart = try view.find(OverlaidChart.self).actualView().selected?.interval.start
                     }
                 }
 
                 #expect(actualLabels == expectedLabels)
-                #expect(actualTimedWeather == [false, false, false, false])
-                #expect(actualTimedHealth == [false, true])
+                #expect(actualDrawn == expectedDrawn)
                 #expect(actualDomains == [now.addingTimeInterval(-7 * 86_400) ... now.addingTimeInterval(3 * 86_400)])
                 #expect(actualAtRest == expectedAtRest)
-                #expect(actualHeld.first == "\(time) \(weatherAtOne) \(sleepAtOne) \(heartAtOne) No migraine started.")
-                #expect(actualHeld.dropFirst(4).first == "\(time) \(sleepAtOne) \(weatherAtOne) \(heartAtOne) No migraine started.")
-                #expect(actualHeld.last == "\(time) \(heartAtOne) \(weatherAtOne) \(sleepAtOne) No migraine started.")
-                #expect(actualHeld.allSatisfy { $0.contains(sleepAtOne) && $0.contains(heartAtOne) })
-                #expect(actualStarts == Array(repeating: midnight.addingTimeInterval(12 * 3_600), count: 6))
+                #expect(actualChartAtRest == expectedChartAtRest)
+                #expect(actualHeld.prefix(4).joined(separator: " ") == weatherAtOne)
+                #expect(actualHeld.suffix(2) == [sleepAtOne, heartAtOne])
+                #expect(actualChartHeld == "\(time) \(weatherAtOne) \(sleepAtOne) \(heartAtOne) No migraine started.")
+                #expect(actualStart == midnight.addingTimeInterval(12 * 3_600))
             }
         }
     }
@@ -274,7 +281,8 @@ struct HistoryViewAllWeatherHealthTests {
                 Container.announcementService.useProduction()
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
-                var actualBands: [HealthBand.Quantity] = []
+                var actualHealth: [HealthSeries.Quantity] = []
+                var actualKey: [OverlaidSeries] = []
                 var actualWeather: Int?
 
                 let sut = HistoryView(optionalFeatures: [.allWeatherChart])
@@ -287,30 +295,34 @@ struct HistoryViewAllWeatherHealthTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            let value = try view.find(viewWithAccessibilityIdentifier: "airQualityBand").accessibilityValue().string()
-                            guard value.contains("Then the forecast"), value.contains("marked") else {
+                            let air = try view.find(viewWithAccessibilityIdentifier: "airQualityKey").accessibilityValue().string()
+                            let chart = try view.find(viewWithAccessibilityIdentifier: "allWeatherChart").accessibilityValue().string()
+                            guard air.contains("Then the forecast"), chart.contains("marked") else {
                                 throw InspectionError.notSupported("Not drawn yet")
                             }
                         }) != nil,
                         timeout: .seconds(10)
                     )
                     try await ended.execute()
-                    if !answer.expectedBands.isEmpty {
+                    if !answer.expectedHealth.isEmpty {
                         try await wait(
                             until: (try? await inspection.inspect { view in
-                                _ = try view.find(HealthBandChart.self)
+                                _ = try view.find(viewWithAccessibilityIdentifier: "heartRateVariabilityKey")
                             }) != nil,
                             timeout: .seconds(10)
                         )
                     }
                     for _ in 0 ..< 20 { await Task.yield() }
                     try await sut.inspection.inspect { view in
-                        actualBands = try view.findAll(HealthBandChart.self).map { try $0.actualView().band.quantity }
-                        actualWeather = view.findAll(WeatherBandChart.self).count
+                        let plot = try view.find(OverlaidChart.self).actualView().plot
+                        actualHealth = plot.health.map(\.quantity)
+                        actualKey = try view.find(SeriesKey.self).actualView().entries.map(\.series)
+                        actualWeather = plot.weather.count
                     }
                 }
 
-                #expect(actualBands == answer.expectedBands)
+                #expect(actualHealth == answer.expectedHealth)
+                #expect(actualKey == WeatherSeries.Quantity.allCases.map { .weather($0) } + answer.expectedHealth.map { .health($0) })
                 #expect(actualWeather == 4)
             }
         }
@@ -416,7 +428,7 @@ struct HistoryViewAllWeatherHealthTests {
                 let testClock = TestClock()
                 Container.historyClock.register { AnyClock(testClock) }
                 var actualBefore: Int?
-                var actualBands: Int?
+                var actualAfter: Int?
                 var actualWeather: Int?
 
                 let sut = HistoryView(optionalFeatures: [.allWeatherChart])
@@ -429,8 +441,9 @@ struct HistoryViewAllWeatherHealthTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            let value = try view.find(viewWithAccessibilityIdentifier: "airQualityBand").accessibilityValue().string()
-                            guard value.contains("Then the forecast"), value.contains("marked") else {
+                            let air = try view.find(viewWithAccessibilityIdentifier: "airQualityKey").accessibilityValue().string()
+                            let chart = try view.find(viewWithAccessibilityIdentifier: "allWeatherChart").accessibilityValue().string()
+                            guard air.contains("Then the forecast"), chart.contains("marked") else {
                                 throw InspectionError.notSupported("Not drawn yet")
                             }
                         }) != nil,
@@ -440,20 +453,21 @@ struct HistoryViewAllWeatherHealthTests {
                     try await wait(until: (try? await testClock.checkSuspension()) == nil, timeout: .seconds(10))
                     await testClock.advance(by: .seconds(9))
                     try await sut.inspection.inspect { view in
-                        actualBefore = view.findAll(HealthBandChart.self).count
+                        actualBefore = try view.find(OverlaidChart.self).actualView().plot.health.count
                     }
                     await testClock.advance(by: .seconds(1))
                     try await cancelled.execute()
                     try? answer.send()
                     for _ in 0 ..< 20 { await Task.yield() }
                     try await sut.inspection.inspect { view in
-                        actualBands = view.findAll(HealthBandChart.self).count
-                        actualWeather = view.findAll(WeatherBandChart.self).count
+                        let plot = try view.find(OverlaidChart.self).actualView().plot
+                        actualAfter = plot.health.count
+                        actualWeather = plot.weather.count
                     }
                 }
 
                 #expect(actualBefore == 0)
-                #expect(actualBands == 0)
+                #expect(actualAfter == 0)
                 #expect(actualWeather == 4)
             }
         }
@@ -566,11 +580,12 @@ struct HistoryViewAllWeatherHealthTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            let value = try view.find(viewWithAccessibilityIdentifier: "airQualityBand").accessibilityValue().string()
-                            guard value.contains("Then the forecast"), value.contains("marked") else {
+                            let air = try view.find(viewWithAccessibilityIdentifier: "airQualityKey").accessibilityValue().string()
+                            let chart = try view.find(viewWithAccessibilityIdentifier: "allWeatherChart").accessibilityValue().string()
+                            guard air.contains("Then the forecast"), chart.contains("marked") else {
                                 throw InspectionError.notSupported("Not drawn yet")
                             }
-                            _ = try view.find(viewWithAccessibilityIdentifier: "sleepBand")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "sleepKey")
                         }) != nil,
                         timeout: .seconds(10)
                     )
@@ -583,7 +598,7 @@ struct HistoryViewAllWeatherHealthTests {
                                 guard try view.find(AllWeatherPanel.self).actualView().charts.period == period else {
                                     throw InspectionError.notSupported("Another period")
                                 }
-                                _ = try view.find(viewWithAccessibilityIdentifier: "heartRateVariabilityBand")
+                                _ = try view.find(viewWithAccessibilityIdentifier: "heartRateVariabilityKey")
                             }) != nil,
                             timeout: .seconds(10)
                         )
@@ -612,7 +627,7 @@ struct HistoryViewAllWeatherHealthTests {
 
     // The person turned the app's use of Health off, or Health can't be read now: what was shown before goes.
     @Test(arguments: [AllWeatherHealthAnswer.nothing, .failure])
-    func aLaterReadWithoutValuesDropsTheBands(answer: AllWeatherHealthAnswer) async throws {
+    func aLaterReadWithoutValuesDropsThem(answer: AllWeatherHealthAnswer) async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -710,11 +725,12 @@ struct HistoryViewAllWeatherHealthTests {
                 try await ViewHosting.host(hosted) {
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            let value = try view.find(viewWithAccessibilityIdentifier: "airQualityBand").accessibilityValue().string()
-                            guard value.contains("Then the forecast"), value.contains("marked") else {
+                            let air = try view.find(viewWithAccessibilityIdentifier: "airQualityKey").accessibilityValue().string()
+                            let chart = try view.find(viewWithAccessibilityIdentifier: "allWeatherChart").accessibilityValue().string()
+                            guard air.contains("Then the forecast"), chart.contains("marked") else {
                                 throw InspectionError.notSupported("Not drawn yet")
                             }
-                            _ = try view.find(viewWithAccessibilityIdentifier: "sleepBand")
+                            _ = try view.find(viewWithAccessibilityIdentifier: "sleepKey")
                         }) != nil,
                         timeout: .seconds(10)
                     )
@@ -727,14 +743,14 @@ struct HistoryViewAllWeatherHealthTests {
                         try await wait(
                             until: (try? await inspection.inspect { view in
                                 guard try view.find(AllWeatherPanel.self).actualView().charts.period == period,
-                                      view.findAll(HealthBandChart.self).isEmpty
-                                else { throw InspectionError.notSupported("The bands before still show") }
+                                      try view.find(OverlaidChart.self).actualView().plot.health.isEmpty
+                                else { throw InspectionError.notSupported("The Health data before still shows") }
                             }) != nil,
                             timeout: .seconds(10)
                         )
                     }
                     try await sut.inspection.inspect { view in
-                        actualWeather = view.findAll(WeatherBandChart.self).count
+                        actualWeather = try view.find(OverlaidChart.self).actualView().plot.weather.count
                     }
                 }
 
@@ -766,7 +782,7 @@ enum AllWeatherHealthAnswer: CaseIterable, Sendable {
         }
     }
 
-    var expectedBands: [HealthBand.Quantity] {
+    var expectedHealth: [HealthSeries.Quantity] {
         switch self {
         case .nothing, .failure, .cancellation: []
         case .sleepUnread: [.heartRateVariability]

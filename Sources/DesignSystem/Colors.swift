@@ -43,6 +43,16 @@ extension ColorToken {
     package static let amberTint = ColorToken(light: 0xF8EDD6, dark: 0x2E2914)
     /// The span of a chart that holds a forecast.
     package static let chartForecastSpan = ColorToken(light: 0xE6EAF0, dark: 0x1C2638)
+    /// The temperature on a chart of several series.
+    package static let chartTemperature = ColorToken(light: 0xA87B00, dark: 0xA98A30)
+    /// The relative humidity on a chart of several series.
+    package static let chartHumidity = ColorToken(light: 0x0092A0, dark: 0x4BE8E8)
+    /// The air quality on a chart of several series.
+    package static let chartAirQuality = ColorToken(light: 0x4F6B00, dark: 0x9AE06E)
+    /// Sleep on a chart of several series.
+    package static let chartSleep = ColorToken(light: 0x8A6FE0, dark: 0x7E6BE0)
+    /// Heart rate variability on a chart of several series.
+    package static let chartHeartRateVariability = ColorToken(light: 0xD6336F, dark: 0xC75B85)
     /// A mark on a chart that stands for a headache.
     package static let chartMarkerHeadache = ColorToken(light: 0x6A1B9A, dark: 0xCE93D8)
     /// A mark on a chart that stands for joint pain.
@@ -94,6 +104,23 @@ extension Color {
     // the forecast reads apart from what was recorded by more than its dashes.
     /// The span of a chart that holds a forecast.
     public static let chartForecastSpan = Color(.chartForecastSpan)
+}
+
+// A color for each series drawn over the pressure's front blue on one plot. They part from each other and
+// from the pain marks by lightness as well as hue, so the pairs a color-blind person confuses still
+// differ, and each series carries a symbol too. Each passes 3:1 as a graphic on the surface and on the
+// forecast's span (ColorTokenTests); none is for text.
+extension Color {
+    /// The temperature on a chart of several series.
+    public static let chartTemperature = Color(.chartTemperature)
+    /// The relative humidity on a chart of several series.
+    public static let chartHumidity = Color(.chartHumidity)
+    /// The air quality on a chart of several series.
+    public static let chartAirQuality = Color(.chartAirQuality)
+    /// Sleep on a chart of several series.
+    public static let chartSleep = Color(.chartSleep)
+    /// Heart rate variability on a chart of several series.
+    public static let chartHeartRateVariability = Color(.chartHeartRateVariability)
 }
 
 // A shade for each other kind of pain the history marks, apart from the migraines' signal red, the

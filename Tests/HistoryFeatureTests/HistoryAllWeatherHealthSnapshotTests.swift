@@ -23,7 +23,7 @@ import ViewInspector
 import WeatherHistory
 @testable import HistoryFeature
 
-// The person's sleep and heart rate variability under the weather on the chart of all the weather, on an
+// The person's sleep and heart rate variability along the foot of the weather on the chart of all the weather, on an
 // iPhone: a week with a night and a day missing, at rest and with the hour of a migraine held, in light
 // and dark at the smallest, the default and the largest accessibility text size; a month; and the whole
 // history by the week. The weather's curves are HistoryAllWeatherSnapshotTests', which pins the chart
@@ -44,6 +44,9 @@ struct HistoryAllWeatherHealthSnapshotTests {
         (.weekHeld, .darkAccessibility5),
         (.weekAtRest, .lightLarge),
         (.weekAtRest, .darkLarge),
+        (.weekForward, .lightLarge),
+        (.weekForward, .darkLarge),
+        (.weekSleepForward, .lightLarge),
         (.weekNoReading, .lightLarge),
         (.monthAtRest, .lightLarge),
         (.monthHeld, .lightLarge),
@@ -216,14 +219,14 @@ struct HistoryAllWeatherHealthSnapshotTests {
                     timeout: .seconds(60)
                 )
             }
-            // The bands of the period picked, and over the week the air's forecast, which is drawn last.
+            // The key of the period picked, and over the week the air's forecast, which is drawn last.
             try await wait(
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
                     let panel = try view.find(AllWeatherPanel.self)
                     guard try panel.actualView().charts.period == scene.period else { throw InspectionError.notSupported("Another period") }
-                    _ = try panel.find(viewWithAccessibilityIdentifier: "heartRateVariabilityBand")
-                    let air = try panel.find(viewWithAccessibilityIdentifier: "airQualityBand").accessibilityValue().string()
+                    _ = try panel.find(viewWithAccessibilityIdentifier: "heartRateVariabilityKey")
+                    let air = try panel.find(viewWithAccessibilityIdentifier: "airQualityKey").accessibilityValue().string()
                     guard scene.period != .week || air.contains("orecast") else { throw InspectionError.notSupported("No forecast yet") }
                 }) != nil,
                 timeout: .seconds(60)
@@ -242,6 +245,19 @@ struct HistoryAllWeatherHealthSnapshotTests {
                     timeout: .seconds(60)
                 )
             }
+            if let forward = scene.forward {
+                try await inspection.inspect { view in
+                    try view.find(viewWithAccessibilityIdentifier: forward.identifier).button().tap()
+                }
+                try await wait(
+                    until: (try? await inspection.inspect { view in
+                        guard try view.find(OverlaidChart.self).actualView().forward == forward else {
+                            throw InspectionError.notSupported("Not forward yet")
+                        }
+                    }) != nil,
+                    timeout: .seconds(60)
+                )
+            }
 
             assertBazelSnapshot(
                 of: controller,
@@ -253,7 +269,8 @@ struct HistoryAllWeatherHealthSnapshotTests {
                         traits.userInterfaceStyle = UIUserInterfaceStyle(look.colorScheme)
                     }
                 ),
-                named: "\(scene)-\(look)"
+                named: "\(scene)-\(look)",
+                redrawsSymbols: true
             )
         }
     }
@@ -265,6 +282,10 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
     case weekAtRest
     /// The hour of a migraine held.
     case weekHeld
+    /// The week at rest with the temperature brought forward.
+    case weekForward
+    /// The week at rest with the sleep brought forward.
+    case weekSleepForward
     /// An hour of the day with no night and no heart rate variability held.
     case weekNoReading
     /// The month, no moment selected.
@@ -280,7 +301,7 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
 
     var period: HistoryPeriod {
         switch self {
-        case .weekAtRest, .weekHeld, .weekNoReading: .week
+        case .weekAtRest, .weekHeld, .weekForward, .weekSleepForward, .weekNoReading: .week
         case .monthAtRest, .monthHeld: .month
         case .allAtRest, .allHeld: .all
         }
@@ -295,10 +316,19 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
         }
     }
 
+    /// The series brought forward, as a tap on its entry in the key does.
+    var forward: OverlaidSeries? {
+        switch self {
+        case .weekForward: .weather(.temperature)
+        case .weekSleepForward: .health(.sleep)
+        case .weekAtRest, .weekHeld, .weekNoReading, .monthAtRest, .monthHeld, .allAtRest, .allHeld: nil
+        }
+    }
+
     /// The moment held, in seconds since 1970, or nil at rest.
     var moment: Double? {
         switch self {
-        case .weekAtRest, .monthAtRest, .allAtRest: nil
+        case .weekAtRest, .weekForward, .weekSleepForward, .monthAtRest, .allAtRest: nil
         // 3:42 PM on December 14.
         case .weekHeld: 1_797_262_920
         // 8:00 PM on December 11, more than a day after the night of the 10th.

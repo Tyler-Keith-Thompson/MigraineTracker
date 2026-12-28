@@ -1,10 +1,10 @@
 import Foundation
 import HealthTimelineModule
 
-/// One band of the person's Health data under the weather's on the chart of all the weather: a bar a
-/// night or a level a day, or a week's mean of either.
-struct HealthBand {
-    /// What the band draws.
+/// One kind of the person's Health data on the chart of all the weather: a bar a night or a level a day,
+/// or a week's mean of either.
+struct HealthSeries {
+    /// What the marks measure.
     let quantity: Quantity
     /// The nights and days it is drawn from.
     let timeline: HealthTimeline
@@ -27,24 +27,31 @@ struct HealthBand {
         }
     }
 
-    /// The values the vertical axis spans: a night's hours from zero, as a bar's height is read from its
-    /// foot, and the heart rate variability's own range with room either side, as the weather's lines have.
-    var values: ClosedRange<Double> {
-        switch quantity {
-        case .sleep: 0 ... (marks.map(\.value).max() ?? 1) * 1.1
-        case .heartRateVariability: points.paddedRange
+    // A night from zero, as a bar's height is read from its foot; the heart rate variability, a level
+    // with no foot, from its own lowest.
+    /// The values the series spans on the plot: from zero to the longest night, or from the lowest heart
+    /// rate variability to the highest; nil while there is no mark.
+    var extremes: ClosedRange<Double>? {
+        let values = marks.map(\.value)
+        guard let low = values.min(), let high = values.max() else { return nil }
+        return switch quantity {
+        case .sleep: 0 ... max(high, 0)
+        case .heartRateVariability: low ... high
         }
     }
 
-    // A whole hour under the longest night rather than its own length: "7 h" is read at a glance, and
-    // the label says a night to the minute.
-    /// The values the vertical axis writes: zero and the last whole hour the longest night reached, or its
-    /// tenths under an hour; the lowest and the highest heart rate variability.
-    func axisValues(locale: Locale) -> [Double] {
-        guard let low = marks.map(\.value).min(), let high = marks.map(\.value).max() else { return [] }
-        switch quantity {
-        case .sleep: return [0, high >= 1 ? high.rounded(.down) : high]
-        case .heartRateVariability: return quantity.axisLabel(low, locale: locale) == quantity.axisLabel(high, locale: locale) ? [low] : [low, high]
+    // Held to the plot's own times, as Swift Charts draws past them, and the marks can be a reading
+    // older than the axis while the screen reads them again. A level stands in from its day's ends, and
+    // a week's bar from its week's, or a run of them would read as one line or one shape.
+    /// Each mark's part of a plot over `domain`, and its value.
+    func bars(within domain: ClosedRange<Date>) -> [Bar] {
+        marks.compactMap { mark in
+            guard let drawn = mark.drawn?.intersection(with: DateInterval(start: domain.lowerBound, end: domain.upperBound)),
+                  drawn.duration > 0
+            else { return nil }
+            let standsAlone = timeline.grain == .day && quantity == .sleep
+            let inset = standsAlone ? 0 : drawn.duration / 10
+            return Bar(start: drawn.start.addingTimeInterval(inset), end: drawn.end.addingTimeInterval(-inset), value: mark.value)
         }
     }
 
@@ -52,52 +59,43 @@ struct HealthBand {
     var points: [TimelineChart.Point] {
         marks.map { TimelineChart.Point(time: $0.days.start, value: $0.value) }
     }
+
+    /// One night's or week's bar, or one day's or week's level.
+    struct Bar: Equatable {
+        let start: Date
+        let end: Date
+        let value: Double
+    }
 }
 
-extension HealthBand {
-    /// What a band draws, in the order the bands stand under the weather's.
+extension HealthSeries {
+    /// What the marks measure, in the order the key names them after the weather's.
     enum Quantity: CaseIterable, Hashable {
         /// Hours asleep.
         case sleep
         /// Heart rate variability.
         case heartRateVariability
 
-        /// The band's name, as its label writes it and VoiceOver says it.
+        /// The series' name, as the key writes it and VoiceOver says it.
         var title: String {
             switch self {
             case .sleep: "Sleep"
             case .heartRateVariability: "Heart rate variability"
             }
         }
-
-        /// The accessibility identifier tests find the band by.
-        var identifier: String {
-            switch self {
-            case .sleep: "sleepBand"
-            case .heartRateVariability: "heartRateVariabilityBand"
-            }
-        }
     }
 }
 
 extension HistoryHealth {
-    /// The bands of the kinds that have something to draw, top to bottom, while the charts show
-    /// `period`; none for another period's.
-    func bands(over period: HistoryPeriod) -> [HealthBand] {
+    /// The kinds that have something to draw, while the charts show `period`; none for another
+    /// period's.
+    func series(over period: HistoryPeriod) -> [HealthSeries] {
         guard period == self.period else { return [] }
-        return HealthBand.Quantity.allCases.map { HealthBand(quantity: $0, timeline: timeline) }.filter { !$0.marks.isEmpty }
+        return HealthSeries.Quantity.allCases.map { HealthSeries(quantity: $0, timeline: timeline) }.filter { !$0.marks.isEmpty }
     }
 }
 
-extension HealthBand.Quantity {
-    /// How the vertical axis writes `value`: "7 h", "0.5 h", or "48".
-    func axisLabel(_ value: Double, locale: Locale) -> String {
-        switch self {
-        case .sleep: "\(value.formatted(.number.precision(.fractionLength(0 ... 1)).locale(locale)))\u{00A0}h"
-        case .heartRateVariability: value.digits(locale)
-        }
-    }
-
+extension HealthSeries.Quantity {
     /// `value` with its unit: "7 h 12 min", "48 ms".
     func written(_ value: Double, locale: Locale) -> String {
         switch self {

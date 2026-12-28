@@ -24,13 +24,11 @@ struct ChartHeader: View {
                 .accessibilityAddTraits(.isHeader)
             if let reading {
                 VStack(alignment: .leading, spacing: spacing) {
-                    if let value = reading.value {
-                        Text(value)
-                            .font(.screenTitle.monospacedDigit())
-                            .foregroundStyle(Color.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("chartHeaderValue")
-                    }
+                    Text(reading.value)
+                        .font(.screenTitle.monospacedDigit())
+                        .foregroundStyle(Color.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("chartHeaderValue")
                     Text(reading.time)
                         .font(.footnoteRegular.monospacedDigit())
                         .foregroundStyle(Color.inkMuted)
@@ -49,9 +47,8 @@ struct ChartHeader: View {
 extension ChartHeader {
     /// What the header shows under its title.
     struct Reading: Equatable {
-        /// The value with its unit: "29.92 inHg", "Forecast: 29.80 inHg", "68°F", "No reading"; nil
-        /// over the bands of all the weather, whose labels say each one's own.
-        let value: String?
+        /// The value with its unit: "29.92 inHg", "Forecast: 29.80 inHg", "68°F", "No reading".
+        let value: String
         /// When it was: "Latest: Dec 15, 2026, 3:00 – 4:00 PM", or the moment selected's span.
         let time: String
     }

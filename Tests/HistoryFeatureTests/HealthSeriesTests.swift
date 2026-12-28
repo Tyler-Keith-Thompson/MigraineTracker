@@ -8,10 +8,11 @@ import Testing
 @testable import HistoryFeature
 @testable import PressureTimelineModule
 
-// The words, the axis and the marks of a band of sleep or heart rate variability, without a screen.
+// The words, the marks and the bars of the sleep and the heart rate variability on the chart of all the
+// weather, without a screen.
 // Midnight is the start of Saturday, December 19, 2026, in UTC, and now is 3:00 PM that day.
 @Suite
-struct HealthBandTests {
+struct HealthSeriesTests {
     @Test func aNightAndADayAreWrittenAndSpokenWithTheirDates() throws {
         let midnight = Date(timeIntervalSince1970: 1_797_638_400)
         let utc = try #require(TimeZone(identifier: "UTC"))
@@ -35,20 +36,20 @@ struct HealthBandTests {
             unit: .hectopascals, entries: [], locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: utc,
             barometerIsOnThisDevice: true, deviceName: "iPhone", filter: .all, logHoldsOtherKinds: false
         )
-        let bands = health.bands(over: .week)
-        let sleep = try #require(bands.first)
-        let heart = try #require(bands.last)
+        let series = health.series(over: .week)
+        let sleep = try #require(series.first)
+        let heart = try #require(series.last)
 
-        #expect(bands.map(\.quantity) == [.sleep, .heartRateVariability])
+        #expect(series.map(\.quantity) == [.sleep, .heartRateVariability])
         #expect(sut.value(of: sleep, at: nil) == "7\u{00A0}h 12\u{00A0}min")
-        #expect(sut.time(of: sleep, at: nil) == "night to Dec 19")
+        #expect(sut.time(of: sleep, at: nil) == "Dec 19")
         #expect(sut.value(of: heart, at: moment) == "48\u{00A0}ms")
         #expect(sut.time(of: heart, at: moment) == "Dec 19")
         #expect(sut.spoken(sleep, at: moment) == "Sleep 7 hours 12 minutes, night to December 19.")
         #expect(sut.spoken(heart, at: moment) == "Heart rate variability 48 milliseconds, December 19.")
         #expect(sut.summary(of: sleep) == "Latest 7 hours 12 minutes, night to December 19. From 5 hours to 7 hours 12 minutes.")
         #expect(sut.summary(of: heart) == "Latest 48 milliseconds, December 19. At 48 milliseconds.")
-        #expect(health.bands(over: .month).isEmpty)
+        #expect(health.series(over: .month).isEmpty)
     }
 
     // The names' order and words are the locale's, and the hour of day the day turns at the zone's: the night
@@ -66,9 +67,9 @@ struct HealthBandTests {
             unit: .hectopascals, entries: [], locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: zone,
             barometerIsOnThisDevice: true, deviceName: "iPhone", filter: .all, logHoldsOtherKinds: false
         )
-        let sleep = try #require(health.bands(over: .week).first)
+        let sleep = try #require(health.series(over: .week).first)
 
-        #expect(sut.time(of: sleep, at: nil) == "night to 18 Dec")
+        #expect(sut.time(of: sleep, at: nil) == "18 Dec")
     }
 
     @Test func aMomentWithNoNightAndNoDaysReadingSaysSo() throws {
@@ -89,11 +90,11 @@ struct HealthBandTests {
             unit: .hectopascals, entries: [], locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: utc,
             barometerIsOnThisDevice: true, deviceName: "iPhone", filter: .all, logHoldsOtherKinds: false
         )
-        let bands = health.bands(over: .week)
+        let series = health.series(over: .week)
 
-        #expect(bands.map { sut.value(of: $0, at: moment) } == ["No reading", "No reading"])
-        #expect(bands.map { sut.time(of: $0, at: moment) } == [nil, nil])
-        #expect(bands.map { sut.spoken($0, at: moment) } == ["Sleep, no reading.", "Heart rate variability, no reading."])
+        #expect(series.map { sut.value(of: $0, at: moment) } == ["No reading", "No reading"])
+        #expect(series.map { sut.time(of: $0, at: moment) } == [nil, nil])
+        #expect(series.map { sut.spoken($0, at: moment) } == ["Sleep, no reading.", "Heart rate variability, no reading."])
     }
 
     // By the week over a hundred days: 6 and 8 hours in the week of the 6th, and this week's one night
@@ -121,14 +122,15 @@ struct HealthBandTests {
             unit: .hectopascals, entries: [], locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: utc,
             barometerIsOnThisDevice: true, deviceName: "iPhone", filter: .all, logHoldsOtherKinds: false
         )
-        let bands = health.bands(over: .all)
-        let sleep = try #require(bands.first)
-        let heart = try #require(bands.last)
+        let series = health.series(over: .all)
+        let sleep = try #require(series.first)
+        let heart = try #require(series.last)
 
         // The interval style writes thin spaces about its dash.
         #expect(sut.value(of: sleep, at: moment) == "7\u{00A0}h")
-        #expect(sut.time(of: sleep, at: moment) == "average a night, Dec 6\u{2009}–\u{2009}12, 2026")
-        #expect(sut.time(of: heart, at: nil) == "average a day, Dec 13\u{2009}–\u{2009}19, 2026")
+        #expect(sut.time(of: sleep, at: moment) == "average, Dec 6\u{2009}–\u{2009}12")
+        #expect(sut.time(of: heart, at: nil) == "average, Dec 13\u{2009}–\u{2009}19")
+        #expect(sut.spoken(sleep, at: moment) == "Sleep 7 hours, average a night, December 6\u{2009}–\u{2009}12, 2026.")
         #expect(sut.spoken(heart, at: moment) == "Heart rate variability 70 milliseconds, average a day, December 6\u{2009}–\u{2009}12, 2026.")
     }
 
@@ -139,16 +141,17 @@ struct HealthBandTests {
     func aSleepIsWrittenToTheMinute(hours: Double, expectedWritten: String, expectedSpoken: String) {
         let locale = Locale(identifier: "en_US")
 
-        #expect(HealthBand.Quantity.sleep.written(hours, locale: locale) == expectedWritten)
-        #expect(HealthBand.Quantity.sleep.spoken(hours, locale: locale) == expectedSpoken)
+        #expect(HealthSeries.Quantity.sleep.written(hours, locale: locale) == expectedWritten)
+        #expect(HealthSeries.Quantity.sleep.spoken(hours, locale: locale) == expectedSpoken)
     }
 
-    // Sleep from zero to a little over the longest night, writing zero and the last whole hour under it;
-    // heart rate variability from its own lowest to its highest, or its one value.
-    @Test(arguments: [([7.6, 6], ["0\u{00A0}h", "7\u{00A0}h"], ["60", "76"]), ([0.5], ["0\u{00A0}h", "0.5\u{00A0}h"], ["5"])])
-    func theAxisWritesTheEndsOfEachBand(hours: [Double], expectedSleep: [String], expectedHeart: [String]) throws {
+    // Sleep from zero, as a bar's height is read from its foot; the heart rate variability from its own
+    // lowest to its highest.
+    @Test(arguments: [([7.6, 6], 0 ... 7.6, 60 ... 76), ([0.5], 0 ... 0.5, 5 ... 5)])
+    func theExtremesAreZeroToTheLongestNightAndTheLowestToTheHighestVariability(
+        hours: [Double], expectedSleep: ClosedRange<Double>, expectedHeart: ClosedRange<Double>
+    ) throws {
         let midnight = Date(timeIntervalSince1970: 1_797_638_400)
-        let locale = Locale(identifier: "en_US")
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
         let span = DateInterval(start: midnight.addingTimeInterval(-6 * 86_400), end: midnight.addingTimeInterval(15 * 3_600))
@@ -158,19 +161,60 @@ struct HealthBandTests {
         }
         let timeline = HealthTimeline(HealthSamples([.sleep: recorded, .heartRateVariability: recorded]), over: span, calendar: calendar)
 
-        let sleep = HealthBand(quantity: .sleep, timeline: timeline)
-        let heart = HealthBand(quantity: .heartRateVariability, timeline: timeline)
+        let sleep = HealthSeries(quantity: .sleep, timeline: timeline)
+        let heart = HealthSeries(quantity: .heartRateVariability, timeline: timeline)
 
-        #expect(sleep.axisValues(locale: locale).map { HealthBand.Quantity.sleep.axisLabel($0, locale: locale) } == expectedSleep)
-        #expect(heart.axisValues(locale: locale).map { HealthBand.Quantity.heartRateVariability.axisLabel($0, locale: locale) } == expectedHeart)
-        #expect(sleep.values.lowerBound == 0)
-        #expect(sleep.values.upperBound > hours.max() ?? 0)
-        #expect(heart.values.contains((hours.min() ?? 0) * 10) && heart.values.contains((hours.max() ?? 0) * 10))
+        #expect(sleep.extremes == expectedSleep)
+        #expect(heart.extremes == expectedHeart)
+    }
+
+    // Nights of 6 hours on the 17th and the 19th and none on the 18th: two bars from when each began to
+    // when it ended, and nothing between, never a bar at zero. A level stands in a tenth of its day from
+    // the day's ends, today's from now.
+    @Test func aMissingNightOrDayIsAGapRatherThanZero() throws {
+        let midnight = Date(timeIntervalSince1970: 1_797_638_400)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let span = DateInterval(start: midnight.addingTimeInterval(-6 * 86_400), end: midnight.addingTimeInterval(15 * 3_600))
+        let earlier = midnight.addingTimeInterval(-2 * 86_400)
+        let recorded = [earlier, midnight].map { HealthSample(start: $0, end: $0.addingTimeInterval(6 * 3_600), value: 50) }
+        let timeline = HealthTimeline(HealthSamples([.sleep: recorded, .heartRateVariability: recorded]), over: span, calendar: calendar)
+        let expectedSleep = [
+            HealthSeries.Bar(start: earlier, end: earlier.addingTimeInterval(6 * 3_600), value: 6),
+            HealthSeries.Bar(start: midnight, end: midnight.addingTimeInterval(6 * 3_600), value: 6)
+        ]
+        let expectedHeart = [
+            HealthSeries.Bar(start: earlier.addingTimeInterval(8_640), end: earlier.addingTimeInterval(9 * 8_640), value: 50),
+            HealthSeries.Bar(start: midnight.addingTimeInterval(5_400), end: midnight.addingTimeInterval(9 * 5_400), value: 50)
+        ]
+
+        let sleep = HealthSeries(quantity: .sleep, timeline: timeline)
+        let heart = HealthSeries(quantity: .heartRateVariability, timeline: timeline)
+
+        #expect(sleep.bars(within: span.start ... span.end) == expectedSleep)
+        #expect(heart.bars(within: span.start ... span.end) == expectedHeart)
+        #expect(sleep.points.map(\.value) == [6, 6])
+    }
+
+    // The plot can start after a night began, or after it ended, as when an older reading is still shown.
+    @Test func aBarIsCutToThePlotsTimesAndOneOutsideThemIsLeftOut() throws {
+        let midnight = Date(timeIntervalSince1970: 1_797_638_400)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let span = DateInterval(start: midnight.addingTimeInterval(-6 * 86_400), end: midnight.addingTimeInterval(15 * 3_600))
+        let night = HealthSample(start: midnight, end: midnight.addingTimeInterval(6 * 3_600), value: 1)
+
+        let sut = HealthSeries(quantity: .sleep, timeline: HealthTimeline(HealthSamples([.sleep: [night]]), over: span, calendar: calendar))
+
+        #expect(sut.bars(within: midnight.addingTimeInterval(7_200) ... span.end) == [
+            HealthSeries.Bar(start: midnight.addingTimeInterval(7_200), end: midnight.addingTimeInterval(6 * 3_600), value: 6)
+        ])
+        #expect(sut.bars(within: midnight.addingTimeInterval(6 * 3_600) ... span.end).isEmpty)
     }
 
     // The span starts at noon on the 17th: the night that ended that morning is told there and not drawn, and
-    // alone it makes no band.
-    @Test func aNightBeforeTheSpanMakesNoBand() throws {
+    // alone it makes no series.
+    @Test func aNightBeforeTheSpanMakesNoSeries() throws {
         let midnight = Date(timeIntervalSince1970: 1_797_638_400)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
@@ -181,6 +225,6 @@ struct HealthBandTests {
         let sut = HistoryHealth(period: .day, timeline: timeline)
 
         #expect(timeline.night(at: span.start) != nil)
-        #expect(sut.bands(over: .day).isEmpty)
+        #expect(sut.series(over: .day).isEmpty)
     }
 }

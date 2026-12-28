@@ -7,7 +7,7 @@ import os
 import PressureTimelineModule
 import SwiftUI
 
-/// The nights of sleep and days of heart rate variability shown under the weather on the chart of all
+/// The nights of sleep and days of heart rate variability shown with the weather on the chart of all
 /// the weather, and the period they were read for. Kept nowhere but in the screen's state.
 struct HistoryHealth: Equatable {
     /// The period they were read for.
@@ -58,7 +58,7 @@ struct HistoryHealth: Equatable {
     struct Request: Equatable {
         /// The period the charts cover.
         let period: HistoryPeriod
-        /// The times the bands span, up to now.
+        /// The times the charts span, up to now.
         let span: DateInterval
         /// The person's calendar, in their time zone.
         let calendar: Calendar

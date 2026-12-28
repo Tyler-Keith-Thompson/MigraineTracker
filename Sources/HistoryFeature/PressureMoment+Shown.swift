@@ -20,9 +20,9 @@ extension PressureMoment {
         return readings.first { $0.source == source }
     }
 
-    /// The value of the condition a band of all the weather draws, as ``shownReading(of:)-(ConditionTimeline.Condition)``
+    /// The value of the condition a line of all the weather measures, as ``shownReading(of:)-(ConditionTimeline.Condition)``
     /// gives it; nil for the pressure's.
-    func shownReading(of quantity: WeatherBand.Quantity) -> ConditionReading? {
+    func shownReading(of quantity: WeatherSeries.Quantity) -> ConditionReading? {
         conditions.first { quantity.draws($0.condition) }.flatMap { shownReading(of: $0.condition) }
     }
 }

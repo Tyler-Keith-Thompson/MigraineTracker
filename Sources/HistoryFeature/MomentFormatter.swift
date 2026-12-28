@@ -31,6 +31,13 @@ struct MomentFormatter {
     /// the words, with every kind shown, name pain in general.
     let logHoldsOtherKinds: Bool
 
+    /// The calendar in the screen's time zone, whose days the times fall in.
+    private var localCalendar: Calendar {
+        var calendar = calendar
+        calendar.timeZone = timeZone
+        return calendar
+    }
+
     // A span rather than its start alone: a point stands for all of its bucket, which may be a
     // minute or several days, and its length says how precise the callout is.
     /// When `moment` starts and ends: "Dec 15, 2026, 3:00 – 4:00 PM", or the days alone for a
@@ -68,6 +75,10 @@ struct MomentFormatter {
         let day = interval.start.formatted(
             Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone).month(.abbreviated).day()
         )
+        guard localCalendar.isDate(interval.start, inSameDayAs: interval.end) else {
+            // An interval's style would write both dates again, though the hours past midnight say it.
+            return "\(day), \(interval.start.formatted(timeOfDay)) – \(interval.end.formatted(timeOfDay))"
+        }
         let hours = (interval.start ..< interval.end).formatted(
             Date.IntervalFormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
         )
@@ -189,37 +200,39 @@ struct MomentFormatter {
         return ([time(of: moment, spoken: true) + "."] + readings + conditions + [ending]).joined(separator: " ")
     }
 
-    /// What a band of all the weather shows at the moment: "29.92 inHg", "68°F", the forecast's in a
-    /// moment still to come, "Forecast: 52°F", or "No reading".
-    func value(of quantity: WeatherBand.Quantity, at moment: PressureMoment) -> String {
+    // Without the word "Forecast", which the header over the chart says once for every value.
+    /// What the key under all the weather shows of a series at the moment: "29.92 inHg", "68°F", the
+    /// forecast's in a moment still to come, or "No reading".
+    func value(of quantity: WeatherSeries.Quantity, at moment: PressureMoment) -> String {
         switch quantity {
-        case .pressure: moment.shownPressure.map(pressure(of:)) ?? "No reading"
-        case .temperature, .humidity, .airQuality: moment.shownReading(of: quantity).map(value(of:)) ?? "No reading"
+        case .pressure:
+            guard let pressure = moment.shownPressure?.pressure?.formatted(pressureStyle) else { return "No reading" }
+            return "\(pressure.digits) \(pressure.symbol)"
+        case .temperature, .humidity, .airQuality:
+            guard let reading = moment.shownReading(of: quantity), let value = reading.value else { return "No reading" }
+            return reading.condition.written(value, locale: locale)
         }
     }
 
-    // The band's own value first, so stepping along one band reads its line, and the others after it,
-    // as every chart's value says the whole moment.
-    /// The moment as VoiceOver says it on a band of all the weather: when it was, the band's own
-    /// value, the other bands', and what started in it: "December 15, 2026, 3:00 – 4:00 PM.
-    /// Temperature 68 degrees Fahrenheit. Weather sea-level pressure 29.92 inches of mercury. Relative
-    /// humidity 64 percent. US Air Quality Index 42, good. No migraine started."; and before what
-    /// started, the value of each band of `health` shown under the weather's.
-    func spokenWeather(_ moment: PressureMoment, startingWith quantity: WeatherBand.Quantity, health: [HealthBand]) -> String {
-        let quantities = [quantity] + WeatherBand.Quantity.allCases.filter { $0 != quantity }
-        return spoken(moment, saying: quantities.map { spoken($0, at: moment) } + health.map { spoken($0, at: moment) })
+    /// The moment as VoiceOver says it on the chart of all the weather: when it was, each line's value,
+    /// those of `health`, and what started in it: "December 15, 2026, 3:00 – 4:00 PM. Weather sea-level
+    /// pressure 29.92 inches of mercury. Temperature 68 degrees Fahrenheit. Relative humidity 64
+    /// percent. US Air Quality Index 42, good. Sleep 7 hours 12 minutes, night to December 15. No
+    /// migraine started."
+    func spokenWeather(_ moment: PressureMoment, health: [HealthSeries]) -> String {
+        spoken(moment, saying: WeatherSeries.Quantity.allCases.map { spoken($0, at: moment) } + health.map { spoken($0, at: moment) })
     }
 
     /// The moment in words: when it was, `sentences`, and what started in it.
-    func spoken(_ moment: PressureMoment, saying sentences: [String]) -> String {
+    private func spoken(_ moment: PressureMoment, saying sentences: [String]) -> String {
         let started = migraines(of: moment)
         let ending = started.hasSuffix(".") ? started : "\(started)."
         return ([time(of: moment, spoken: true) + "."] + sentences + [ending]).joined(separator: " ")
     }
 
-    /// A band's value at the moment in a sentence: "Forecast temperature 52 degrees Fahrenheit.",
+    /// A line's value at the moment in a sentence: "Forecast temperature 52 degrees Fahrenheit.",
     /// "Relative humidity, no reading."
-    func spoken(_ quantity: WeatherBand.Quantity, at moment: PressureMoment) -> String {
+    func spoken(_ quantity: WeatherSeries.Quantity, at moment: PressureMoment) -> String {
         switch quantity {
         case .pressure:
             let source: PressureSource = moment.isForecast ? .forecast : .weather

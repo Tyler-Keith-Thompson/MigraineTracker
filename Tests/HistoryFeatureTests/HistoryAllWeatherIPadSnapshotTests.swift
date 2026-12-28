@@ -23,7 +23,7 @@ import ViewInspector
 import WeatherHistory
 @testable import HistoryFeature
 
-// The chart of all the weather, turned on, on an iPad in a regular width: the bands span the width
+// The chart of all the weather, turned on, on an iPad in a regular width: the plot spans the width
 // between the margins, with the hour of a migraine held. The scene, the look and the week are
 // HistoryAllWeatherSnapshotTests'.
 // See HistoryViewSnapshotTests.swift for the traits each sets and the gates. Each wait polls until
@@ -179,7 +179,7 @@ struct HistoryAllWeatherIPadSnapshotTests {
             defer { window.isHidden = true }
             try await asked.execute()
             // The air's forecast is drawn last; without it, the humidity's comes with the weather's.
-            let last = hasAir ? "airQualityBand" : "humidityBand"
+            let last = hasAir ? "airQualityKey" : "humidityKey"
             try await wait(
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
@@ -225,7 +225,8 @@ struct HistoryAllWeatherIPadSnapshotTests {
                         traits.userInterfaceStyle = UIUserInterfaceStyle(look.colorScheme)
                     }
                 ),
-                named: "\(scene)-\(look)"
+                named: "\(scene)-\(look)",
+                redrawsSymbols: true
             )
         }
     }

@@ -4,8 +4,8 @@ import PressureTimelineModule
 
 /// The one chart the history screen draws at a time: the weather's sea-level pressure, the
 /// barometer's, the temperature, the relative humidity or the US Air Quality Index, or, while the
-/// person tries it (``/OptionalFeatures/OptionalFeature/allWeatherChart``), the weather's four in bands
-/// one above the other.
+/// person tries it (``/OptionalFeatures/OptionalFeature/allWeatherChart``), the weather's four and
+/// the person's sleep and heart rate variability over each other.
 enum HistorySeries: CaseIterable, Hashable {
     /// The weather's pressure, temperature and humidity and the air quality index together.
     case allWeather

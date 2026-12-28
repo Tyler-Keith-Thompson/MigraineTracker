@@ -4,7 +4,8 @@ import SwiftUI
 
 /// A history line's marks: its runs over a fill of the front blue fading to clear, a run of one point
 /// as a dot, and the forecast's points after them, dashed. The one chart at a time
-/// (``TimelineChart``) and each band of all the weather (``WeatherBandChart``) draw with it.
+/// (``TimelineChart``) draws with it, and all the weather's (``OverlaidChart``), once for each series in
+/// a ``Look`` of its own.
 struct TimelineLine: ChartContent {
     /// The line's runs of points, oldest first, each joined by one stroke.
     let segments: [[TimelineChart.Point]]
@@ -15,35 +16,38 @@ struct TimelineLine: ChartContent {
     let valueTitle: String
     /// The plot's lowest value, where the fill starts.
     let floor: Double
+    /// How the line is drawn.
+    var look = Look()
 
     var body: some ChartContent {
         ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
             // Under the line, from the plot's floor up to it, fading to clear, as Home's sparkline
             // is filled; from the floor rather than from zero, which would pull every pressure
             // chart's scale down to zero.
-            ForEach(segment, id: \.time) { point in
+            ForEach(look.isFilled ? segment : [], id: \.time) { point in
                 AreaMark(
                     x: .value("Time", point.time),
                     yStart: .value(valueTitle, floor),
                     yEnd: .value(valueTitle, point.value),
-                    series: .value("Stretch", index)
+                    series: .value("Stretch", "\(valueTitle) \(index)")
                 )
-                .foregroundStyle(Self.areaFill)
+                .foregroundStyle(areaFill)
             }
-            // A series per segment, so the line stops at each gap rather than crossing it.
+            // A series per segment, so the line stops at each gap rather than crossing it, named by what
+            // the line measures, so no run joins another line's on a chart of several.
             ForEach(segment, id: \.time) { point in
                 LineMark(
                     x: .value("Time", point.time),
                     y: .value(valueTitle, point.value),
-                    series: .value("Stretch", index)
+                    series: .value("Stretch", "\(valueTitle) \(index)")
                 )
-                .foregroundStyle(Color.front)
-                .lineStyle(StrokeStyle(lineWidth: 2))
+                .foregroundStyle(look.color)
+                .lineStyle(StrokeStyle(lineWidth: look.width))
             }
             // A line of one point draws nothing, so a lone point shows as a dot.
             if segment.count == 1, let point = segment.first {
                 PointMark(x: .value("Time", point.time), y: .value(valueTitle, point.value))
-                    .foregroundStyle(Color.front)
+                    .foregroundStyle(look.color)
             }
         }
         // A series of its own after the line's, dashed in the line's color, so it reads as the same
@@ -52,16 +56,28 @@ struct TimelineLine: ChartContent {
             LineMark(
                 x: .value("Time", point.time),
                 y: .value(valueTitle, point.value),
-                series: .value("Stretch", segments.count)
+                series: .value("Stretch", "\(valueTitle) \(segments.count)")
             )
-            .foregroundStyle(Color.front)
-            .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
+            .foregroundStyle(look.color)
+            .lineStyle(StrokeStyle(lineWidth: look.width, dash: [6, 4]))
         }
     }
 
-    /// The fill under the line: the front blue fading to clear from the top of the plot down.
-    private static var areaFill: LinearGradient {
-        LinearGradient(colors: [Color.front.opacity(0.28), Color.front.opacity(0)], startPoint: .top, endPoint: .bottom)
+    /// The fill under the line: its color fading to clear from the top of the plot down.
+    private var areaFill: LinearGradient {
+        LinearGradient(colors: [look.color.opacity(0.28), look.color.opacity(0)], startPoint: .top, endPoint: .bottom)
+    }
+}
+
+extension TimelineLine {
+    /// How a line is drawn: in the front blue, 2 points wide and filled, unless told otherwise.
+    struct Look {
+        /// The color of the line and of the fill under it.
+        var color = Color.front
+        /// How wide the line is, in points.
+        var width: CGFloat = 2
+        /// Whether the space under the line is filled.
+        var isFilled = true
     }
 }
 

@@ -21,8 +21,6 @@ struct TimelineAudioGraph {
     let timeStyle: Date.FormatStyle
     /// The period the line covers.
     let period: HistoryPeriod
-    /// Whether the points join into a line, or each stands alone, as a night does.
-    var isContinuous = true
 }
 
 extension TimelineAudioGraph: @MainActor AXChartDescriptorRepresentable {
@@ -46,7 +44,7 @@ extension TimelineAudioGraph: @MainActor AXChartDescriptorRepresentable {
         )
         let series = AXDataSeriesDescriptor(
             name: name,
-            isContinuous: isContinuous,
+            isContinuous: true,
             dataPoints: points.map { AXDataPoint(x: $0.time.timeIntervalSinceReferenceDate, y: $0.value) }
         )
         let forecastSeries = AXDataSeriesDescriptor(

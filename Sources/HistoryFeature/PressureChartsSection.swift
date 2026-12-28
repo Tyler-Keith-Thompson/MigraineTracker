@@ -18,9 +18,9 @@ import SwiftUI
 /// migraine was added stands in its place while the rule stays at the moment, and the toggles for
 /// what came before it follow the chart.
 ///
-/// While the person tries it, a chip before the others, "All weather", draws the weather's four in bands
-/// one above the other, and the person's sleep and heart rate variability under them
-/// (``AllWeatherPanel``), whose callouts stand under them.
+/// While the person tries it, a chip before the others, "All weather", lays the weather's four and the
+/// person's sleep and heart rate variability over each other in one plot (``AllWeatherPanel``), whose
+/// callouts stand under it.
 ///
 /// A series with no readings in the period says so in place of its line and has no histogram; the
 /// barometer's chip shows only on a device with a barometer or while the period holds its readings
@@ -32,7 +32,7 @@ import SwiftUI
 struct PressureChartsSection<Adding: View>: View {
     /// What the charts show.
     let pressure: HistoryView.PressureState
-    /// The person's sleep and heart rate variability, which all the weather's chart shows under it, or nil
+    /// The person's sleep and heart rate variability, which all the weather's chart shows too, or nil
     /// without either.
     let health: HistoryHealth?
     /// Every entry the person logged that the filter shows, in any order, or nil while they aren't
@@ -51,6 +51,8 @@ struct PressureChartsSection<Adding: View>: View {
     @Binding var showsMigraines: Bool
     /// The chart the person picked, kept across periods.
     @Binding var series: HistorySeries
+    /// The series the person brought forward on the chart of all the weather, or nil while none is.
+    @Binding var forwardSeries: OverlaidSeries?
     /// Whether the histograms show, under their heading.
     @Binding var showsHistograms: Bool
     /// Whether the callout's "All readings" is open.
@@ -219,7 +221,7 @@ struct PressureChartsSection<Adding: View>: View {
     }
 
     /// The chart of `series`, with the callout of the moment selected over it, or under all the
-    /// weather's bands.
+    /// weather's key.
     @ViewBuilder private func chart(_ series: HistorySeries, _ lines: Lines, isHeld: Bool) -> some View {
         let callout = showsCallout
             ? lines.moment.map { ChartCallout.moment(self.callout($0, series: series, lines: lines, isHeld: isHeld)) }
@@ -228,7 +230,7 @@ struct PressureChartsSection<Adding: View>: View {
         case .allWeather:
             AllWeatherPanel(
                 charts: lines.charts, health: health, marks: lines.marks, firstEntry: lines.firstEntry, selected: lines.moment, pulse: lines.pulse,
-                formatter: lines.formatter, scrub: scrub, addMigraine: addMigraine, callout: callout
+                formatter: lines.formatter, forward: $forwardSeries, scrub: scrub, addMigraine: addMigraine, callout: callout
             )
         case .pressure: timeline(lines.charts.weatherTimeline, forecast: lines.charts.forecastTimeline, lines, callout: callout)
         case .barometer: timeline(lines.charts.barometerTimeline, forecast: nil, lines, callout: callout)

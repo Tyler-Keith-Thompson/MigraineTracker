@@ -28,8 +28,8 @@ import WeatherHistory
 ///
 /// Chips over the chart pick which one it draws (``HistorySeries``), the pressure to start with; the
 /// pick holds across periods. While the person tries it, "All weather", first in the row, is the one to
-/// start with: the weather's four in bands, over the person's sleep and heart rate variability when they
-/// share them in Health (``AllWeatherPanel``). On a device with no barometer, such as an iPad, the
+/// start with: the weather's four and, when they share them in Health, the person's sleep and heart rate
+/// variability over each other in one plot (``AllWeatherPanel``). On a device with no barometer, such as an iPad, the
 /// barometer's chart holds the readings synced from the person's iPhone, and its chip shows only while
 /// the period holds some. Each line breaks where the history has a gap, over a fill fading to clear, with
 /// a dashed upright line at the start of each entry logged in the period, which a button under the chart
@@ -115,15 +115,14 @@ public struct HistoryView: View {
     @State private var entryChange = EntryChange.closed
     // An input to which chart shows, like the period, and kept across periods.
     @State private var series: HistorySeries
-    // The person's choice while the screen shows; closed to start with, as the bars drop the time.
-    @State private var showsHistograms = false
+    @State private var forwardSeries: OverlaidSeries? // Kept across periods too, which show the same series.
+    @State private var showsHistograms = false // Closed to start with, as the bars drop the time.
     // Kept as the moment moves, for one who reads them moment after moment; closed to start with, so the callout stays small.
     @State private var showsAllReadings = false
     // Apart from `pressure`'s selection, which the add leaves: whether the moment's callout shows,
     // false once its add puts the migraine added's in its place, until the selection moves.
     @State private var showsCallout = true
-    // Whether the log shows on its screen over this one.
-    @State private var showsLog = false
+    @State private var showsLog = false // On its screen over this one.
     // The name being typed for Other among the triggers, while its field shows.
     @State private var triggerNaming: TriggerPicker.Naming?
     // Requests to read the list again, for a save whose own read was cancelled; a count, so one made mid-read reads again.
@@ -178,6 +177,7 @@ public struct HistoryView: View {
                         logHoldsOtherKinds: state.holdsOtherKinds,
                         showsMigraines: $showsMigraines,
                         series: $series,
+                        forwardSeries: $forwardSeries,
                         showsHistograms: $showsHistograms,
                         showsAllReadings: $showsAllReadings,
                         showsCallout: showsCallout,

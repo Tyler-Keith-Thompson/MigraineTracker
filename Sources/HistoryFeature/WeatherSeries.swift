@@ -3,10 +3,10 @@ import Foundation
 import PressureTimelineModule
 import PressureUnits
 
-/// One band of the chart of all the weather: a line over the period with its forecast, its newest
-/// value, and the words that name it and say what it holds.
-struct WeatherBand {
-    /// What the band draws.
+/// One of the weather's lines on the chart of all the weather: its points over the period with its
+/// forecast, its newest value, and the words that name it and say what it holds.
+struct WeatherSeries {
+    /// What the line measures.
     let quantity: Quantity
     /// The line's name as VoiceOver says it: "Weather sea-level pressure", "Relative humidity".
     let spokenName: String
@@ -17,11 +17,13 @@ struct WeatherBand {
     let forecast: [TimelineChart.Point]
     /// The line's newest value, or nil while it has no point.
     let latest: Latest?
-    /// How the vertical axis writes a value.
-    let axisLabel: (Double) -> String
+    /// How a value is written without its unit, "29.92".
+    let digits: (Double) -> String
+    /// How a value is written with its unit: "29.92 inHg", "64%".
+    let written: (Double) -> String
     /// How VoiceOver says a value, with its unit.
     let spokenValue: (Double) -> String
-    /// What the band says in place of its line when the period holds nothing of it.
+    /// What VoiceOver says of the series when the period holds nothing of it.
     let nothingToChart: String
 
     /// Whether there is anything to draw: a point of the line or of its forecast.
@@ -29,16 +31,15 @@ struct WeatherBand {
         segments.isEmpty && forecast.isEmpty
     }
 
-    /// The lowest and the highest value the line and its forecast hold, or the one they all do; none
-    /// while the band is empty.
-    var extremes: [Double] {
-        let values = (segments.flatMap(\.self) + forecast).map(\.value)
-        guard let low = values.min(), let high = values.max() else { return [] }
-        return axisLabel(low) == axisLabel(high) ? [low] : [low, high]
+    /// The lowest and the highest value the line and its forecast hold, or nil while there is none.
+    var extremes: ClosedRange<Double>? {
+        let values = (segments.flatMap(\.self) + forecast).map(\.value).filter(\.isFinite)
+        guard let low = values.min(), let high = values.max() else { return nil }
+        return low ... high
     }
 
     // By the figures as they are written, so a range that rounds to one figure isn't said twice.
-    /// What VoiceOver says the band holds while no moment is selected: "Latest 52 degrees Fahrenheit.
+    /// What VoiceOver says the line holds while no moment is selected: "Latest 52 degrees Fahrenheit.
     /// From 40 to 68 degrees Fahrenheit. Then the forecast, from 38 to 52 degrees Fahrenheit.", or
     /// "Only the forecast, from 45 to 48, good."
     var summary: String {
@@ -56,12 +57,12 @@ struct WeatherBand {
     /// are written alike; nil for none.
     private func spokenRange(of values: [Double]) -> String? {
         guard let low = values.min(), let high = values.max() else { return nil }
-        return axisLabel(low) == axisLabel(high) ? "at \(spokenValue(low))" : "from \(axisLabel(low)) to \(spokenValue(high))"
+        return digits(low) == digits(high) ? "at \(spokenValue(low))" : "from \(digits(low)) to \(spokenValue(high))"
     }
 }
 
-extension WeatherBand {
-    /// What a band draws, in the order the bands stand, top to bottom.
+extension WeatherSeries {
+    /// What a line measures, in the order the key under the chart names them.
     enum Quantity: CaseIterable, Hashable {
         /// The weather source's sea-level pressure.
         case pressure
@@ -72,7 +73,7 @@ extension WeatherBand {
         /// The air quality source's US Air Quality Index.
         case airQuality
 
-        /// The band's name, as its label writes it.
+        /// The series' name, as the key writes it.
         var title: String {
             switch self {
             case .pressure: "Pressure"
@@ -82,17 +83,7 @@ extension WeatherBand {
             }
         }
 
-        /// The accessibility identifier tests find the band by.
-        var identifier: String {
-            switch self {
-            case .pressure: "pressureBand"
-            case .temperature: "temperatureBand"
-            case .humidity: "humidityBand"
-            case .airQuality: "airQualityBand"
-            }
-        }
-
-        /// Whether `condition` is what the band draws; never for the pressure's.
+        /// Whether `condition` is what the line measures; never for the pressure's.
         func draws(_ condition: ConditionTimeline.Condition) -> Bool {
             switch (self, condition) {
             case (.temperature, .temperature), (.humidity, .relativeHumidity), (.airQuality, .usAirQualityIndex): true
@@ -113,58 +104,63 @@ extension WeatherBand {
 }
 
 extension PressureCharts {
-    /// The bands of all the weather, top to bottom, their numbers written for `locale`: the
+    /// The weather's lines on the chart of all the weather, their numbers written for `locale`: the
     /// sea-level pressure, then each condition in the order of ``conditionTimelines``.
-    func bands(in locale: Locale) -> [WeatherBand] {
-        [pressureBand(in: locale)] + zip([.temperature, .humidity, .airQuality], conditionTimelines).map { quantity, timeline in
-            band(of: quantity, timeline, in: locale)
+    func series(in locale: Locale) -> [WeatherSeries] {
+        [pressureSeries(in: locale)] + zip([.temperature, .humidity, .airQuality], conditionTimelines).map { quantity, timeline in
+            series(of: quantity, timeline, in: locale)
         }
     }
 
-    private func pressureBand(in locale: Locale) -> WeatherBand {
+    private func pressureSeries(in locale: Locale) -> WeatherSeries {
         let unit = weatherTimeline.unit
         let style = PressureFormatStyle.pressure(in: unit).locale(locale)
         func formatted(_ value: Double) -> FormattedPressure {
             Measurement(value: value, unit: unit.dimension).formatted(style)
         }
+        func written(_ value: Double) -> String {
+            let pressure = formatted(value)
+            return "\(pressure.digits) \(pressure.symbol)"
+        }
         let segments = weatherTimeline.chartPoints(in: unit)
         let last = segments.last?.last
-        return WeatherBand(
+        return WeatherSeries(
             quantity: .pressure,
             spokenName: "Weather sea-level pressure",
             segments: segments,
             forecast: forecastTimeline.chartPoints(in: unit).flatMap(\.self).going(onFrom: last, every: weatherTimeline.bucketWidth),
             latest: last.map { point in
-                let pressure = formatted(point.value)
-                return WeatherBand.Latest(
-                    written: "\(pressure.digits) \(pressure.symbol)",
-                    spoken: pressure.spoken,
+                WeatherSeries.Latest(
+                    written: written(point.value),
+                    spoken: formatted(point.value).spoken,
                     interval: DateInterval(start: point.time, duration: weatherTimeline.bucketWidth)
                 )
             },
-            axisLabel: { formatted($0).digits },
+            digits: { formatted($0).digits },
+            written: written,
             spokenValue: { formatted($0).spoken },
             nothingToChart: "No pressure data for this period yet."
         )
     }
 
-    private func band(of quantity: WeatherBand.Quantity, _ timeline: ConditionTimeline, in locale: Locale) -> WeatherBand {
+    private func series(of quantity: WeatherSeries.Quantity, _ timeline: ConditionTimeline, in locale: Locale) -> WeatherSeries {
         let condition = timeline.condition
         let last = timeline.chartPoints.last?.last
         let ahead = forecast(continuing: timeline)?.chartPoints.flatMap(\.self) ?? []
-        return WeatherBand(
+        return WeatherSeries(
             quantity: quantity,
             spokenName: condition.spokenName,
             segments: timeline.chartPoints,
             forecast: ahead.going(onFrom: last, every: timeline.bucketWidth),
             latest: last.map { point in
-                WeatherBand.Latest(
+                WeatherSeries.Latest(
                     written: condition.written(point.value, locale: locale),
                     spoken: condition.spoken(point.value, locale: locale),
                     interval: DateInterval(start: point.time, duration: timeline.bucketWidth)
                 )
             },
-            axisLabel: { condition.digits($0, locale: locale) },
+            digits: { condition.digits($0, locale: locale) },
+            written: { condition.written($0, locale: locale) },
             spokenValue: { condition.spoken($0, locale: locale) },
             nothingToChart: condition.nothingToChart
         )

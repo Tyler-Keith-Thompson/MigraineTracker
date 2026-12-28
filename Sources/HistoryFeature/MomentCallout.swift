@@ -22,8 +22,8 @@ import SwiftUI
 /// buttons take a touch: a tap or a drag anywhere else on it reaches the chart under it, so the
 /// moment moves.
 ///
-/// Under the bands of all the weather it is compact too and has no "All readings", as the header and
-/// each band's label say the moment's time and values.
+/// Under the chart of all the weather it is compact too and has no "All readings", as the header and
+/// the key say the moment's time and values.
 ///
 /// Its buttons are VoiceOver's, Voice Control's and Full Keyboard Access's to reach: "Clear", "All
 /// readings" with whether they're shown, and the add, by its words. Its words are hidden from
@@ -119,7 +119,7 @@ struct MomentCallout: View {
         isCompact || dynamicTypeSize.isAccessibilitySize || series == .allWeather
     }
 
-    // Under all the weather's bands the callout may be as tall as it needs, while over a chart a row
+    // Under the chart of all the weather the callout may be as tall as it needs, while over a chart a row
     // for × alone would cover more of the line.
     /// Whether × takes a row over the words at the accessibility sizes, where beside them it breaks
     /// them mid-word.
@@ -207,7 +207,7 @@ struct MomentCallout: View {
     @ViewBuilder private var value: some View {
         switch series {
         case .allWeather:
-            // Each band's label says its own.
+            // The key says each one's.
             EmptyView()
         case .pressure, .barometer:
             let reading = reading(of: series == .pressure ? .weather : .barometer)

@@ -23,7 +23,7 @@ import ViewInspector
 import WeatherHistory
 @testable import HistoryFeature
 
-// The person's sleep and heart rate variability under the weather on an iPad in a regular width. The
+// The person's sleep and heart rate variability along the foot of the weather on an iPad in a regular width. The
 // scenes and the samples are HistoryAllWeatherHealthSnapshotTests'.
 // See HistoryViewSnapshotTests.swift for the traits each sets and the gates. Each wait polls until
 // SwiftUI has drawn what it looks for, which no hook announces, so it is bounded by a minute: a slow CI
@@ -205,14 +205,14 @@ struct HistoryAllWeatherHealthIPadSnapshotTests {
                     timeout: .seconds(60)
                 )
             }
-            // The bands of the period picked, and over the week the air's forecast, which is drawn last.
+            // The key of the period picked, and over the week the air's forecast, which is drawn last.
             try await wait(
                 until: (try? await inspection.inspect { view in
                     _ = try view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string().hasPrefix("Your log (") })
                     let panel = try view.find(AllWeatherPanel.self)
                     guard try panel.actualView().charts.period == scene.period else { throw InspectionError.notSupported("Another period") }
-                    _ = try panel.find(viewWithAccessibilityIdentifier: "heartRateVariabilityBand")
-                    let air = try panel.find(viewWithAccessibilityIdentifier: "airQualityBand").accessibilityValue().string()
+                    _ = try panel.find(viewWithAccessibilityIdentifier: "heartRateVariabilityKey")
+                    let air = try panel.find(viewWithAccessibilityIdentifier: "airQualityKey").accessibilityValue().string()
                     guard scene.period != .week || air.contains("orecast") else { throw InspectionError.notSupported("No forecast yet") }
                 }) != nil,
                 timeout: .seconds(60)
@@ -247,7 +247,8 @@ struct HistoryAllWeatherHealthIPadSnapshotTests {
                         traits.userInterfaceStyle = UIUserInterfaceStyle(look.colorScheme)
                     }
                 ),
-                named: "\(scene)-\(look)"
+                named: "\(scene)-\(look)",
+                redrawsSymbols: true
             )
         }
     }

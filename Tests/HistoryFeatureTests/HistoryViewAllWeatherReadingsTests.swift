@@ -114,9 +114,9 @@ struct HistoryViewAllWeatherReadingsTests {
                         try view.find(button: "All weather").tap()
                     }
                     try await sut.inspection.inspect { view in
-                        let band = try #require(view.findAll(WeatherBandChart.self).last).actualView()
-                        band.scrub(.drag(twoPM))
-                        band.scrub(.lift)
+                        let chart = try view.find(OverlaidChart.self).actualView()
+                        chart.scrub(.drag(twoPM))
+                        chart.scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
                         actualCallout = (try? view.find(MomentCallout.self)) != nil
