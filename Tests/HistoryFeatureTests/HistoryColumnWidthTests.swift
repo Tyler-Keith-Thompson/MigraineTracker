@@ -134,7 +134,7 @@ struct HistoryColumnWidthTests {
             // What the screen shows, one after the other: all the weather with its marks explained, then
             // the log with the toggles for what came before an entry open.
             let steps = [
-                (tapped: "healthLegendButton", shown: "healthLegend"), (tapped: "yourLog", shown: "editTriggers"),
+                (tapped: "chartLegendButton", shown: "chartLegend"), (tapped: "yourLog", shown: "editTriggers"),
                 (tapped: "editTriggers", shown: "triggerPicker")
             ]
             for step in steps {

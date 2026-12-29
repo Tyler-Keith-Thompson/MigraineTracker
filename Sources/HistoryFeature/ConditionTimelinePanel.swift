@@ -12,8 +12,8 @@ import SwiftUI
 /// it but a forecast draws the forecast alone.
 ///
 /// It draws and reads as the pressure panels do (``PressureTimelinePanel``): the line breaks where
-/// the history has a gap, a finger dragged along it selects the moment under it on every line of
-/// the screen, and VoiceOver reads it as one element, steps the selection with a swipe up or down,
+/// the history has a gap, which a button (ⓘ) after the title then explains, a finger dragged along it
+/// selects the moment under it on every line of the screen, and VoiceOver reads it as one element, steps the selection with a swipe up or down,
 /// offers to add a migraine at the moment selected, and plays it as an Audio Graph.
 struct ConditionTimelinePanel: View {
     /// The line to draw.
@@ -54,6 +54,8 @@ struct ConditionTimelinePanel: View {
     /// The callout of the moment selected, or of the migraine just added there, over the chart, or nil
     /// while there is neither.
     let callout: ChartCallout?
+    /// Whether the legend shows, while there is anything to explain.
+    @Binding var showsLegend: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledSpacing(.withinItem) private var lineSpacing
 
@@ -62,8 +64,10 @@ struct ConditionTimelinePanel: View {
     private var timeZone: TimeZone { formatter.timeZone }
 
     var body: some View {
+        let legend = ChartLegendWords(timeline)
+        let legendButton = legend.map { _ in ChartLegendButton(isOpen: $showsLegend) }
         VStack(alignment: .leading, spacing: lineSpacing) {
-            ChartHeader(title: timeline.condition.title, reading: headerReading)
+            ChartHeader(title: timeline.condition.title, reading: headerReading, legendButton: legendButton)
             // The forecast alone when the period holds no value, as the air quality's does where the
             // fill got no air for it; the words only with nothing at all to draw.
             if timeline.segments.isEmpty && forecastPoints.isEmpty {
@@ -74,6 +78,11 @@ struct ConditionTimelinePanel: View {
             } else {
                 InlineNote(caption)
                     .accessibilityHidden(true)
+                if let legend, showsLegend {
+                    ChartLegend(legend)
+                        .padding(.vertical, .withinItem)
+                        .transition(.opacity)
+                }
                 chart
                     // Over the ends written under it, so a callout taller than the chart covers them.
                     .zIndex(1)
@@ -137,12 +146,17 @@ struct ConditionTimelinePanel: View {
         (forecast?.chartPoints.flatMap(\.self) ?? []).going(onFrom: timeline.chartPoints.last?.last, every: timeline.bucketWidth)
     }
 
-    /// What the chart draws, in words under its title: the unit, the forecast while it shows, and
-    /// the marks while there are any.
+    /// What the chart draws, in words under its title: the unit, that a point is an average of hours when
+    /// it is, the forecast while it shows, and the marks while there are any.
     private var caption: String {
         let unit = timeline.condition.unitCaption
-        let forecast = forecastPoints.isEmpty ? unit : "\(unit). Dashed: the forecast"
-        return marks.caption.map { "\(forecast). \($0)" } ?? forecast
+        let forecast = forecastPoints.isEmpty ? nil : "Dashed: the forecast"
+        return [unit, averages, forecast, marks.caption].compactMap(\.self).joined(separator: ". ")
+    }
+
+    /// What each point is an average of, or nil for a line by the hour or finer.
+    private var averages: String? {
+        PointAverage(over: timeline.bucketWidth)?.words
     }
 
     /// The times the chart spans, and how it writes them.
@@ -162,19 +176,23 @@ struct ConditionTimelinePanel: View {
     /// marked.", "All at 64 percent. No migraines in this period.", with the forecast's range after
     /// the line's while one shows ("… Then the forecast, from 38 to 52 degrees Fahrenheit. …"), or
     /// the forecast's alone when the period holds no value ("Only the forecast, from 45 to 48, good.
-    /// …"), and so on.
+    /// …"), and so on; first what each point is an average of when it is ("2-hour averages."), and for the
+    /// air quality index, after its values, that higher is worse.
     private var summary: String {
-        guard let range = timeline.valueRange else {
-            return forecastSpoken.map { "Only the forecast, \($0). \(marks.spoken(in: locale))" } ?? ""
-        }
         let condition = timeline.condition
+        let marked = marks.spoken(in: locale)
+        guard let range = timeline.valueRange else {
+            return forecastSpoken.map { forecast in
+                ["Only the forecast, \(forecast).", condition.spokenDirection, marked].compactMap(\.self).joined(separator: " ")
+            } ?? ""
+        }
         let lowest = condition.digits(range.lowerBound, locale: locale)
         let highest = condition.digits(range.upperBound, locale: locale)
         let values = lowest == highest
             ? "All at \(condition.spoken(range.lowerBound, locale: locale))."
             : "From \(lowest) to \(condition.spoken(range.upperBound, locale: locale))."
-        let forecast = forecastSpoken.map { " Then the forecast, \($0)." } ?? ""
-        return "\(values)\(forecast) \(marks.spoken(in: locale))"
+        let forecast = forecastSpoken.map { "Then the forecast, \($0)." }
+        return [averages.map { "\($0)." }, values, forecast, condition.spokenDirection, marked].compactMap(\.self).joined(separator: " ")
     }
 
     /// The forecast's range in words, "from 38 to 52 degrees Fahrenheit", or "at 64 percent" when it

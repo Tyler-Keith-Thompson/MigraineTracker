@@ -115,7 +115,7 @@ struct HistoryViewCaptionTests {
                     "Pressure in hPa. Dashed: the forecast. \(marks)",
                     "Temperature in °F. Dashed: the forecast. \(marks)",
                     "Relative humidity in %. Dashed: the forecast. \(marks)",
-                    "US Air Quality Index, 0 to 500. Dashed: the forecast. \(marks)",
+                    "US Air Quality Index, 0 to 500, higher is worse. Dashed: the forecast. \(marks)",
                     "Each line spans its low to high. \(shortMarks)"
                 ]
                 var actualCaptions: [String] = []

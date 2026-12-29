@@ -114,8 +114,8 @@ struct HistoryViewAirQualityForecastTests {
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedTimes = (1 ... 72).map { threePM.addingTimeInterval(Double($0) * 3_600) }
                 let expectedEnd = now.addingTimeInterval(3 * 86_400)
-                let expectedValue = "Only the forecast, from 45 to 48, good. 1 migraine marked."
-                let expectedCaption = "US Air Quality Index, 0 to 500. Dashed: the forecast. Upright: migraines"
+                let expectedValue = "Only the forecast, from 45 to 48, good. Higher is worse. 1 migraine marked."
+                let expectedCaption = "US Air Quality Index, 0 to 500, higher is worse. Dashed: the forecast. Upright: migraines"
                 var actualHistoryPoints: Int?
                 var actualTimes: [Date]?
                 var actualEnd: Date?
@@ -517,7 +517,7 @@ struct HistoryViewAirQualityForecastTests {
                 let expectedForecastPoints = 0
                 let expectedEnds = [now.addingTimeInterval(3 * 86_400), now]
                 let expectedChartEnd = now
-                let expectedCaption = "US Air Quality Index, 0 to 500. Upright: migraines"
+                let expectedCaption = "US Air Quality Index, 0 to 500, higher is worse. Upright: migraines"
                 var actualForecastPoints: Int?
                 var actualEnds: [Date] = []
                 var actualChartEnd: Date?

@@ -20,6 +20,7 @@
 - All weather (AllWeatherPanel) is AllWeatherChart's plot over its SeriesKey, 200 points tall, scaled;
 - taps on the key bring series forward together (forwardSeries in HistoryView);
 - the callout over the plot stands clear of the moment's rule and dots, only buttons where nothing started.
-- While it draws sleep or heart rate variability, an ⓘ after its title (HealthLegendButton; showsHealthLegend in HistoryView) shows HealthLegend over the plot.
+- An ⓘ after a chart's title (ChartLegendButton, in ChartTitle; under the time at the accessibility sizes) shows AllWeatherChart's ChartLegend over the plot, only while there is something to explain: a break in the line, the barometer's chart, and on All weather the barometer, sleep or heart rate variability too. One choice (showsLegend in HistoryView) holds across charts and periods.
+- A single chart's caption, and what VoiceOver says of it, name what its points average once that is over an hour, the barometer's by the same rule (PointAverage: "2-hour averages", "Daily averages"). The air quality's say higher is worse.
 - HistoryHealth is read only while this chart shows, once its charts are drawn and beside their forecast, again for each period and appearance, within 10 seconds on Container.historyClock, over All from the first weather or entry;
 - kept only in the screen's state (iOS)

@@ -1,6 +1,6 @@
 import HealthTimelineModule
 
-/// What the legend of the chart of all the weather says of the person's sleep and heart rate variability:
+/// What the legend of the chart of all the weather (``ChartLegend``) says of the person's sleep and heart rate variability:
 /// short lines on what each mark is, for the kinds the plot draws alone.
 ///
 /// "Usual" is always the person's own; no line says what is normal, or what to make of a value.
@@ -28,11 +28,6 @@ package struct HealthLegendWords: Equatable {
         self.grain = grain
         self.holdsUsual = holdsUsual
         self.logHoldsOtherKinds = logHoldsOtherKinds
-    }
-
-    /// The button that opens the legend, as VoiceOver says it: "How to read sleep and heart rate variability".
-    package var buttonLabel: String {
-        "How to read \(quantities.map { $0.title.lowercased() }.joined(separator: " and "))"
     }
 
     /// What the marks of `quantity` are.

@@ -116,7 +116,7 @@ public struct HistoryView: View {
     // An input to which chart shows, like the period, and kept across periods.
     @State private var series: HistorySeries
     @State private var forwardSeries: Set<OverlaidSeries> = [] // Kept across periods too, which show the same series.
-    @State private var showsHealthLegend = false // Kept across periods, whose marks it explains by the night or the week.
+    @State private var showsLegend = false // Kept across periods and charts, each of which explains its own.
     @State private var showsHistograms = false // Closed to start with, as the bars drop the time.
     // Kept as the moment moves, for one who reads them moment after moment; closed to start with, so the callout stays small.
     @State private var showsAllReadings = false
@@ -176,7 +176,7 @@ public struct HistoryView: View {
                         logHoldsOtherKinds: state.holdsOtherKinds,
                         showsMigraines: $showsMigraines,
                         series: $series,
-                        forwardSeries: $forwardSeries, showsHealthLegend: $showsHealthLegend,
+                        forwardSeries: $forwardSeries, showsLegend: $showsLegend,
                         showsHistograms: $showsHistograms,
                         showsAllReadings: $showsAllReadings,
                         showsCallout: showsCallout,

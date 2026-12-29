@@ -26,12 +26,22 @@ extension ConditionTimeline.Condition {
     }
 
     /// What the chart's values are, as the line under its title writes it: "Temperature in °F",
-    /// "Relative humidity in %" or "US Air Quality Index, 0 to 500".
+    /// "Relative humidity in %" or "US Air Quality Index, 0 to 500, higher is
+    /// worse".
     package var unitCaption: String {
         switch self {
         case .temperature(let unit): "\(spokenName) in \(unit.dimension.symbol)"
         case .relativeHumidity: "\(spokenName) in %"
-        case .usAirQualityIndex: "\(spokenName), 0 to 500"
+        case .usAirQualityIndex: "\(spokenName), 0 to 500, higher is worse"
+        }
+    }
+
+    /// Which way the values are worse, as VoiceOver says it before them, or nil where a figure says enough:
+    /// "Higher is worse."
+    package var spokenDirection: String? {
+        switch self {
+        case .temperature, .relativeHumidity: nil
+        case .usAirQualityIndex: "Higher is worse."
         }
     }
 

@@ -53,8 +53,8 @@ struct PressureChartsSection<Adding: View>: View {
     @Binding var series: HistorySeries
     /// The series the person brought forward on the chart of all the weather, or empty while none is.
     @Binding var forwardSeries: Set<OverlaidSeries>
-    /// Whether how to read the sleep and heart rate variability shows on the chart of all the weather.
-    @Binding var showsHealthLegend: Bool
+    /// Whether how to read the chart shows, on each that has something to explain.
+    @Binding var showsLegend: Bool
     /// Whether the histograms show, under their heading.
     @Binding var showsHistograms: Bool
     /// Whether the callout's "All readings" is open.
@@ -223,7 +223,8 @@ struct PressureChartsSection<Adding: View>: View {
             scrub: scrub,
             selection: selection,
             addMigraine: addMigraine,
-            callout: callout
+            callout: callout,
+            showsLegend: $showsLegend
         )
     }
 
@@ -236,7 +237,7 @@ struct PressureChartsSection<Adding: View>: View {
         case .allWeather:
             AllWeatherPanel(
                 charts: lines.charts, health: health, marks: lines.marks, firstEntry: lines.firstEntry, selected: lines.moment, pulse: lines.pulse,
-                formatter: lines.formatter, forward: $forwardSeries, showsHealthLegend: $showsHealthLegend, scrub: scrub, selection: selection,
+                formatter: lines.formatter, forward: $forwardSeries, showsLegend: $showsLegend, scrub: scrub, selection: selection,
                 addMigraine: addMigraine, callout: callout
             )
         case .pressure: timeline(lines.charts.weatherTimeline, forecast: lines.charts.forecastTimeline, lines, callout: callout)
@@ -262,7 +263,8 @@ struct PressureChartsSection<Adding: View>: View {
             scrub: scrub,
             selection: selection,
             addMigraine: addMigraine,
-            callout: callout
+            callout: callout,
+            showsLegend: $showsLegend
         )
     }
 

@@ -12,7 +12,9 @@ import SwiftUI
 /// kind's color, while the marks are shown; or, under the same title, a sentence saying the period
 /// holds no reading of the source.
 ///
-/// The line breaks where the history has a gap, and a point with no neighbor shows as a dot. A
+/// The line breaks where the history has a gap, and a point with no neighbor shows as a dot. While it has a
+/// break, or is the barometer's, a button (ⓘ) after the title shows how to read it
+/// (``/AllWeatherChart/ChartLegend``) between the caption and the chart, until tapped again. A
 /// finger dragged along the chart selects the moment under it, which a solid upright line marks and
 /// the header shows; lifting the finger keeps it selected.
 ///
@@ -64,6 +66,8 @@ struct PressureTimelinePanel: View {
     /// The callout of the moment selected, or of the migraine just added there, over the chart, or nil
     /// while there is neither.
     let callout: ChartCallout?
+    /// Whether the legend shows, while there is anything to explain.
+    @Binding var showsLegend: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledSpacing(.withinItem) private var lineSpacing
 
@@ -74,10 +78,13 @@ struct PressureTimelinePanel: View {
     private var deviceName: String { formatter.deviceName }
 
     var body: some View {
+        let legend = ChartLegendWords(timeline)
+        let legendButton = legend.map { _ in ChartLegendButton(isOpen: $showsLegend) }
         VStack(alignment: .leading, spacing: lineSpacing) {
             ChartHeader(
                 title: timeline.source.chartTitle(barometerIsOnThisDevice: barometerIsOnThisDevice, deviceName: deviceName),
-                reading: headerReading
+                reading: headerReading,
+                legendButton: legendButton
             )
             if timeline.segments.isEmpty {
                 Text(timeline.source.nothingToChart(barometerIsOnThisDevice: barometerIsOnThisDevice))
@@ -87,6 +94,11 @@ struct PressureTimelinePanel: View {
             } else {
                 InlineNote(caption)
                     .accessibilityHidden(true)
+                if let legend, showsLegend {
+                    ChartLegend(legend)
+                        .padding(.vertical, .withinItem)
+                        .transition(.opacity)
+                }
                 chart
                     // Over the ends written under it, so a callout taller than the chart covers them.
                     .zIndex(1)
@@ -150,12 +162,17 @@ struct PressureTimelinePanel: View {
             .going(onFrom: timeline.chartPoints(in: timeline.unit).last?.last, every: timeline.bucketWidth)
     }
 
-    /// What the chart draws, in words under its title: the unit, the forecast while it shows, and
-    /// the marks while there are any.
+    /// What the chart draws, in words under its title: the unit, that a point is an average of hours when
+    /// it is, the forecast while it shows, and the marks while there are any.
     private var caption: String {
         let unit = "Pressure in \(timeline.unit.dimension.symbol)"
-        let forecast = forecastPoints.isEmpty ? unit : "\(unit). Dashed: the forecast"
-        return marks.caption.map { "\(forecast). \($0)" } ?? forecast
+        let forecast = forecastPoints.isEmpty ? nil : "Dashed: the forecast"
+        return [unit, averages, forecast, marks.caption].compactMap(\.self).joined(separator: ". ")
+    }
+
+    /// What each point is an average of, or nil for a line by the hour or finer.
+    private var averages: String? {
+        PointAverage(over: timeline.bucketWidth)?.words
     }
 
     /// The times the chart spans, and how it writes them.
@@ -181,7 +198,7 @@ struct PressureTimelinePanel: View {
     /// from 29.70 to 29.95 inches of mercury. …"), "All at 29.92 inches of mercury. No migraines in this period.", "... Migraines
     /// hidden.", or "... Migraines can't be shown right now." (with another kind logged, "...
     /// Headaches can't be shown right now." for the kind picked, or "... Your pain log can't be
-    /// shown right now.")
+    /// shown right now."); first what each point is an average of when it is: "2-hour averages."
     private var summary: String {
         guard let range = timeline.pressureRange else {
             return ""
@@ -191,8 +208,8 @@ struct PressureTimelinePanel: View {
         let pressures = lowest == highest
             ? "All at \(lowest.spoken)."
             : "From \(lowest.digits) to \(highest.spoken)."
-        let forecast = forecastPoints.isEmpty ? "" : " Then the forecast, \(forecastSpoken)."
-        return "\(pressures)\(forecast) \(marks.spoken(in: locale))"
+        let forecast = forecastPoints.isEmpty ? nil : "Then the forecast, \(forecastSpoken)."
+        return [averages.map { "\($0)." }, pressures, forecast, marks.spoken(in: locale)].compactMap(\.self).joined(separator: " ")
     }
 
     /// The forecast's range in words, "from 29.70 to 29.95 inches of mercury", or "at 29.92 inches of

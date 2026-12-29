@@ -1,6 +1,6 @@
 import CoreGraphics
 
-// Named rather than written in the chart, so the legend's samples (HealthLegend) are the marks the chart draws.
+// Named rather than written in the chart, so the legend's samples (HealthMarkSample) are the marks the chart draws.
 extension HealthSeries.Quantity {
     /// How strong a mark is drawn: full where it is well below the usual, or for a level with no usual to
     /// compare it with, and fainter elsewhere.

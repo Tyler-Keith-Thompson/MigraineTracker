@@ -152,31 +152,31 @@ struct HistoryViewHealthLegendTests {
                         timeout: .seconds(10)
                     )
                     try await inspection.inspect { view in
-                        let button = try view.find(viewWithAccessibilityIdentifier: "healthLegendButton")
+                        let button = try view.find(viewWithAccessibilityIdentifier: "chartLegendButton")
                         actualClosed = [
                             try button.accessibilityLabel().string(), try button.accessibilityValue().string(),
                             try button.accessibilityHint().string()
                         ]
-                        #expect(throws: InspectionError.self) { try view.find(HealthLegend.self) }
+                        #expect(throws: InspectionError.self) { try view.find(ChartLegend.self) }
                         try button.button().tap()
                     }
                     try await inspection.inspect { view in
-                        let notes = try view.find(HealthLegend.self).findAll(InlineNote.self)
+                        let notes = try view.find(ChartLegend.self).findAll(InlineNote.self)
                         actualLines = try notes.map { try $0.find(ViewType.Text.self).string() }
                         actualHidden = notes.map { note in
                             // Whether it or anything around it keeps VoiceOver out.
                             (try? note.find(ViewType.ClassifiedView.self, relation: .parent) { (try? $0.accessibilityHidden()) == true }) != nil
                         }
-                        let button = try view.find(viewWithAccessibilityIdentifier: "healthLegendButton")
+                        let button = try view.find(viewWithAccessibilityIdentifier: "chartLegendButton")
                         actualOpen = [try button.accessibilityValue().string(), try button.accessibilityHint().string()]
                         try button.button().tap()
                     }
                     try await inspection.inspect { view in
-                        actualClosedAgain = (try? view.find(HealthLegend.self)) == nil
+                        actualClosedAgain = (try? view.find(ChartLegend.self)) == nil
                     }
                 }
 
-                #expect(actualClosed == [scene.expectedLabel, "Hidden", "Shows what the marks mean."])
+                #expect(actualClosed == ["How to read this chart", "Hidden", "Shows what the marks mean."])
                 #expect(actualLines == scene.expectedLines)
                 #expect(actualHidden.allSatisfy { !$0 })
                 #expect(actualOpen == ["Shown", "Hides what the marks mean."])
@@ -293,10 +293,10 @@ struct HistoryViewHealthLegendTests {
                         timeout: .seconds(10)
                     )
                     try await inspection.inspect { view in
-                        try view.find(viewWithAccessibilityIdentifier: "healthLegendButton").button().tap()
+                        try view.find(viewWithAccessibilityIdentifier: "chartLegendButton").button().tap()
                     }
                     try await inspection.inspect { view in
-                        let notes = try view.find(HealthLegend.self).findAll(InlineNote.self)
+                        let notes = try view.find(ChartLegend.self).findAll(InlineNote.self)
                         actual.append(try notes.map { try $0.find(ViewType.Text.self).string() })
                         try view.find(viewWithAccessibilityIdentifier: "historyPeriod").picker().select(value: HistoryPeriod.all)
                     }
@@ -305,12 +305,12 @@ struct HistoryViewHealthLegendTests {
                             guard try view.find(AllWeatherPanel.self).actualView().charts.period == .all else {
                                 throw InspectionError.notSupported("Another period")
                             }
-                            _ = try view.find(HealthLegend.self)
+                            _ = try view.find(ChartLegend.self)
                         }) != nil,
                         timeout: .seconds(10)
                     )
                     try await inspection.inspect { view in
-                        let notes = try view.find(HealthLegend.self).findAll(InlineNote.self)
+                        let notes = try view.find(ChartLegend.self).findAll(InlineNote.self)
                         actual.append(try notes.map { try $0.find(ViewType.Text.self).string() })
                     }
                 }
@@ -428,8 +428,8 @@ struct HistoryViewHealthLegendTests {
                         timeout: .seconds(10)
                     )
                     try await inspection.inspect { view in
-                        actualButton = (try? view.find(viewWithAccessibilityIdentifier: "healthLegendButton")) != nil
-                        actualLegend = (try? view.find(HealthLegend.self)) != nil
+                        actualButton = (try? view.find(viewWithAccessibilityIdentifier: "chartLegendButton")) != nil
+                        actualLegend = (try? view.find(ChartLegend.self)) != nil
                     }
                 }
 
@@ -445,7 +445,7 @@ struct HistoryViewHealthLegendTests {
     )
     func theButtonGetsNoLessThan44Points(textSize: DynamicTypeSize) {
         let expectedLeast: CGFloat = 44
-        let sut = UIHostingController(rootView: HealthLegendButton(label: "How to read sleep", isOpen: .constant(false)).dynamicTypeSize(textSize))
+        let sut = UIHostingController(rootView: ChartLegendButton(isOpen: .constant(false)).dynamicTypeSize(textSize))
 
         let actual = sut.sizeThatFits(in: .zero)
 
@@ -493,14 +493,6 @@ enum HealthLegendScene: CaseIterable, Sendable {
         case .sleepAlone: [.sleep]
         case .heartRateVariabilityAlone: [.heartRateVariability]
         case .nothing: []
-        }
-    }
-
-    var expectedLabel: String {
-        switch self {
-        case .sleepAlone: "How to read sleep"
-        case .heartRateVariabilityAlone: "How to read heart rate variability"
-        case .byTheNight, .byTheWeek, .ofFewNights, .nothing: "How to read sleep and heart rate variability"
         }
     }
 

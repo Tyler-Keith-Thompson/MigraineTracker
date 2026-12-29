@@ -18,7 +18,7 @@ import Testing
         let sut = HealthLegendWords(
             quantities: [.sleep, .heartRateVariability], grain: grain, holdsUsual: true, logHoldsOtherKinds: logHoldsOtherKinds
         )
-        let lines = sut.quantities.flatMap(sut.marks) + sut.usual + [sut.touch, sut.reason, sut.buttonLabel]
+        let lines = sut.quantities.flatMap(sut.marks) + sut.usual + [sut.touch, sut.reason]
         let actual = judging.filter { word in lines.contains { $0.lowercased().contains(word) } }
 
         #expect(actual.isEmpty)

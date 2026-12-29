@@ -117,12 +117,12 @@ struct HistoryViewConditionForecastTests {
                 let expectedValues = [
                     "All at 60 degrees Fahrenheit. Then the forecast, from -17 to 54 degrees Fahrenheit. 1 migraine marked.",
                     "All at 50 percent. Then the forecast, from 67 to 70 percent. 1 migraine marked.",
-                    "All at 30, good. Then the forecast, from 45 to 48, good. 1 migraine marked."
+                    "All at 30, good. Then the forecast, from 45 to 48, good. Higher is worse. 1 migraine marked."
                 ]
                 let expectedCaptions = [
                     "Temperature in °F. Dashed: the forecast. Upright: migraines",
                     "Relative humidity in %. Dashed: the forecast. Upright: migraines",
-                    "US Air Quality Index, 0 to 500. Dashed: the forecast. Upright: migraines"
+                    "US Air Quality Index, 0 to 500, higher is worse. Dashed: the forecast. Upright: migraines"
                 ]
                 let charts = [("Temperature", "temperatureTimeline"), ("Humidity", "humidityTimeline"), ("Air", "airQualityTimeline")]
                 var actualTimes: [[Date]] = []
@@ -263,7 +263,7 @@ struct HistoryViewConditionForecastTests {
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedCounts = [72, 72, 72, 0]
-                let expectedAirCaption = "US Air Quality Index, 0 to 500. Upright: migraines"
+                let expectedAirCaption = "US Air Quality Index, 0 to 500, higher is worse. Upright: migraines"
                 var actualCounts: [Int] = []
                 var actualAirCaption: String?
 

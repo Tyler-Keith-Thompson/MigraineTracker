@@ -17,6 +17,7 @@
 - again takes it out.
 - A moment draws one rule, beside the line of an entry that started in it, and a dot a line.
 - The plot is one adjustable element for VoiceOver, its value the moment's time and every series' value, and one Audio Graph.
-- HealthLegend (its words in HealthLegendWords, History's alone) draws and names what the sleep's and heart rate variability's marks mean, by the night or the week.
+- ChartLegend (its words in ChartLegendWords, History's alone, for its single charts too) draws and names what needs explaining, and only what is drawn: a break between two runs of a line as drawn (never the forecast's start), why and where the barometer stands on All weather, why its own chart reads lower than the weather's, and, in HealthLegendWords, what the sleep's and heart rate variability's marks mean, by the night or the week.
+- The barometer's breaks have words of their own, as another device or place ends its line too.
 - HistoryForecast reads the air quality's forecast (and History's weather forecast) and HistoryHealth the sleep and heart rate variability (HealthService.healthSamples(of:in:)), each within 10 seconds on the clock given, none after a failure, HistoryHealth's log lines in the category "OnDevice" alone.
 - Its tests are in HistoryFeatureTests, as a simulator target of its own would cost CI minutes (iOS)

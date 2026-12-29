@@ -84,7 +84,7 @@ struct HistoryViewConditionsTests {
                 try await Container.migraineLogStore().append(MigraineEntry(start: migraine)).execute()
                 let expectedValues = [
                     "From 10 to 14 degrees Celsius. 1 migraine marked.", "From 40 to 60 percent. 1 migraine marked.",
-                    "From 30 to 60, moderate. 1 migraine marked."
+                    "From 30 to 60, moderate. Higher is worse. 1 migraine marked."
                 ]
                 let expectedLabels = [
                     "Temperature over time, past week", "Relative humidity over time, past week", "US Air Quality Index over time, past week"
@@ -92,7 +92,7 @@ struct HistoryViewConditionsTests {
                 let expectedMarks = [[migraine], [migraine], [migraine]]
                 let expectedCaptions = [
                     "Temperature in °C. Upright: migraines", "Relative humidity in %. Upright: migraines",
-                    "US Air Quality Index, 0 to 500. Upright: migraines"
+                    "US Air Quality Index, 0 to 500, higher is worse. Upright: migraines"
                 ]
                 let charts = [("Temperature", "temperatureTimeline"), ("Humidity", "humidityTimeline"), ("Air", "airQualityTimeline")]
                 var actualValues: [String] = []

@@ -19,8 +19,9 @@ import SwiftUI
 /// A callout over the plot, on the half away from the moment, says what started then, with × and "Add a
 /// migraine here"; the key says the values and the header the time.
 ///
-/// While it draws sleep or heart rate variability, a button (ⓘ) after the title shows how to read them
-/// (``/AllWeatherChart/HealthLegend``) between the caption and the plot, until tapped again.
+/// While it draws a broken line, the barometer's, sleep or heart rate variability, a button (ⓘ) after the
+/// title shows how to read them (``/AllWeatherChart/ChartLegend``) between the caption and the plot, until
+/// tapped again.
 struct AllWeatherPanel: View {
     /// The charts whose weather the plot draws.
     let charts: PressureCharts
@@ -41,8 +42,8 @@ struct AllWeatherPanel: View {
     /// The series the person brought forward, or empty while all are at full strength; one the
     /// period holds nothing of fades no other.
     @Binding var forward: Set<OverlaidSeries>
-    /// Whether the legend of the sleep and the heart rate variability shows, while either is drawn.
-    @Binding var showsHealthLegend: Bool
+    /// Whether the legend shows, while there is anything to explain.
+    @Binding var showsLegend: Bool
     /// Moves the selection by what the person did on the plot.
     let scrub: (TimelineScrub.Action) -> Void
     /// The time the lines' selection stands at, as the screen holds it whenever it is asked, which a
@@ -63,12 +64,12 @@ struct AllWeatherPanel: View {
         let drawing = remembered.output(of: inputs, AllWeatherDrawing.init)
         let (plot, span) = (drawing.plot, drawing.span)
         let words = AllWeatherWords(drawing: drawing, marks: marks, formatter: formatter, selected: selected)
-        let legend = HealthLegendWords(plot, logHoldsOtherKinds: formatter.logHoldsOtherKinds)
+        let legend = ChartLegendWords(plot, logHoldsOtherKinds: formatter.logHoldsOtherKinds)
         VStack(alignment: .leading, spacing: partSpacing) {
             VStack(alignment: .leading, spacing: lineSpacing) {
                 AllWeatherHeader(
                     time: words.time,
-                    legendButton: legend.map { HealthLegendButton(label: $0.buttonLabel, isOpen: $showsHealthLegend) }
+                    legendButton: legend.map { _ in ChartLegendButton(isOpen: $showsLegend) }
                 )
                 .zIndex(1)
                 InlineNote(plot.drawn.isEmpty ? "Nothing to chart for this period yet." : caption(drawing))
@@ -77,8 +78,8 @@ struct AllWeatherPanel: View {
             }
             // Over the plot rather than under the key, which ends at the foot of an iPhone's screen: there
             // a tap on the button would seem to do nothing.
-            if let legend, showsHealthLegend {
-                HealthLegend(legend)
+            if let legend, showsLegend {
+                ChartLegend(legend)
                     .transition(.opacity)
             }
             if !plot.drawn.isEmpty {

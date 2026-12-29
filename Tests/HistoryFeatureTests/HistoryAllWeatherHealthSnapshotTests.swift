@@ -289,11 +289,11 @@ struct HistoryAllWeatherHealthSnapshotTests {
             }
             if scene.showsLegend {
                 try await inspection.inspect { view in
-                    try view.find(viewWithAccessibilityIdentifier: "healthLegendButton").button().tap()
+                    try view.find(viewWithAccessibilityIdentifier: "chartLegendButton").button().tap()
                 }
                 try await wait(
                     until: (try? await inspection.inspect { view in
-                        _ = try view.find(HealthLegend.self)
+                        _ = try view.find(ChartLegend.self)
                     }) != nil,
                     timeout: .seconds(60)
                 )

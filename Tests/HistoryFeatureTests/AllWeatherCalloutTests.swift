@@ -142,7 +142,7 @@ struct AllWeatherCalloutTests {
         let headingTop = LockIsolated<CGFloat?>(nil)
         let section = PressureChartsSection(
             pressure: .loaded(charts, selection), health: nil, entries: [], loggedStarts: [], filter: .all, logHoldsOtherKinds: false,
-            showsMigraines: .constant(true), series: .constant(.allWeather), forwardSeries: .constant([]), showsHealthLegend: .constant(false),
+            showsMigraines: .constant(true), series: .constant(.allWeather), forwardSeries: .constant([]), showsLegend: .constant(false),
             showsHistograms: .constant(false), showsAllReadings: .constant(false), showsCallout: false, added: callout,
             scrub: { _ in }, selection: .constant(nil), addMigraine: nil,
             locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: calendar.timeZone, barometerIsOnThisDevice: true,
@@ -218,7 +218,7 @@ struct AllWeatherCalloutTests {
             let headingTop = LockIsolated<CGFloat?>(nil)
             let section = PressureChartsSection(
                 pressure: .loaded(charts, selection), health: nil, entries: [], loggedStarts: [], filter: .all, logHoldsOtherKinds: false,
-                showsMigraines: .constant(true), series: .constant(.allWeather), forwardSeries: .constant([]), showsHealthLegend: .constant(false),
+                showsMigraines: .constant(true), series: .constant(.allWeather), forwardSeries: .constant([]), showsLegend: .constant(false),
                 showsHistograms: .constant(false), showsAllReadings: .constant(false), showsCallout: true, added: nil,
                 scrub: { _ in }, selection: .constant(nil), addMigraine: add,
                 locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: calendar.timeZone, barometerIsOnThisDevice: true,
