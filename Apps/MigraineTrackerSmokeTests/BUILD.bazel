@@ -14,6 +14,8 @@ swift_library(
 ios_ui_test(
     name = "MigraineTrackerSmokeTests",
     minimum_os_version = "26.0",
+    # The tests take about five minutes together, the default limit.
+    timeout = "long",
     # Uninstalls the app first, so the test drives this build of it (tools/ui_test).
     runner = "//tools/ui_test:runner",
     tags = [
@@ -28,6 +30,8 @@ ios_ui_test(
 ios_ui_test(
     name = "MigraineTrackerSmokeTestsIPad",
     minimum_os_version = "26.0",
+    # As the iPhone's.
+    timeout = "long",
     # Uninstalls the app first, as the iPhone's runner does (tools/ui_test).
     runner = "//tools/ui_test:ipad_runner",
     tags = [

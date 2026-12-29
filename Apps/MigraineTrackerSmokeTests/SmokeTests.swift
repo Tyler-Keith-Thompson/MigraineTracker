@@ -8,6 +8,11 @@ private struct Round {
     let pause: TimeInterval
 }
 
+/// How the person came to History before sliding its row of charts.
+private enum HistoryVisit: CaseIterable {
+    case opened, backFromAnotherTab, scrolledDownAndUp
+}
+
 final class SmokeTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -208,5 +213,139 @@ final class SmokeTests: XCTestCase {
         clear.tap()
         app.buttons["Delete All pressure readings and migraines"].tap()
         XCTAssertTrue(clear.waitForExistence(timeout: 10))
+    }
+
+    // At a larger text size History's row of charts is wider than an iPhone, and slides sideways to its
+    // last chart, whose chip then answers a tap: on a History just opened, on one come back to from
+    // another tab, and after the screen was scrolled down and up again. "All", the last period, is on the
+    // screen each time, and at an accessibility text size, where the periods are a row of chips too, slides
+    // into it. The week comes from the debug drawer, so the screen holds its charts and log; the drawer
+    // clears it at the end. The launch arguments pass the onboarding, turn on the chart of all the weather,
+    // which puts one more chip in the row, and set the text size; nothing keeps them.
+    @MainActor
+    func testHistorysRowOfChartsSlidesToItsLastAtLargerTextSizes() {
+        let app = XCUIApplication()
+        let pages = "weather,pressure,headfront,motion,location,sharing,notifications,health,medications,calendar,sync,mainKind"
+        let arguments = ["-onboardingPagesSeen", "(\(pages))", "-optionalFeature.allWeatherChart", "YES"]
+        app.launchArguments = arguments
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["pressure"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.seedSampleWeek())
+
+        let all = app.buttons["All"]
+        let charts = app.buttons.matching(identifier: "historySeries")
+        let first = charts["All weather"]
+        let last = charts["Air"]
+        // The largest size with a segmented control for the periods, which can't slide, and the smallest with chips.
+        for (size, periodsSlide) in [("UICTContentSizeCategoryXXXL", false), ("UICTContentSizeCategoryAccessibilityM", true)] {
+            app.terminate()
+            app.launchArguments = arguments + ["-UIPreferredContentSizeCategoryName", size]
+            app.launch()
+            XCTAssertTrue(app.buttons["History"].waitForExistence(timeout: 30))
+            app.buttons["History"].tap()
+            let window = app.windows.firstMatch.frame
+            XCTAssertTrue(all.waitForExistence(timeout: 10), size)
+            let top = all.frame.minY
+            for visit in HistoryVisit.allCases {
+                let step = "\(size), \(visit)"
+                switch visit {
+                case .opened:
+                    break
+                case .backFromAnotherTab:
+                    app.buttons["Settings"].tap()
+                    XCTAssertTrue(app.buttons["settingsUnits"].waitForExistence(timeout: 10), step)
+                    app.buttons["History"].tap()
+                case .scrolledDownAndUp:
+                    app.swipeUp()
+                    // An iPad can hold the whole screen, down to its last button, which then has nowhere to scroll.
+                    let bottom = app.buttons["addPastMigraine"]
+                    XCTAssertTrue(all.frame.minY < top || (window.contains(bottom.frame) && bottom.isHittable), "\(step): \(bottom.frame)")
+                    app.scrollUp(until: all, isAt: top)
+                    // The row stays where it was slid to, so it goes back to its start first.
+                    app.slideRow(until: first, isIn: window)
+                    first.tap()
+                }
+                XCTAssertTrue(first.wait(for: \.isSelected, toEqual: true, timeout: 10), step)
+                // An iPad holds the whole row, which then has nowhere to slide.
+                XCTAssertTrue(window.width > 500 || !window.contains(last.frame), "\(step): \(last.frame) in \(window)")
+
+                app.slideRow(until: last, isIn: window)
+
+                XCTAssertTrue(window.contains(last.frame) && last.isHittable, "\(step): \(last.frame) in \(window)")
+                last.tap()
+                XCTAssertTrue(last.wait(for: \.isSelected, toEqual: true, timeout: 5), step)
+                XCTAssertTrue(app.staticTexts["Air quality"].waitForExistence(timeout: 5), step)
+                if periodsSlide {
+                    app.slideRow(until: all, isIn: window)
+                }
+                XCTAssertTrue(window.contains(all.frame) && all.isHittable, "\(step): \(all.frame) in \(window)")
+            }
+        }
+
+        // At the size a fresh install has, as the week was seeded.
+        app.terminate()
+        app.launchArguments = arguments
+        app.launch()
+        XCTAssertTrue(app.buttons["History"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.clearSampleWeek())
+    }
+}
+
+// What a finger does, apart from the test that says what should come of it.
+@MainActor
+extension XCUIApplication {
+    /// Slides the row `button` is in sideways, until the whole button is in `window` or six slides haven't
+    /// brought it there.
+    fileprivate func slideRow(until button: XCUIElement, isIn window: CGRect) {
+        for _ in 0 ..< 6 where !window.contains(button.frame) {
+            let row = coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 0, dy: button.frame.midY))
+            let leading = row.withOffset(CGVector(dx: window.width * 0.2, dy: 0))
+            let trailing = row.withOffset(CGVector(dx: window.width * 0.9, dy: 0))
+            let isPastTheTrailingEdge = button.frame.maxX > window.maxX
+            (isPastTheTrailingEdge ? trailing : leading)
+                .press(forDuration: 0.05, thenDragTo: isPastTheTrailingEdge ? leading : trailing)
+        }
+    }
+
+    /// Scrolls the screen up until `button`'s top is back at `top`, or six swipes haven't brought it there.
+    fileprivate func scrollUp(until button: XCUIElement, isAt top: CGFloat) {
+        for _ in 0 ..< 6 where button.frame.minY < top {
+            swipeDown()
+        }
+    }
+
+    /// Opens the debug drawer on its Sample Data page. The test above says what each step is for.
+    private func openSampleData() {
+        let filter = textFields["Filter plugins and actions"]
+        for _ in 0 ..< 3 where !filter.exists {
+            typeKey("d", modifierFlags: .control)
+            _ = filter.waitForExistence(timeout: 10)
+        }
+        filter.tap()
+        filter.typeText("Sample Data\n")
+        if !buttons["Seed a Week…, asks before adding sample pressure and migraines"].waitForExistence(timeout: 3) {
+            buttons["Sample Data"].tap()
+        }
+    }
+
+    /// Seeds the debug drawer's sample week, leaving the drawer open; whether it was seeded.
+    fileprivate func seedSampleWeek() -> Bool {
+        openSampleData()
+        let seeded = staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Status, Seeded'")).firstMatch
+        for _ in 0 ..< 6 where !seeded.exists {
+            buttons["Seed a Week…, asks before adding sample pressure and migraines"].tap()
+            buttons["Add Sample Week to the history and migraine log"].tap()
+            _ = seeded.waitForExistence(timeout: 5)
+        }
+        return seeded.exists
+    }
+
+    /// Deletes what the sample week added; whether the drawer is back on its page after.
+    fileprivate func clearSampleWeek() -> Bool {
+        openSampleData()
+        let clear = buttons["Clear History and Migraines…, asks before deleting"]
+        clear.tap()
+        buttons["Delete All pressure readings and migraines"].tap()
+        return clear.waitForExistence(timeout: 10)
     }
 }

@@ -55,7 +55,7 @@ struct EntryEditor {
     ///   - isOff: Whether the entry is being saved or removed, so the log can't change it now.
     func buttons(for entry: MigraineEntry, dayAndTime: String, isOff: Bool) -> some View {
         let isOff = isOff || change.isSaving || triggers.isSaving
-        return LoggedEntryActions {
+        return LoggedEntryActions(areAsWideAsTheirWords: true) {
             ChangeEntryButton(
                 title: "Change time",
                 label: "Change when the \(entry.kind.name) of \(dayAndTime) started",
