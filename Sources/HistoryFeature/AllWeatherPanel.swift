@@ -136,7 +136,7 @@ struct AllWeatherPanel: View {
         let weather = drawing.weather
         let isLabelled = !dynamicTypeSize.isAccessibilitySize || weather.allSatisfy(\.forecast.isEmpty)
         let forecast = isLabelled ? nil : "Dashed: forecast."
-        let pain = marks.marked.isEmpty ? nil : marks.distinguishesKinds ? "Upright: pain." : "Upright: migraines."
+        let pain = marks.shortCaption.map { "\($0)." }
         let lines = switch (drawing.grain, drawing.plot.barometer == nil) {
         case (.asRead, true): "Each line spans its low to high."
         case (.day, true): "Daily averages, each low to high."

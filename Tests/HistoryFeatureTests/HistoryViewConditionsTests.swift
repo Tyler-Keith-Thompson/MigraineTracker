@@ -91,8 +91,8 @@ struct HistoryViewConditionsTests {
                 ]
                 let expectedMarks = [[migraine], [migraine], [migraine]]
                 let expectedCaptions = [
-                    "Temperature in °C. Dashed lines: migraines", "Relative humidity in %. Dashed lines: migraines",
-                    "US Air Quality Index, 0 to 500. Dashed lines: migraines"
+                    "Temperature in °C. Upright: migraines", "Relative humidity in %. Upright: migraines",
+                    "US Air Quality Index, 0 to 500. Upright: migraines"
                 ]
                 let charts = [("Temperature", "temperatureTimeline"), ("Humidity", "humidityTimeline"), ("Air", "airQualityTimeline")]
                 var actualValues: [String] = []

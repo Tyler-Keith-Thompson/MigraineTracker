@@ -142,7 +142,7 @@ struct HistoryViewPainKindFilterTests {
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: now - 3_600)).execute()
                 let expectedValue = "From 1010 to 1015 hectopascals. 1 migraine marked."
-                let expectedCaption = "Pressure in hPa. Dashed lines: migraines"
+                let expectedCaption = "Pressure in hPa. Upright: migraines"
                 var actualKey: Bool?
                 var actualSymbols: Int?
                 var actualToggle: Bool?

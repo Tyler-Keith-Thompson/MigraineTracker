@@ -45,12 +45,23 @@ package struct PainMarks: Equatable {
         marked.contains { $0.kind.category != PainKind.migraine.category }
     }
 
-    /// What the marks are, in words under a chart's title: "Dashed lines: migraines", "Dashed
-    /// lines: pain you logged, by the key below the charts", or nil while nothing is marked.
+    /// What the marks are, in words under a chart's title: "Upright: migraines", "Upright:
+    /// pain you logged, by the key below the charts", or nil while nothing is marked.
     package var caption: String? {
         guard !marked.isEmpty else { return nil }
-        return distinguishesKinds ? "Dashed lines: pain you logged, by the key below the charts" : "Dashed lines: migraines"
+        return distinguishesKinds ? "\(Self.look): pain you logged, by the key below the charts" : shortCaption
     }
+
+    /// The same in as few words as fit one line of a caption with more to say: "Upright: migraines",
+    /// "Upright: pain", or nil while nothing is marked.
+    package var shortCaption: String? {
+        guard !marked.isEmpty else { return nil }
+        return "\(Self.look): \(distinguishesKinds ? "pain" : "migraines")"
+    }
+
+    // Not "dashed", though the marks are: the forecast's lines are too, and by that word.
+    /// The one word every chart's caption tells the marks by.
+    private static let look = "Upright"
 
     /// What VoiceOver says a line marks: "3 migraines marked.", "2 migraines and 1 headache
     /// marked.", "No migraines in this period.", that they're hidden, or that what the filter shows
