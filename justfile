@@ -23,9 +23,11 @@ all: build
 build:
     {{BAZEL}} build //...
 
+# `//...` leaves out what is tagged `manual`: the UI tests and the simulator tests' host apps, whose
+# code only they reach, as it builds for a simulator alone. Naming them builds only their lint reports.
 [doc('SwiftLint and a11y-check over every first-party target (tools/lint.bzl)')]
 lint:
-    {{BAZEL}} build //... --config=lint
+    manual=$({{BAZEL}} query 'attr(tags, "\bmanual\b", kind("(_application|_ui_test) rule", //...))') && {{BAZEL}} build //... $manual --config=lint
 
 [doc('Lint, then run every test: the simulator tests boot the simulator .bazelrc names')]
 test: lint

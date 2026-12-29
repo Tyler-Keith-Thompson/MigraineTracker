@@ -1,6 +1,13 @@
 // XCUITest is the one place XCTest is used: only it drives the built app in the simulator.
 import XCTest
 
+/// The units picked in Settings, each by its button's name, and how long to wait on Home before tapping.
+private struct Round {
+    let pressure: String
+    let temperature: String
+    let pause: TimeInterval
+}
+
 final class SmokeTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -8,10 +15,11 @@ final class SmokeTests: XCTestCase {
 
     // A fresh install hasn't been through the onboarding, so its first page comes first: Next
     // through the three that explain, then "Not now" for the location (the simulator has no
-    // barometer, so there is no motion page; "Not now" on it too where there is), so nothing is asked and the app
-    // goes on without either, then "Not now" on the sharing page, leaving usage analytics off, and on each page after it. The simulator has no barometer, so the home screen then waits for the
-    // weather; the pressure element is there in every state the screen can be in. "I have a migraine" logs one,
-    // sealed under the data key the Keychain keeps (the simulator build's entitlements let it), and
+    // barometer, so there is no motion page; "Not now" on it too where there is), so nothing is asked
+    // and the app goes on without either, then "Not now" on the sharing page, leaving usage analytics
+    // off, and on each page after it. The home screen then waits for the weather; the pressure element
+    // is there in every state the screen can be in. "I have a migraine" logs one, sealed
+    // under the data key the Keychain keeps (the simulator build's entitlements let it), and
     // Undo takes it back. The bar along the bottom then goes to History, whose log (a screen of
     // its own) the undone migraine leaves empty, Settings, whose Units page offers both units and
     // whose analytics page shows sharing off, and back Home, each found by its VoiceOver label.
@@ -139,9 +147,11 @@ final class SmokeTests: XCTestCase {
 
         // Each unit twice, with no pause the first time and a second the next, ending on the units a
         // fresh install in the US starts with.
-        let rounds: [(pressure: String, temperature: String, words: String, pause: TimeInterval)] = [
-            ("Hectopascals", "Celsius", "hectopascals", 0), ("Inches of mercury", "Fahrenheit", "inches of mercury", 0),
-            ("Hectopascals", "Celsius", "hectopascals", 1), ("Inches of mercury", "Fahrenheit", "inches of mercury", 1)
+        let rounds = [
+            Round(pressure: "Hectopascals", temperature: "Celsius", pause: 0),
+            Round(pressure: "Inches of mercury", temperature: "Fahrenheit", pause: 0),
+            Round(pressure: "Hectopascals", temperature: "Celsius", pause: 1),
+            Round(pressure: "Inches of mercury", temperature: "Fahrenheit", pause: 1)
         ]
         for round in rounds {
             app.buttons["Settings"].tap()
@@ -149,7 +159,7 @@ final class SmokeTests: XCTestCase {
             app.buttons[round.temperature].tap()
             XCTAssertTrue(app.staticTexts["Every temperature now shows in degrees \(round.temperature)."].waitForExistence(timeout: 5))
             app.buttons[round.pressure].tap()
-            XCTAssertTrue(app.staticTexts["Every pressure now shows in \(round.words)."].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["Every pressure now shows in \(round.pressure.lowercased())."].waitForExistence(timeout: 5))
 
             app.buttons["Home"].tap()
             Thread.sleep(forTimeInterval: round.pause)
@@ -160,7 +170,7 @@ final class SmokeTests: XCTestCase {
             XCTAssertTrue(undo.waitForExistence(timeout: 5))
             undo.tap()
             XCTAssertTrue(app.staticTexts["Migraine removed"].waitForExistence(timeout: 10))
-            XCTAssertTrue(pressure.label.hasPrefix("Air pressure ") && pressure.label.contains(round.words), pressure.label)
+            XCTAssertTrue(pressure.label.hasPrefix("Air pressure ") && pressure.label.contains(round.pressure.lowercased()), pressure.label)
 
             for tab in ["History", "Insights", "Settings", "Home"] {
                 app.buttons[tab].tap()
