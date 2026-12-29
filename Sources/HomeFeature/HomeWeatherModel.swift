@@ -16,7 +16,8 @@ import WeatherHistory
 // only when something moved. The weather's forecast isn't here: the screen reads it anyway, for the day
 // ahead, and HomeModel keeps it.
 /// What the home screen's chart of all the weather is drawn from: the last day's readings and entries,
-/// the air quality's forecast and the person's sleep and heart rate variability, and the moment selected.
+/// the air quality's forecast and the person's sleep and heart rate variability, the moment selected and the series brought
+/// forward.
 @MainActor
 @Observable
 final class HomeWeatherModel {
@@ -35,6 +36,10 @@ final class HomeWeatherModel {
     private(set) var air: Air?
     /// The moment selected on the chart.
     private(set) var scrub = TimelineScrub()
+    // Home's alone rather than shared with History, where a pick made for a month's chart would fade this
+    // one with no tap here.
+    /// The series brought forward on the chart, or empty while all are at full strength.
+    var forward: Set<OverlaidSeries> = []
     // Not observed: read only to decide whether to read the day again.
     @ObservationIgnored private var dayRead: DayRead?
     // Not observed: what they hold follows from what is.

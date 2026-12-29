@@ -13,6 +13,10 @@ extension AllWeatherWords {
         /// Whether the value is of the newest hour, or of the moment selected; false for an older one and
         /// for none.
         package let isCurrent: Bool
+        /// The value as VoiceOver says it, whole.
+        package let spoken: String
+        /// Whether the plot draws the series, so it can be brought forward.
+        package let isDrawn: Bool
     }
 
     /// The key's ``entries`` as symbols and short values, in the same order.
@@ -21,7 +25,9 @@ extension AllWeatherWords {
             let value = compactValue(of: entry.series)
             // A night's date is always beside its value in the full key, and is no sign of its age.
             let isDated = if case .health = entry.series { false } else { entry.time != nil }
-            return CompactEntry(series: entry.series, value: value ?? "—", isCurrent: value != nil && !isDated)
+            return CompactEntry(
+                series: entry.series, value: value ?? "—", isCurrent: value != nil && !isDated, spoken: entry.spoken, isDrawn: entry.isDrawn
+            )
         }
     }
 

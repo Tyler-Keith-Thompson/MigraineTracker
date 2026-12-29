@@ -213,6 +213,12 @@ struct HomeAllWeatherSnapshotTests {
                 }
             }
 
+            for pick in scene.picks {
+                try await inspection.inspect { view in
+                    try view.find(viewWithAccessibilityIdentifier: pick.identifier).button().tap()
+                }
+            }
+
             controller.view.layoutIfNeeded()
             var views: [UIView] = [controller.view]
             var scrollView: UIScrollView?
@@ -241,7 +247,7 @@ struct HomeAllWeatherSnapshotTests {
                     }
                 ),
                 named: "\(scene)",
-                redrawsSymbols: scene == .accessibility5 || scene == .scrubbedAccessibility5
+                redrawsSymbols: scene.textSize == .accessibilityExtraExtraExtraLarge
             )
         }
     }
@@ -259,14 +265,15 @@ enum HomeAllWeatherScene: String, CaseIterable, CustomStringConvertible {
     case iPhoneSELight, iPhoneSEDark, iPhoneSEOfferingNotifications
     case xSmall, largestStandard, accessibility5, scrubbedAccessibility5
     case iPadLight, iPadDark, iPhoneSideways
+    case twoPickedLight, twoPickedDark, iPhoneSEOnePicked, twoPickedAccessibility5, iPadTwoPicked
 
     var description: String { rawValue }
 
     var size: CGSize {
         switch self {
-        case .iPhoneSELight, .iPhoneSEDark, .iPhoneSEOfferingNotifications: CGSize(width: 375, height: 667)
-        case .accessibility5, .scrubbedAccessibility5: CGSize(width: 393, height: 2_600)
-        case .iPadLight, .iPadDark: CGSize(width: 1_194, height: 834)
+        case .iPhoneSELight, .iPhoneSEDark, .iPhoneSEOfferingNotifications, .iPhoneSEOnePicked: CGSize(width: 375, height: 667)
+        case .accessibility5, .scrubbedAccessibility5, .twoPickedAccessibility5: CGSize(width: 393, height: 2_600)
+        case .iPadLight, .iPadDark, .iPadTwoPicked: CGSize(width: 1_194, height: 834)
         case .iPhoneSideways: CGSize(width: 932, height: 430)
         default: CGSize(width: 393, height: 852)
         }
@@ -274,8 +281,8 @@ enum HomeAllWeatherScene: String, CaseIterable, CustomStringConvertible {
 
     var safeArea: UIEdgeInsets {
         switch self {
-        case .iPhoneSELight, .iPhoneSEDark, .iPhoneSEOfferingNotifications: UIEdgeInsets(top: 20, left: 0, bottom: 0, right: 0)
-        case .iPadLight, .iPadDark: UIEdgeInsets(top: 24, left: 0, bottom: 20, right: 0)
+        case .iPhoneSELight, .iPhoneSEDark, .iPhoneSEOfferingNotifications, .iPhoneSEOnePicked: UIEdgeInsets(top: 20, left: 0, bottom: 0, right: 0)
+        case .iPadLight, .iPadDark, .iPadTwoPicked: UIEdgeInsets(top: 24, left: 0, bottom: 20, right: 0)
         case .iPhoneSideways: UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59)
         default: UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0)
         }
@@ -283,7 +290,7 @@ enum HomeAllWeatherScene: String, CaseIterable, CustomStringConvertible {
 
     var style: UIUserInterfaceStyle {
         switch self {
-        case .dark, .iPhoneSEDark, .iPadDark: .dark
+        case .dark, .iPhoneSEDark, .iPadDark, .twoPickedDark: .dark
         default: .light
         }
     }
@@ -292,12 +299,12 @@ enum HomeAllWeatherScene: String, CaseIterable, CustomStringConvertible {
         switch self {
         case .xSmall: .extraSmall
         case .largestStandard: .extraExtraExtraLarge
-        case .accessibility5, .scrubbedAccessibility5: .accessibilityExtraExtraExtraLarge
+        case .accessibility5, .scrubbedAccessibility5, .twoPickedAccessibility5: .accessibilityExtraExtraExtraLarge
         default: .large
         }
     }
 
-    var isRegular: Bool { self == .iPadLight || self == .iPadDark || self == .iPhoneSideways }
+    var isRegular: Bool { self == .iPadLight || self == .iPadDark || self == .iPadTwoPicked || self == .iPhoneSideways }
     var sharesHealth: Bool { self != .noHealth }
     var showsBarometer: Bool { self != .noHealth }
     var seriesCount: Int { self == .noHealth ? 4 : 7 }
@@ -312,11 +319,22 @@ enum HomeAllWeatherScene: String, CaseIterable, CustomStringConvertible {
         }
     }
 
+    /// The series tapped in the key.
+    var picks: [OverlaidSeries] {
+        switch self {
+        case .twoPickedLight, .twoPickedDark, .twoPickedAccessibility5, .iPadTwoPicked: [.weather(.pressure), .weather(.temperature)]
+        case .iPhoneSEOnePicked: [.weather(.humidity)]
+        default: []
+        }
+    }
+
     /// Whether nothing scrolls: at the default text size and under, on an iPhone held upright, but on the SE
     /// with the offer. On the iPad the risk's card scrolls by a few points, as it does under the curve.
     var fits: Bool {
         switch self {
-        case .iPhoneSEOfferingNotifications, .largestStandard, .accessibility5, .scrubbedAccessibility5, .iPadLight, .iPadDark, .iPhoneSideways: false
+        case .iPhoneSEOfferingNotifications, .largestStandard, .accessibility5, .scrubbedAccessibility5, .twoPickedAccessibility5,
+             .iPadLight, .iPadDark, .iPadTwoPicked, .iPhoneSideways:
+            false
         default: true
         }
     }

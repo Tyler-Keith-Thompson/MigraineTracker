@@ -46,33 +46,14 @@ package struct SeriesKey: View {
     }
 
     private func button(_ entry: Entry) -> some View {
-        let isForward = isForward(entry)
-        return Button {
-            forward.formSymmetricDifference([entry.series])
-        } label: {
+        SeriesButton(entry.series, spoken: entry.spoken, drawn: drawn, forward: $forward) {
             SeriesKeyLabel(entry: entry)
+                .padding(.withinItem)
         }
-        .buttonStyle(SeriesKeyButtonStyle(isForward: isForward))
-        .disabled(!entry.isDrawn)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(entry.series.title)
-        .accessibilityValue(entry.spoken)
-        .accessibilityHint(hint(of: entry))
-        .accessibilityAddTraits(isForward ? [.isButton, .isSelected] : .isButton)
-        .accessibilityIdentifier(entry.series.identifier)
     }
 
-    // Not one picked in another period and missing in this one, whose tile is off, so it couldn't be put
-    // back, and which the plot draws as if it weren't picked.
-    private func isForward(_ entry: Entry) -> Bool {
-        entry.isDrawn && forward.contains(entry.series)
-    }
-
-    /// What a tap on `entry` does, as VoiceOver says it.
-    private func hint(of entry: Entry) -> String {
-        guard entry.isDrawn else { return "" }
-        guard isForward(entry) else { return "Brings it forward on the chart" }
-        return entries.filter(isForward).count == 1 ? "Shows every line alike again" : "Takes it out of those brought forward"
+    private var drawn: Set<OverlaidSeries> {
+        Set(entries.filter(\.isDrawn).map(\.series))
     }
 }
 
@@ -187,35 +168,6 @@ private struct SeriesKeyLabel: View {
                 .font(.footnoteRegular.monospacedDigit())
                 .foregroundStyle(Color.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-// Not a ChoiceButtonStyle, whose outline round each of six would weigh more than the plot over them.
-/// The style of an entry of the key: a quiet tile, in the front blue's tint and outline while its series
-/// is brought forward.
-private struct SeriesKeyButtonStyle: ButtonStyle {
-    let isForward: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        Tile(configuration: configuration, isForward: isForward)
-    }
-
-    private struct Tile: View {
-        let configuration: ButtonStyleConfiguration
-        let isForward: Bool
-        @Environment(\.isEnabled) private var isEnabled
-        @ScaledMinimum(44, relativeTo: .body) private var minimumHeight
-
-        var body: some View {
-            let shape = RoundedRectangle(cornerRadius: Radius.choice)
-            configuration.label
-                .padding(.withinItem)
-                .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: .infinity, alignment: .topLeading)
-                .background(shape.fill(isForward ? Color.frontTint : isEnabled ? Color.raised : Color.clear))
-                .overlay(shape.strokeBorder(isForward ? Color.front : Color.clear, lineWidth: 2))
-                .contentShape(shape)
-                .opacity(configuration.isPressed ? 0.75 : 1)
         }
     }
 }

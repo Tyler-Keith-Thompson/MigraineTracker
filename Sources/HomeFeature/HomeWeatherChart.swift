@@ -9,11 +9,11 @@ import SwiftUI
 // the screen still fits an iPhone. No title or caption, as the figure over it says where and when, and no
 // callout or "Add a migraine here", as the button that logs one is on the screen. The pressure stays in the
 // key though the figure has it: it says which line is the pressure's, and has its value while a finger is
-// on the chart. Rejected: bringing a series forward by a tap on the key, whose symbols would each need 44
-// points, twice the key's height, and a second way for the plot to look.
+// on the chart.
 /// Home's chart of all the weather: the last day and the forecast's next in one plot, over a key of each
-/// series' symbol and value. A finger on it shows the moment under it, with its values in the key, until it
-/// lifts; VoiceOver reads it as one element that steps through the moments.
+/// series' symbol and value, a tap on which brings that series forward. A finger on the plot shows the
+/// moment under it, with its values in the key, until it lifts; VoiceOver reads the plot as one element
+/// that steps through the moments.
 struct HomeWeatherChart: View {
     /// How tall the plot is.
     enum Height {
@@ -27,7 +27,7 @@ struct HomeWeatherChart: View {
 
     /// The day it draws.
     let day: HomeWeatherDay
-    /// The model that keeps the moment selected.
+    /// The model that keeps the moment selected and the series brought forward.
     let model: HomeModel
     let unit: PressureUnit
     // Given rather than read from the environment, as PressureSection's are.
@@ -38,8 +38,8 @@ struct HomeWeatherChart: View {
     let height: Height
     @ScaledSpacing(.withinItem) private var spacing
     // The plot with the times under it, scaled with the largest style, which grows least, as History's is.
-    @ScaledMetric(relativeTo: .largeTitle) private var standardHeight: CGFloat = 124
-    @ScaledMetric(relativeTo: .largeTitle) private var shortHeight: CGFloat = 88
+    @ScaledMetric(relativeTo: .largeTitle) private var standardHeight: CGFloat = 122
+    @ScaledMetric(relativeTo: .largeTitle) private var shortHeight: CGFloat = 84
     @ScaledMetric(relativeTo: .largeTitle) private var symbolColumn = OverlaidChart.symbolColumn
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -55,7 +55,7 @@ struct HomeWeatherChart: View {
                     momentTime(words)
                 }
             }
-            HomeWeatherKey(entries: words.compactEntries, isOneRow: height == .filling)
+            HomeWeatherKey(entries: words.compactEntries, forward: forward)
         }
         // Filling the room, the key's symbols would end on the scroll view's edge, which cuts them.
         .padding(height == .filling ? .bottom : [], .withinItem)
@@ -94,6 +94,10 @@ struct HomeWeatherChart: View {
         OverlaidChart(
             words,
             over: .day,
+            forward: model.weather.forward,
+            // On a plot this low a high's figure stands on the words over the chart and a low's on the sleep,
+            // and on an iPad's taller one the high's would share its corner with the moment's time.
+            writesExtremes: false,
             scrub: scrub,
             selection: selection,
             action: words.selected == nil ? nil : OverlaidChart.Action(name: "Back to now") { scrub(.clear) },
@@ -147,6 +151,15 @@ struct HomeWeatherChart: View {
     func scrub(_ action: TimelineScrub.Action) {
         guard let moments = model.allWeather?.moments else { return }
         model.weather.scrub(action, over: moments)
+    }
+
+    /// The series brought forward, which the key's tiles pick.
+    private var forward: Binding<Set<OverlaidSeries>> {
+        Binding { [model] in
+            model.weather.forward
+        } set: { [model] series in
+            model.weather.forward = series
+        }
     }
 
     // Lifting the finger goes back to now rather than holding the moment, as nothing on this screen is
