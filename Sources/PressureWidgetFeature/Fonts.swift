@@ -14,6 +14,11 @@ extension Font {
     /// The words under the circular face's symbol, which name it: "High risk", "Pressure", "4h".
     static let widgetCaption = Font.system(.caption, design: .rounded, weight: .bold)
 
+    /// The words on the log button, or in its place.
+    static let widgetAction = Font.system(.title3, design: .rounded, weight: .bold)
+    /// The words over the log button.
+    static let widgetNote = Font.system(.footnote, design: .rounded, weight: .semibold)
+
     // Sized by the face rather than by Dynamic Type: at every text size the symbol is as large as the
     // words leave room for. A resizable image fits its box too, but draws an arrow as large as a circle,
     // and heavier.
@@ -41,6 +46,8 @@ extension Color {
     static let widgetAmber = Color(red: 0xF2 / 255, green: 0xC1 / 255, blue: 0x4E / 255)
     /// DesignSystem's signal red: a fast fall, a high risk.
     static let widgetSignal = Color(red: 0xF0 / 255, green: 0x95 / 255, blue: 0x7F / 255)
+    /// The log button's fill, the watch screen's: a blue deep enough to carry white words.
+    static let widgetAction = Color(red: 0x1F / 255, green: 0x6F / 255, blue: 0xDB / 255)
 }
 
 extension PressureWidgetLabel.Tone {

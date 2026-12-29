@@ -19,6 +19,7 @@ swift_library(
     tags = ["debug-only"],
     deps = [
         "//Sources/PressureWidgetFeature",
+        "//Sources/WatchSiriIntents",
         "//Sources/WatchTransfer",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
@@ -72,6 +73,7 @@ swift_library(
     target_compatible_with = ["@platforms//os:watchos"],
     deps = [
         "//Sources/PressureWidgetFeature",
+        "//Sources/WatchSiriIntents",
         "//Sources/WatchTransfer",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",

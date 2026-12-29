@@ -3,13 +3,14 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The Apple Watch's complications and Smart Stack widget: the trend of the sea-level pressure the iPhone sent, rising, steady or falling, always as an arrow, in the app's colors, and the migraine risk for the next 24 hours, never as one: both named in words on the rectangular face, with the change over three hours, and on the inline one; on the circular and corner faces one alone, the risk when there is one; read from the report the watch app keeps for them, saying how old it is once it is old, and each face one sentence to VoiceOver.
+# The Apple Watch's complications and Smart Stack widget: the trend of the sea-level pressure the iPhone sent, rising, steady or falling, always as an arrow, in the app's colors, and the migraine risk for the next 24 hours, never as one: both named in words on the rectangular face, with the change over three hours, and on the inline one; on the circular and corner faces one alone, the risk when there is one; read from the report the watch app keeps for them, saying how old it is once it is old, and each face one sentence to VoiceOver. And a second widget, one large button that logs the main kind of pain from the Smart Stack without opening the app, and says when it was logged or that it wasn't saved.
 swift_library(
     name = "PressureWidgetFeature",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "PressureWidgetFeature",
     deps = [
         "//Sources/WatchTransfer",
+        "//Sources/WatchSiriIntents",
         "//Sources/MigraineLog",
         "//Sources/MigrainePrediction",
         "//Sources/PressureTrend",
@@ -27,6 +28,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/WatchTransfer:WatchTransferDocumentation",
+        "//Sources/WatchSiriIntents:WatchSiriIntentsDocumentation",
         "//Sources/MigraineLog:MigraineLogDocumentation",
         "//Sources/MigrainePrediction:MigrainePredictionDocumentation",
         "//Sources/PressureTrend:PressureTrendDocumentation",

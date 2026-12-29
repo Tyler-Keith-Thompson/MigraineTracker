@@ -119,6 +119,84 @@ struct RecentEntriesTests {
         #expect(actual == nil)
     }
 
+    @Test func anEntryTakenInTwiceIsHeldOnce() {
+        let now = Date(timeIntervalSince1970: 1_797_346_800)
+        let entry = MigraineEntry(start: now, kind: .headache)
+        let expected = [entry]
+        let sut = RecentEntries()
+
+        sut.update(with: .logged(entry), at: now)
+        sut.update(with: .logged(entry), at: now)
+        let actual = sut.entries
+
+        #expect(actual == expected)
+    }
+
+    @Test func anEntryThatWasNotSavedIsRememberedThoughAnotherKindIsLogged() {
+        let now = Date(timeIntervalSince1970: 1_797_346_800)
+        let headache = MigraineEntry(start: now, kind: .headache)
+        let sut = RecentEntries()
+
+        sut.update(with: .failed(headache), at: now)
+        sut.update(with: .logged(MigraineEntry(start: now, kind: .migraine)), at: now)
+        let actual = sut.log.unsaved
+
+        #expect(actual == headache)
+    }
+
+    @Test func anEntryThatWasNotSavedIsForgottenOnceOneOfItsKindIsLogged() {
+        let now = Date(timeIntervalSince1970: 1_797_346_800)
+        let sut = RecentEntries()
+
+        sut.update(with: .failed(MigraineEntry(start: now, kind: .headache)), at: now)
+        sut.update(with: .logged(MigraineEntry(start: now, kind: .headache)), at: now)
+        let actual = sut.log.unsaved
+
+        #expect(actual == nil)
+    }
+
+    @Test(arguments: [(7_200.0, true), (7_201, false)])
+    func anEntryThatWasNotSavedIsRememberedForTwoHours(age: TimeInterval, expected: Bool) {
+        let start = Date(timeIntervalSince1970: 1_797_346_800)
+        let sut = RecentEntries()
+
+        sut.update(with: .failed(MigraineEntry(start: start, kind: .headache)), at: start)
+        sut.update(with: .ready, at: start.addingTimeInterval(age))
+        let actual = sut.log.unsaved != nil
+
+        #expect(actual == expected)
+    }
+
+    @Test func whatAnEarlierLaunchKeptComesBeforeWhatThisOneLogged() {
+        let now = Date(timeIntervalSince1970: 1_797_346_800)
+        let old = MigraineEntry(start: now.addingTimeInterval(-7_201), kind: .headache)
+        let earlier = MigraineEntry(start: now.addingTimeInterval(-7_200), kind: .headache)
+        let both = MigraineEntry(start: now.addingTimeInterval(-60), kind: .migraine)
+        let later = MigraineEntry(start: now, kind: .backPain)
+        let unsaved = MigraineEntry(start: now.addingTimeInterval(-30), kind: .jointPain(nil))
+        let expected = RecentLog(entries: [earlier, both, later], unsaved: unsaved)
+        let sut = RecentEntries()
+        sut.update(with: .logged(both), at: now)
+        sut.update(with: .logged(later), at: now)
+
+        sut.restore(RecentLog(entries: [old, earlier, both], unsaved: unsaved), at: now)
+        let actual = sut.log
+
+        #expect(actual == expected)
+    }
+
+    @Test func thisLaunchsFailureStandsOverAnEarlierOnes() {
+        let now = Date(timeIntervalSince1970: 1_797_346_800)
+        let expected = MigraineEntry(start: now, kind: .headache)
+        let sut = RecentEntries()
+        sut.update(with: .failed(expected), at: now)
+
+        sut.restore(RecentLog(unsaved: MigraineEntry(start: now.addingTimeInterval(-60), kind: .migraine)), at: now)
+        let actual = sut.log.unsaved
+
+        #expect(actual == expected)
+    }
+
     @Test func whatOneHolderOfTheRecordLogsAnotherAsksAbout() {
         withTestContainer {
             Container.recentEntries.useProduction()

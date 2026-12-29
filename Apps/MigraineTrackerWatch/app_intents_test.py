@@ -23,10 +23,17 @@ REQUIRES_AUTHENTICATION = 1
 BACKGROUND = 1
 
 POLICIES = {
+    "LogMainPainIntent": REQUIRES_AUTHENTICATION,
     "LogPainIntent": REQUIRES_AUTHENTICATION,
     "PressureIntent": ALWAYS_ALLOWED,
     "RiskIntent": REQUIRES_AUTHENTICATION,
 }
+
+# The Smart Stack's log button runs it, and Siri and Shortcuts, which have LogPainIntent, don't offer it.
+WIDGET_INTENT = "LogMainPainIntent"
+# IntentExecutionTargets.main: without it the system runs the button's intent in the widget extension, which
+# can't open the watch's log, and the tap logs nothing.
+APP_PROCESS_ALONE = [{"type": 1}]
 
 # Every App Shortcut in the order the app lists them: its intent, and its phrases.
 SHORTCUTS = [
@@ -77,7 +84,10 @@ class AppIntentsTest(unittest.TestCase):
                 self.assertTrue(action["isAuthPolExplicit"])
                 self.assertEqual(action["supportedModes"], BACKGROUND)
                 self.assertFalse(action["openAppWhenRun"])
-                self.assertTrue(action["isDiscoverable"])
+                self.assertEqual(action["isDiscoverable"], name != WIDGET_INTENT)
+
+    def test_the_smart_stacks_button_runs_in_the_app(self):
+        self.assertEqual(self.metadata["actions"][WIDGET_INTENT]["allowedTargets"], APP_PROCESS_ALONE)
 
     def test_no_intent_needs_a_value(self):
         required = [

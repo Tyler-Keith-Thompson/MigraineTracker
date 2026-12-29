@@ -7,7 +7,7 @@ import MigraineLog
 import os
 import WatchTransfer
 
-/// Logs pain on the watch for Siri and Shortcuts, and words the answer.
+/// Logs pain on the watch for Siri, Shortcuts and the Smart Stack's button, and words Siri's answer.
 struct PainLogger: Sendable {
     /// Why nothing was logged, in the words Siri says.
     enum Failure: Error, Hashable, CustomLocalizedStringResourceConvertible {
@@ -85,6 +85,26 @@ struct PainLogger: Sendable {
         return "Logged \(entry.kind.nounPhrase) \(when). You can delete it in Headfront's History on your iPhone."
     }
 
+    // A button in the Smart Stack can't ask, so it logs no repeat, and shows the entry it would have
+    // repeated: the app, which a tap then opens, asks. That entry goes in the record, as one found in the
+    // log alone may not be there, and the button reads nothing else.
+    /// Logs pain of the person's main kind starting now, unless it probably repeats an entry logged on this
+    /// watch, for the Smart Stack's button. ``RecentEntries`` then says what the button shows: the entry
+    /// logged, the one it would have repeated, or that it wasn't saved.
+    ///
+    /// - Throws: ``Failure/mainKindUnknown`` when the report that names the kind can't be read, and
+    ///   `CancellationError` when the task is cancelled before the save starts; nothing is logged then.
+    func logMainKindUnlessRepeated() async throws {
+        let entry = MigraineEntry(start: wallClock.now, kind: try await kindToLog(nil))
+        do {
+            if case .probablyRepeated(let repeated) = try await save(entry, unlessRepeated: true) {
+                recentEntries.update(with: .logged(repeated), at: wallClock.now)
+            }
+        } catch Failure.notSaved {
+            recentEntries.update(with: .failed(entry), at: wallClock.now)
+        }
+    }
+
     /// The kind said, or else the person's main kind.
     ///
     /// - Throws: ``Failure/mainKindUnknown`` when none was said and the report can't be read, rather than
@@ -144,11 +164,11 @@ struct PainLogger: Sendable {
 
 extension Container {
     // Unique: it holds nothing of its own; the stores it uses are cached.
-    /// Logs pain on the watch for Siri and Shortcuts.
+    /// Logs pain on the watch for Siri, Shortcuts and the Smart Stack's button.
     static let painLogger = Factory { PainLogger() }
 
     // Cached: one queue, or two requests at once could both look before either saved.
-    /// The queue Siri's saves to the watch's log run on, one at a time.
+    /// The queue Siri's and the Smart Stack's saves to the watch's log run on, one at a time.
     static let siriLogQueue = Factory(scope: .cached) { SerialTaskQueue() }
 
     // Unique: a continuous clock holds nothing.

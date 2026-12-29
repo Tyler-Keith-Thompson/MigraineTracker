@@ -1227,7 +1227,6 @@
   },
   "notinstalledunsorted": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "WatchSessionErrorContextRefusalTests/anyRefusalSortsAsANaiveReferenceDoes()",
       "WatchSessionErrorContextRefusalTests/noWatchAppInstalledIsCounterpartUnavailable()"
     ]
   },
@@ -1828,6 +1827,11 @@
       "RecentEntriesTests/whatOneHolderOfTheRecordLogsAnotherAsksAbout()"
     ]
   },
+  "recentaddedtwice": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/anEntryTakenInTwiceIsHeldOnce()"
+    ]
+  },
   "recentnotremoved": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "RecentEntriesTests/aRemovedEntryIsForgottenAndTheOneBeforeItIsRepeated()",
@@ -1844,6 +1848,43 @@
       "RecentEntriesTests/entriesOverTwoHoursOldAreDropped()"
     ]
   },
+  "recentnotshared": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/whatOneHolderOfTheRecordLogsAnotherAsksAbout()"
+    ]
+  },
+  "unsavednotkept": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/anEntryThatWasNotSavedIsRememberedForTwoHours(age:expected:)",
+      "RecentEntriesTests/anEntryThatWasNotSavedIsRememberedThoughAnotherKindIsLogged()",
+      "RecentEntriesTests/thisLaunchsFailureStandsOverAnEarlierOnes()"
+    ]
+  },
+  "unsavedclearedbyanykind": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/anEntryThatWasNotSavedIsRememberedThoughAnotherKindIsLogged()"
+    ]
+  },
+  "unsavedneverdropped": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/anEntryThatWasNotSavedIsRememberedForTwoHours(age:expected:)"
+    ]
+  },
+  "restoreddoubles": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/whatAnEarlierLaunchKeptComesBeforeWhatThisOneLogged()"
+    ]
+  },
+  "restoredkeepsold": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/whatAnEarlierLaunchKeptComesBeforeWhatThisOneLogged()"
+    ]
+  },
+  "restoredfailurewins": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentEntriesTests/thisLaunchsFailureStandsOverAnEarlierOnes()"
+    ]
+  },
   "recentanykind": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
       "RecentEntriesTests/anEntryIsRepeatedForTwoHours(age:expected:)",
@@ -1858,9 +1899,62 @@
       "RecentEntriesTests/ofTwoEntriesOfAKindTheNewestIsRepeated()"
     ]
   },
-  "recentnotshared": {
+  "unsavedanykind": {
     "//Tests/WatchTransferTests:WatchTransferTests": [
-      "RecentEntriesTests/whatOneHolderOfTheRecordLogsAnotherAsksAbout()"
+      "RecentLogTests/aFailureIsToldOfForItsKindAlone()",
+      "RecentLogTests/aFailureIsToldOfForTwoHours(age:expected:)"
+    ]
+  },
+  "recentnotrestored": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentLogKeeperTests/whatTheLastLaunchKeptIsTakenInBeforeAnythingIsKept()"
+    ]
+  },
+  "recentkeptunchanged": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentLogKeeperTests/aRecordThatCantBeReadIsNotWrittenOverUntilSomethingIsLogged()",
+      "RecentLogKeeperTests/eachChangeIsKeptAndTheWidgetsDrawnAgain()"
+    ]
+  },
+  "recentfailurereloads": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentLogKeeperTests/aChangeThatCantBeKeptAsksNoReloadAndTheNextIsKept()"
+    ]
+  },
+  "recentnotreloaded": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentLogKeeperTests/aChangeThatCantBeKeptAsksNoReloadAndTheNextIsKept()",
+      "RecentLogKeeperTests/eachChangeIsKeptAndTheWidgetsDrawnAgain()"
+    ]
+  },
+  "recentnewestany": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentLogKeeperTests/aChangeThatCantBeKeptAsksNoReloadAndTheNextIsKept()",
+      "RecentLogKeeperTests/aRecordThatCantBeReadIsNotWrittenOverUntilSomethingIsLogged()",
+      "RecentLogKeeperTests/eachChangeIsKeptAndTheWidgetsDrawnAgain()",
+      "RecentLogKeeperTests/whatTheLastLaunchKeptIsTakenInBeforeAnythingIsKept()"
+    ]
+  },
+  "recentkeepernotcached": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentLogKeeperTests/whatWaitsResolvesTheKeeperTheAppRuns()"
+    ]
+  },
+  "recentstorenotcached": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentLogKeeperTests/eachChangeIsKeptAndTheWidgetsDrawnAgain()",
+      "RecentLogKeeperTests/whatTheLastLaunchKeptIsTakenInBeforeAnythingIsKept()",
+      "RecentLogStoreTests/aStoreInMemoryHoldsNothingThenTheRecordKeptLast()"
+    ]
+  },
+  "recentunsavednotwritten": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "RecentLogStoreTests/aRecordKeptInTheKeychainReadsBackFromAnotherStoreOverIt()"
+    ]
+  },
+  "keepsendlimitshort": {
+    "//Tests/WatchTransferTests:WatchTransferTests": [
+      "MigraineSenderKeepTests/aSessionThatDoesntTakeTheMigraineHoldsUpTheSaveForTwoSecondsAndGetsItAfter()"
     ]
   }
 }

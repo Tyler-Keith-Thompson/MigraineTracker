@@ -93,5 +93,37 @@
     "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
       "RiskAnswerTests/theMainKindsLevelIsSaidWithTheWeathersAgeOnceOld(risk:kind:age:expected:)"
     ]
+  },
+  "taplogsarepeat": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "LogMainPainIntentTests/aSecondTapLogsNothingMore()",
+      "LogMainPainIntentTests/aTapAfterARelaunchDoesntRepeatWhatTheLastLaunchLogged()",
+      "LogMainPainIntentTests/aTapThatWouldRepeatAnEntryInTheLogAloneShowsThatEntry()"
+    ]
+  },
+  "taprepeatunshown": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "LogMainPainIntentTests/aTapThatWouldRepeatAnEntryInTheLogAloneShowsThatEntry()"
+    ]
+  },
+  "tapfailureunshown": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "LogMainPainIntentTests/aSaveThatFailsIsShownAndTheNextTapThatSavesClearsIt()"
+    ]
+  },
+  "tapgatelimitshort": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "LogMainPainIntentTests/atAGateThatNeverOpensItFailsAfterTenSeconds()"
+    ]
+  },
+  "tapbeforerestored": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "LogMainPainIntentTests/aTapAfterARelaunchDoesntRepeatWhatTheLastLaunchLogged()"
+    ]
+  },
+  "tapreturnsbeforekept": {
+    "//Tests/WatchSiriIntentsTests:WatchSiriIntentsTests": [
+      "LogMainPainIntentTests/itReturnsOnceWhatTheButtonShowsIsKept()"
+    ]
   }
 }

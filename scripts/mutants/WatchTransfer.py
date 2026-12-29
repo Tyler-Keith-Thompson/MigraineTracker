@@ -108,6 +108,8 @@ WM = "WatchMessage.swift"
 DQ = "DeliveryQueue.swift"
 MF = "WatchSessionError+MessageFailure.swift"
 EN = "RecentEntries.swift"
+RL = "RecentLog.swift"
+RK = "RecentLogKeeper.swift"
 
 MUTANTS = [
     # The user info a migraine travels in.
@@ -524,13 +526,34 @@ MUTANTS = [
     Mutant("standinpushes", X, "throw WatchSessionError.unsupported", "", mode="stmt", nth=7),
     Mutant("standinmessages", X, "throw WatchSessionError.unsupported", "return [:]", mode="stmt", nth=8),
 
-    # The entries logged on the watch lately, from the screen or by Siri.
-    Mutant("recentnotadded", EN, "entries.append(entry)", None, mode="stmt"),
-    Mutant("recentnotremoved", EN, "entries.removeAll { $0.id == entry.id }", None, mode="stmt"),
-    Mutant("recentneverdropped", EN, "abs(now.timeIntervalSince($0.start)) > MigraineEntry.repeatWindow", "false"),
-    Mutant("recentdroppedattwohours", EN, "abs(now.timeIntervalSince($0.start)) > MigraineEntry.repeatWindow",
-           "abs(now.timeIntervalSince($0.start)) >= MigraineEntry.repeatWindow"),
-    Mutant("recentanykind", EN, "$0.isProbablyRepeated(by: kind, at: now)", "true"),
-    Mutant("recentoldest", EN, "$0.start < $1.start", "$0.start > $1.start"),
+    # The entries logged on the watch lately, from the screen, the Smart Stack or by Siri.
+    Mutant("recentnotadded", EN, "log.entries.append(entry)", None, mode="stmt"),
+    Mutant("recentaddedtwice", EN, "!log.holds(entry)", "true"),
+    Mutant("recentnotremoved", EN, "log.entries.removeAll { $0.id == entry.id }", None, mode="stmt"),
+    Mutant("recentneverdropped", EN, "entries.removeAll { $0.isOld(at: now) }", None, mode="stmt"),
+    Mutant("recentdroppedattwohours", EN, "abs(now.timeIntervalSince(start)) > Self.repeatWindow",
+           "abs(now.timeIntervalSince(start)) >= Self.repeatWindow"),
     Mutant("recentnotshared", EN, "Factory(scope: .cached) { RecentEntries() }", "Factory { RecentEntries() }"),
+    Mutant("unsavednotkept", EN, "log.unsaved = entry", None, mode="stmt"),
+    Mutant("unsavedclearedbyanykind", EN, "log.unsaved?.kind == entry.kind", "true"),
+    Mutant("unsavedneverdropped", EN, "unsaved?.isOld(at: now) == true", "false"),
+    Mutant("restoreddoubles", EN, "!log.holds($0)", "true"),
+    Mutant("restoredkeepsold", EN, "log.dropOld(at: now)", None, mode="stmt", nth=1),
+    Mutant("restoredfailurewins", EN, "log.unsaved ?? kept.unsaved", "kept.unsaved ?? log.unsaved"),
+    Mutant("recentanykind", RL, "$0.isProbablyRepeated(by: kind, at: now)", "true"),
+    Mutant("recentoldest", RL, "$0.start < $1.start", "$0.start > $1.start"),
+    Mutant("unsavedanykind", RL, "unsaved?.isProbablyRepeated(by: kind, at: now) ?? false", "unsaved != nil"),
+    # Kept for the Smart Stack's log button and the next launch.
+    Mutant("recentnotrestored", RK, "recentEntries.restore(kept, at: clock.now)", None, mode="stmt"),
+    Mutant("recentkeptunchanged", RK, "log != kept", "true"),
+    Mutant("recentfailurereloads", RK, "return false", None, mode="stmt"),
+    Mutant("recentnotreloaded", RK, "timelines.reloadAllTimelines()", None, mode="stmt"),
+    Mutant("recentnewestany", RK, "log == recentEntries.log", "true"),
+    Mutant("recentkeepernotcached", RK, "Factory(scope: .cached) { _RecentLogKeeper() as RecentLogKeeper }",
+           "Factory { _RecentLogKeeper() as RecentLogKeeper }"),
+    Mutant("recentstorenotcached", "RecentLogStore.swift", "Factory(scope: .cached) { _RecentLogStore() as RecentLogStore }",
+           "Factory { _RecentLogStore() as RecentLogStore }"),
+    Mutant("recentunsavednotwritten", "KeychainRecentLogStore.swift", "log.unsaved?.userInfo", "nil"),
+    # The save heard of before the session takes the entry.
+    Mutant("keepsendlimitshort", S, "Duration.seconds(2)", "Duration.milliseconds(1_999)"),
 ]

@@ -18,6 +18,7 @@
 TESTS = ["WatchSiriIntentsTests"]
 
 L = "PainLogger.swift"
+M = "LogMainPainIntent.swift"
 P = "PressureAnswer.swift"
 R = "RiskAnswer.swift"
 K = "FixedPainKind.swift"
@@ -45,6 +46,13 @@ MUTANTS = [
     Mutant("riskunreadableismissing", R, "return ReportWords.unreadable", "return ReportWords.missing", mode="stmt"),
     Mutant("riskofamigraine", R, "risk.title(of: report.mainKind)", "risk.title(of: .migraine)"),
     Mutant("riskageunsaid", R, "WeatherAge.sentence(report.timestamp, now: wallClock.now)", "String?.none"),
+    # The Smart Stack's button.
+    Mutant("taplogsarepeat", L, "try await save(entry, unlessRepeated: true)", "try await save(entry, unlessRepeated: false)", nth=1),
+    Mutant("taprepeatunshown", L, "recentEntries.update(with: .logged(repeated), at: wallClock.now)", None, mode="stmt"),
+    Mutant("tapfailureunshown", L, "recentEntries.update(with: .failed(entry), at: wallClock.now)", None, mode="stmt"),
+    Mutant("tapgatelimitshort", M, "Duration.seconds(10)", "Duration.milliseconds(9_999)"),
+    Mutant("tapbeforerestored", M, "await keeper.waitUntilNewestKept()", None, mode="stmt", nth=0),
+    Mutant("tapreturnsbeforekept", M, "await keeper.waitUntilNewestKept()", None, mode="stmt", nth=1),
     # Each intent waits at the gate.
     Mutant("logpaindoesnotwait", "LogPainIntent.swift", "try await gate.waitUntilOpen()", None, mode="stmt"),
     Mutant("riskdoesnotwait", "RiskIntent.swift", "try await gate.waitUntilOpen()", None, mode="stmt"),

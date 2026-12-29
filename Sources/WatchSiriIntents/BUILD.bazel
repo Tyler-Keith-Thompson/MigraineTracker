@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# What Siri and Shortcuts do with the Apple Watch app, without opening it: log pain starting now, of the kind said or the person's main kind, kept in the watch's log and sent to the iPhone, asking first when it would probably repeat an entry logged on the watch; say the risk of that main kind the iPhone sent last, once the watch is unlocked; and say the air pressure the iPhone sent last and its trend; each saying how old the weather is once it is old, and why when it can't be told.
+# What Siri and Shortcuts do with the Apple Watch app, without opening it: log pain starting now, of the kind said or the person's main kind, kept in the watch's log and sent to the iPhone, asking first when it would probably repeat an entry logged on the watch; say the risk of that main kind the iPhone sent last, once the watch is unlocked; and say the air pressure the iPhone sent last and its trend; each saying how old the weather is once it is old, and why when it can't be told. And the intent the Smart Stack's log button runs in the app, which logs the main kind unless it would probably repeat an entry.
 swift_library(
     name = "WatchSiriIntents",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

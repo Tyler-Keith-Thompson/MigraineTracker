@@ -31,8 +31,11 @@ struct MigraineTrackerWatchApp: App {
         // The report the complications show, kept in the Keychain group the widget extension shares.
         Container.pressureReportStore.register { Container.pressureReportKeychainStore() }
 
-        // Siri can run an intent in a process started in the background for it, while this runs. Each
-        // waits at the gate until here, so none can resolve the stores in memory.
+        // What was logged lately, kept in the same group for the Smart Stack's log button.
+        Container.recentLogStore.register { Container.recentLogKeychainStore() }
+
+        // Siri, or that button, can run an intent in a process started in the background for it, while this
+        // runs. Each waits at the gate until here, so none can resolve the stores in memory.
         Container.intentGate().open()
 
         reports = ReportDelivery()
@@ -55,6 +58,11 @@ struct MigraineTrackerWatchApp: App {
         // draw it, for as long as the app runs, so nothing cancels it.
         let keeper = Container.pressureReportKeeper()
         Task { await keeper.run() }
+
+        // Keeps each entry logged, from the screen, the Smart Stack or by Siri, for the Smart Stack's log
+        // button, for as long as the app runs, so nothing cancels it.
+        let recentLogKeeper = Container.recentLogKeeper()
+        Task { await recentLogKeeper.run() }
 
         // A risk question the iPhone asks may show on the wrist, and its Yes or No reach this app
         // rather than the iPhone's: the same category registered, and the delegate set before the

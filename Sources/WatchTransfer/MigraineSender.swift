@@ -49,7 +49,8 @@ public protocol MigraineSender: Sendable {
     ///
     /// An entry the watch's log already holds, as when the same answer arrives twice, isn't kept
     /// again, but is sent again; the iPhone keeps it once. A send that fails leaves it in the watch's
-    /// log, which the next launch sends, as it does a migraine logged with the button.
+    /// log, which the next launch sends, as it does a migraine logged with the button. One the session
+    /// doesn't take within two seconds goes on after the work ends, so whoever waits hears of the save.
     ///
     /// - Parameter entry: The migraine to keep and send.
     /// - Returns: Work that keeps and sends it, and throws a ``/MigraineLog/MigraineLogError`` when the
@@ -86,6 +87,9 @@ struct _MigraineSender: MigraineSender {
     /// How many times a launch sends a failed transfer again.
     private static let resendLimit: UInt = 5
 
+    /// How long ``keep(_:)`` waits for the session to take the entry.
+    private static let sendLimit = Duration.seconds(2)
+
     func log(after state: WatchLogState, kind: PainKind) -> WatchLogState {
         guard !state.isBusy else { return state }
         if let previous = state.sentByNextTap {
@@ -120,13 +124,20 @@ struct _MigraineSender: MigraineSender {
     }
 
     // The log keeps an entry once, so one it holds already needs no look here first. The send runs in
-    // a task of its own (`send`), so it ends even when the caller stops waiting.
+    // a task of its own, so it ends even when the caller stops waiting. It waits for the session to
+    // activate, which can take long, and for ever with no iPhone paired; waited for at all, as the system
+    // may suspend an app it started in the background for this once the work ends.
     func keep(_ entry: MigraineEntry) -> any AsynchronousUnitOfWork<Void> {
         let migraineLog = migraineLog
         let sender = self
         return DeferredTask {
             try await migraineLog.append(entry).execute()
-            await sender.send(entry)
+            let sent = SingleValueSubject<Void>()
+            Task {
+                await sender.send(entry)
+                try? sent.send()
+            }
+            try? await sent.timeout(Self.sendLimit, clock: sender.clock).execute()
         }
     }
 
