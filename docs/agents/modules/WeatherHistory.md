@@ -1,0 +1,5 @@
+# Sources/WeatherHistory
+
+- The weather source's hourly weather (Open-Meteo, over RESTService): a @Mockable service asking for the sea-level pressure and eight more variables in fixed units (°C, %, km/h, mm), carrying the answer's elevation on each reading (none when it isn't a number), checking the units of the series the answer holds, each value but the pressure optional an hour and a series the answer leaves out nil at every hour;
+- WeatherForecastService (@Mockable, Container.weatherForecastService, the same transport, query, decoding and WeatherHistoryError translation): hourlyForecast(at:from:), a WeatherForecast of .forecast readings for each hour from the one holding the start it is given through Open-Meteo's seven forecast days (forecast_days=7, past_days=1, GMT, so a start back to the beginning of yesterday is covered: History and Insights pass now, the risk its newest weather reading), each hour without a pressure left out;
+- and the pure WeatherGaps and BackfillPlan that say which hours to ask for

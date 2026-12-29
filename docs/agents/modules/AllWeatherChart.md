@@ -1,0 +1,22 @@
+# Sources/AllWeatherChart
+
+- The chart of all the weather, which History and Home both draw, and the pieces History's other charts share with it (HistoryPeriod, TimelineSpan, TimelinePoint, TimelineLine, ChartPlotKey, PainMarks and PainMarkStyle).
+- PressureCharts, a period's lines worked out from the entries read, showing(forecast:airQuality:) with their forecasts and moments(migraines:);
+- AllWeatherDrawing, what the plot draws, worked out from Inputs that hold no moment and kept in a Remembered, so a finger redraws only the overlay;
+- AllWeatherWords, the key's entries, its compactEntries (symbols and short values, Home's) and VoiceOver's sentence;
+- MomentFormatter, a moment's words.
+- OverlaidChart, one plot of every series over each other, each line running from its own low to its own high (OverlaidPlot), so with no axis at rest: the sea-level pressure in front, thicker over a fill, the temperature, humidity and US AQI thinner, their forecasts dashed;
+- while the period holds some, sleep as bars along the foot, from zero, and heart rate variability as a level a day over them (HealthSeries), neither with a forecast, a thin line through each at what is usual for the person (HealthSeries+Usual.swift) and a mark well below it at full strength, the others fainter;
+- the key writes "usual 52" under the value after a piece of that line, VoiceOver and the Audio Graph say the comparison in full, and with too few days for a usual there is the value alone.
+- The barometer joins them only where it moved differently from the weather (BarometerSeries, over BarometerDepartures, at the chart's grain): on the pressure's scale, which opens up to 20 hPa or twice the pressure's span to hold it, its offset out, while the key gives its real reading.
+- A gap stays open.
+- Past 8 days a line is its daily averages, past 92 its weekly ones (LineGrain).
+- Each series' symbol stands at its line's end, clear of the others (apart(by:within:)).
+- SeriesKey under the plot holds a button a series, its symbol, name and value (the newest, with its time where older than the header's, or the moment's; "No data", off);
+- a tap (SeriesButton, Home's key's too) brings it forward with any others picked, the rest faded (one alone with its low and high written on History's plot);
+- again takes it out.
+- A moment draws one rule, beside the line of an entry that started in it, and a dot a line.
+- The plot is one adjustable element for VoiceOver, its value the moment's time and every series' value, and one Audio Graph.
+- HealthLegend (its words in HealthLegendWords, History's alone) draws and names what the sleep's and heart rate variability's marks mean, by the night or the week.
+- HistoryForecast reads the air quality's forecast (and History's weather forecast) and HistoryHealth the sleep and heart rate variability (HealthService.healthSamples(of:in:)), each within 10 seconds on the clock given, none after a failure, HistoryHealth's log lines in the category "OnDevice" alone.
+- Its tests are in HistoryFeatureTests, as a simulator target of its own would cost CI minutes (iOS)

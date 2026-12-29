@@ -1,0 +1,11 @@
+# Sources/BarometerService
+
+- The barometer: a @Mockable protocol, its _BarometerService, a Factory;
+- isAvailable, whether the device has one (the hardware's answer, an iPad's too);
+- each barometer reading carries the DeviceFamily that took it (.iPhone, the watch's too, or .iPad; DeviceModel, a @Mockable package seam over the hardware's model identifier, uname's machine, read on any thread, says whether it is an iPad or an iPad app on a Mac; a weather or forecast reading carries none; a barometer reading decoded or made without one is the iPhone's), and supersedes(_:) puts the iPhone's reading of a minute over the iPad's (a reading whose pressure isn't finite neither supersedes nor is superseded);
+- Coordinate.isSamePlace(as:) (within 2 km, haversine) and areSamePlace (an unknown place counts as the same as any), LocationFixes (the nearest located moment within an hour, the earlier of a tie) and places(), each reading's own location or its device family's nearest within the hour;
+- where isAvailable is false, readings() end unavailable before their first and nothing asks for motion access;
+- its motion authorization, and the request that asks by starting the barometer until the first reading or a refusal;
+- PressureReading, every source's reading, which carries the hour's WeatherConditions (temperature, humidity, dew point, apparent temperature, wind, gusts, precipitation, cloud cover, each optional) and AirQuality (PM2.5, PM10, ozone, NO2, US AQI and six pollens, each optional; one with none is still an answer) and the ground's elevation when it comes from the weather source, and when the fill retrieved it (retrievedAt; nil for the barometer's and for weather kept before readings carried it): a weather reading retrieved before its hour ended is provisional (isProvisional), an estimate, settled otherwise or with no time;
+- supersedes(_:) and removingSuperseded(), the rule every reader of the weather series shares: of one source's readings at one moment, a settled one over a provisional one, then the later retrieval;
+- PressureSource, the barometer, the weather source, or the weather source's forecast for an hour still to come (`.forecast`), which no series read from the history holds

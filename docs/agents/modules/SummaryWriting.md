@@ -1,0 +1,4 @@
+# Sources/SummaryWriting
+
+- The Insights summary's words: SummaryDraft (the facts as numbers and dates, the template's sentences, and accepts(_:), which refuses words that are blank, change the order of the template's numbers or what each counts (a number taken with the month before it or the word or unit after it), add or drop a month name or unit symbol, or name a cause, a trigger or an aura the template doesn't);
+- a @Mockable SummaryWriter (Container.summaryWriter) whose _SummaryWriter rewrites the template through a @Mockable SummaryLanguageModel seam (Container.summaryLanguageModel; FoundationModels' on-device SystemLanguageModel, guided generation, greedy, instructions to add nothing and keep the order) where it is available, and returns the template otherwise, on any error or cancellation, or when accepts(_:) refuses the words

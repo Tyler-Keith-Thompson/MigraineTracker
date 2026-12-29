@@ -1,0 +1,5 @@
+# Sources/PressureTrend
+
+- PressureTendency: the 3- and 24-hour changes in one series of readings (an hour's estimate passed over once a reading supersedes it) and whether that's rising, steady or falling, its Trend with the one set of arrows (symbolName, and arrow, the same as a character) both apps, the complications and the watch's legend draw, words that name the pressure (phrase), which the watch, its complications and legend show and Home speaks (Siri's PressureWords has its own), and thresholds (smallestMove, fastFall), which the legend writes;
+- of the pressure's and the risk's symbols on the screens and faces, only the pressure's are arrows;
+- PressureOutlook, what the forecast says over the day ahead of the newest weather reading and now, whichever is later (an hour at or before either never counts): the furthest `.forecast` hour from the reading's pressure (the earlier of a tie), rising or falling by how much and when, or steady under 2 hPa (the atmospheric tide alone passes 1 hPa a day), nil when it holds no such change and doesn't reach the day's last hour (pure, no IO)

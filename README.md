@@ -242,7 +242,7 @@ Bazel is the only build. Its `BUILD.bazel` files are generated from `scripts/mod
 | `just generate` | An Xcode project from the Bazel graph, in `xcode/` |
 
 `AGENTS.md` describes the layout, the workflow and the house rules; `docs/agents/` holds its
-step-by-step how-tos.
+step-by-step how-tos, and `docs/agents/modules/` what each module does in detail.
 
 ## License
 

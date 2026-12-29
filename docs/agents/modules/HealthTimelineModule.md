@@ -1,0 +1,7 @@
+# Sources/HealthTimelineModule
+
+- HealthTimeline: the person's sleep and heart rate variability over a span, as History's chart of all the weather draws them, from HealthSamples: nights (each day of the person's Calendar's longest session that ended in it, the later of a tie, in hours asleep, from its first record to its last; a session (SleepSession) is records less than 2 hours apart, overlaps counted once, the predictions' definition written again, HealthTimelineAgreementTests holding it to TrainingSetModule's) and heartRateVariability (the mean of the samples that began in each day), each a Mark (interval, the days it stands for, value, and drawn, its part inside the span, nil when none is), or past 92 days (longestDailySpan) a mark a week, the mean of its recorded nights or days (grain);
+- a day or week with nothing has no mark, a damaged sample is dropped and nothing past the span's end counts, so a session under way is as long as it is recorded;
+- readingInterval(for:calendar:), the span to read so the first night and day are whole and have their usual, 30 days further back;
+- each Mark's usual (UsualValue.swift: the median of the nights or days of the 30 calendar days before it, a week's before its first, nil under 7, the predictions' HealthBaselines rule) and isWellBelowUsual (0.8 of it or less, the insights' limit for heart rate variability);
+- night(at:), the night holding a moment or the last to end in the 24 hours before it, and heartRateVariability(at:), its own day's, or by the week its week's (pure, no IO)
