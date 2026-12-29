@@ -6,7 +6,7 @@ import SwiftUI
 extension View {
     /// Draws `callout` over this chart's plot, whose frame it reports through ``ChartPlotKey``, on the
     /// half away from `selected`, changing no layout around the chart. A sideways drag that starts on it
-    /// scrubs the chart as one on the chart does.
+    /// scrubs the chart as one on the chart does. A tap on the plot selects the moment there and holds it.
     ///
     /// Goes after the chart's own accessibility where that ignores its children, so the callout's buttons
     /// are elements of their own.
@@ -15,7 +15,7 @@ extension View {
     ///   - callout: What stands over the plot, or nil for nothing.
     ///   - domain: The times the plot spans.
     ///   - selected: The start of the moment selected, or nil while none is.
-    ///   - selection: The time the selection stands at, which a drag moves, and sets to nil as the finger lifts.
+    ///   - selection: The time the selection stands at, which a drag or a tap moves, and sets to nil as the finger lifts.
     ///   - isOverlaid: Whether the plot is the one with every series over each other: beside the rule the
     ///     callout then starts at the plot's top and never reaches the rule.
     func calloutOverPlot(
@@ -38,9 +38,18 @@ private struct ChartCalloutOverlay: ViewModifier {
     // default size. A plot under 480 points (every iPhone held upright), whose 0.6 is narrower, gets
     // the compact callout, which leaves out what the header shows.
     @ScaledMetric(relativeTo: .footnote) private var width: CGFloat = 288
+    /// The plot's frame, which a tap on the chart is placed by.
+    @State private var tappedPlot: CGRect?
 
     func body(content: Content) -> some View {
-        content.overlayPreferenceValue(ChartPlotKey.self, alignment: .topLeading) { frame in
+        content
+        .onPreferenceChange(ChartPlotKey.self) { tappedPlot = $0 }
+        // Under the callout, whose buttons keep their own taps, and beside the chart's own gesture, which
+        // keeps the drags.
+        .simultaneousGesture(SpatialTapGesture().onEnded { tap in
+            ChartTap(plot: tappedPlot, domain: domain, selection: selection).select(at: tap.location)
+        })
+        .overlayPreferenceValue(ChartPlotKey.self, alignment: .topLeading) { frame in
             let spansChart = dynamicTypeSize.isAccessibilitySize
             let plot = frame.map { ChartPlot(frame: $0, domain: domain, selected: selected) }
             // Drawn with no callout too: over all the weather the callout goes as a drag from it begins, and the

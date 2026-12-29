@@ -96,7 +96,8 @@ final class SmokeTests: XCTestCase {
 
     // The units picked in Settings show on Home, and what is tapped there answers the first tap, however
     // soon it comes: "Log another kind of pain" and "I have a migraine", pinned over the bar, then the
-    // bar's four tabs; then a drag on History from the callout's button. The figure comes from the debug drawer's sample week, as the simulator has no
+    // bar's four tabs; then a tap on History's chart, and a drag from its
+    // callout's button. The figure comes from the debug drawer's sample week, as the simulator has no
     // barometer and no location for the weather, and the drawer clears it at the end. The onboarding's
     // pages are passed as seen on the command line, which keeps nothing, so the test runs alone or
     // beside the other, in any order.
@@ -176,6 +177,11 @@ final class SmokeTests: XCTestCase {
             .press(forDuration: 0.1, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.3)))
         let add = app.buttons["addMigraine"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
+        // A tap elsewhere on the chart moves the held moment there, and leaves it held.
+        let dragged = chart.value as? String
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.6)).tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(chart.value as? String, dragged)
         let held = chart.value as? String
         add.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: add.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
