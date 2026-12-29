@@ -18,6 +18,7 @@ import SwiftUI
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The forecast on the temperature's, the humidity's and the air quality index's lines. The pressure

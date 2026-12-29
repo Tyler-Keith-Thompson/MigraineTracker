@@ -17,6 +17,7 @@ import SwiftUI
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // Entries of every kind in the history: the list names each one's kind, its Delete button says it to

@@ -12,7 +12,7 @@ struct AppRemoteLogging {
     // entries are never sent, whatever this holds.
     /// The subsystems of the app's own loggers, the only ones whose entries are sent.
     static let subsystems: Set<String> = [
-        "BarometerService", "CalendarService", "CloudSync", "EnvelopeEncryption", "HealthService", "HistoryBackfill",
+        "AllWeatherChart", "BarometerService", "CalendarService", "CloudSync", "EnvelopeEncryption", "HealthService", "HistoryBackfill",
         "HistoryFeature", "HomeFeature", "Hunches", "InsightsFeature", "KeySharing", "LocationService", "MigraineLog",
         "MigraineLogging", "MigraineRiskService", "MigraineTrackerApp", "OnboardingFeature", "PostHogFlags",
         "PressureHistory", "SampleDataDrawer", "SettingsFeature", "UsageAnalytics", "WatchMovement",

@@ -20,6 +20,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The week's temperature and humidity with a moment in the past held on each chart, in light and

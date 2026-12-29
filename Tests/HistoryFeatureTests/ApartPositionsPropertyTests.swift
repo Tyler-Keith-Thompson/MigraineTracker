@@ -3,6 +3,7 @@ import Generators
 import PropertyBased
 import Sampling
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 @Suite(.timeLimit(.minutes(1)))

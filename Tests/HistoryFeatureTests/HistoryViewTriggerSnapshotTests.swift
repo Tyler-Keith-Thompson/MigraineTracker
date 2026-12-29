@@ -19,6 +19,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // "Your log" with one entry that says what came before it and the toggles open in the row of the

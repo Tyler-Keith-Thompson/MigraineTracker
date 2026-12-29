@@ -1,3 +1,4 @@
+import AllWeatherChart
 import Afluent
 import AirQualityHistory
 import Announcements
@@ -33,8 +34,8 @@ import WeatherHistory
 /// barometer's chart holds the readings synced from the person's iPhone, and its chip shows only while
 /// the period holds some. Each line breaks where the history has a gap, over a fill fading to clear, with
 /// a dashed upright line at the start of each entry logged in the period, which a button under the chart
-/// hides, in its kind's color and, once an entry marked isn't a migraine, with a symbol over it and a key
-/// under the chart. Over Day and Week every line but the barometer's goes on dashed as the forecast.
+/// hides, in its kind's color and, once an entry marked isn't a migraine, with a symbol over it and a key under
+/// the chart. Over Day and Week every line but the barometer's goes on dashed as the forecast.
 ///
 /// A header over the chart shows its title and, in large type, its newest value. A finger dragged
 /// along the chart selects the moment under it, a solid upright line, with a light haptic at each new
@@ -42,9 +43,9 @@ import WeatherHistory
 /// that moment's time and value. A callout over the plot, on the half away from the finger, shows the
 /// same, a pressure's change over the three hours before and any migraine that started then, moving
 /// nothing on the screen. Lifting the finger holds the moment and the callout, which then offers × to
-/// clear it, "All readings" for every other series' value there, and "Add a migraine here", until ×,
-/// another period or another chart; a tap elsewhere on the chart moves it there. VoiceOver steps the
-/// moment with a swipe up or down on the chart and reads it as the chart's value; the chart also plays as an Audio Graph.
+/// clear it, "All readings" for every other series' value there, and "Add a migraine here", until ×, another
+/// period or another chart; a tap elsewhere on the chart moves it there. VoiceOver steps the moment with a swipe
+/// up or down on the chart and reads it as the chart's value; the chart also plays as an Audio Graph.
 ///
 /// With a moment held, the callout's "Add a migraine here" button, or a VoiceOver action on the
 /// chart, adds the person's main kind of pain there at once (``MigraineAddition``): marked and
@@ -60,7 +61,6 @@ import WeatherHistory
 /// Last, a row "Your log (3)" opens the log on a screen of its own (``HistoryLog``), where each entry
 /// can be changed and, after asking, deleted, from Apple Health too. Either runs to the end even when the
 /// person goes back meanwhile, and the app's card tells of a deletion that fails once they left the screen.
-///
 /// Under it, "Add a past migraine" opens the same sheet for any time up to now; Save adds it the same
 /// way, its callout, Undo, Change time and toggles under the button.
 public struct HistoryView: View {

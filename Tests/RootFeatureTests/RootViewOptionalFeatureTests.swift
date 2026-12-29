@@ -33,6 +33,7 @@ import ViewInspector
 import WeatherHistory
 @testable import InsightsFeature
 @testable import HistoryFeature
+@testable import HomeFeature
 @testable import RootFeature
 
 // A feature turned on in Settings shows the next time its screen does, with no relaunch, and goes the
@@ -41,7 +42,7 @@ import WeatherHistory
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 struct RootViewOptionalFeatureTests {
-    @Test func aFeatureTurnedOnOrOffReachesHistoryTheNextTimeItShows() async throws {
+    @Test func aFeatureTurnedOnOrOffReachesHomeAndHistoryTheNextTimeTheyShow() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let analytics = MockAnalyticsClient()
@@ -167,6 +168,7 @@ struct RootViewOptionalFeatureTests {
                 Container.announcementService.useProduction()
                 let featurePreference = Container.optionalFeaturePreference()
                 var actualFeatures: [Set<OptionalFeature>] = []
+                var actualHomeFeatures: [Set<OptionalFeature>] = []
 
                 let sut = RootView()
                 try await ViewHosting.host(sut) {
@@ -182,15 +184,19 @@ struct RootViewOptionalFeatureTests {
                         try await sut.inspection.inspect { view in
                             try view.find(button: "History").tap()
                         }
-                        // What it draws with them, HistoryViewAllWeatherTests pins.
+                        // What they draw with them, HistoryViewAllWeatherTests and HomeViewAllWeatherTests pin.
                         try await sut.inspection.inspect { view in
                             actualFeatures.append(try view.find(HistoryView.self).actualView().optionalFeatures)
                             try view.find(button: "Home").tap()
+                        }
+                        try await sut.inspection.inspect { view in
+                            actualHomeFeatures.append(try view.find(HomeView.self).actualView().optionalFeatures)
                         }
                     }
                 }
 
                 #expect(actualFeatures == [[], [.allWeatherChart], []])
+                #expect(actualHomeFeatures == [[], [.allWeatherChart], []])
                 verify(analytics).setGranted(.any).called(.never)
             }
         }

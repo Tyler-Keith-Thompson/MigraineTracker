@@ -19,6 +19,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The history screen on a large iPhone held sideways, a regular width at the default text size, in

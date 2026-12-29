@@ -18,6 +18,7 @@ import Synchronization
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // What came before each entry in "Your log". See HistoryViewTests.swift for withMainSerialExecutor

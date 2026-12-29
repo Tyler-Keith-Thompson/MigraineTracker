@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The callout's and the key's times. Noon is 12:00 PM UTC on Tuesday, December 15, 2026.

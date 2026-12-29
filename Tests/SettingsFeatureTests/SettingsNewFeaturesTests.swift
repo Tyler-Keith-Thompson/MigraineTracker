@@ -137,8 +137,8 @@ struct SettingsNewFeaturesTests {
                             )) != nil
                             actualNames = try view.findAll(SwitchRow.self).map { try $0.actualView().title }
                             actualSummary = (try? view.find(
-                                text: "Shows pressure, temperature, humidity and air quality as lines over each other in one chart, in History. "
-                                    + "Your sleep and heart rate variability join them when you share them in Health."
+                                text: "Shows pressure, temperature, humidity and air quality as lines over each other in one chart, "
+                                    + "on Home and in History. Your sleep and heart rate variability join them when you share them in Health."
                             )) != nil
                             try readSwitch(view)
                             try view.find(viewWithAccessibilityIdentifier: "allWeatherChartSwitch").button().tap()
@@ -160,9 +160,9 @@ struct SettingsNewFeaturesTests {
                     #expect(actualSummary == true)
                     #expect(actualSwitches == [false, true, false])
                     #expect(actualStandings == [
-                        "Off. History shows one chart at a time.",
-                        "On. History opens on it.",
-                        "Off. History shows one chart at a time."
+                        "Off. Home shows the pressure alone, and History one chart at a time.",
+                        "On. Home shows it, and History opens on it.",
+                        "Off. Home shows the pressure alone, and History one chart at a time."
                     ])
                     #expect(actualKept == [[], [.allWeatherChart], []])
                 }

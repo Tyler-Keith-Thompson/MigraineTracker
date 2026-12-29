@@ -4,6 +4,7 @@ import HealthService
 import PressureHistory
 import PressureUnits
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // What the chart of all the weather asks Health for, which bounds the read. Now is Tuesday, December 15,

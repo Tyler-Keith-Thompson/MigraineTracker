@@ -20,6 +20,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // "Your log" on an iPad, in a regular width, light and dark, at the smallest text size and the

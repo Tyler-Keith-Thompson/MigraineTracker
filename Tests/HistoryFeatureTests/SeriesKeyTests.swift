@@ -1,6 +1,7 @@
 import SwiftUI
 import Testing
 import ViewInspector
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The key under the plot of all the weather, by itself; HistoryViewAllWeatherTests has it on the screen.

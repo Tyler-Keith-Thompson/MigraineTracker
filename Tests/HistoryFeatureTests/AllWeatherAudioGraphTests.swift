@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 @MainActor

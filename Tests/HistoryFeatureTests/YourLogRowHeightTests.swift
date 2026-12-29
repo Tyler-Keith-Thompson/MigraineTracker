@@ -1,6 +1,7 @@
 import SwiftUI
 import Testing
 import UIKit
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The row is offered no height at all, less than any layout would leave it, so what is measured is the

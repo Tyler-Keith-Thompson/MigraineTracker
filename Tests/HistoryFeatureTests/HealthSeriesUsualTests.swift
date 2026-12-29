@@ -3,6 +3,7 @@ import HealthService
 import HealthTimelineModule
 import PressureUnits
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 @testable import PressureTimelineModule
 
@@ -131,8 +132,8 @@ struct HealthSeriesUsualTests {
         // Three days of forecast after now, where no line is drawn.
         let domain = span.start ... now.addingTimeInterval(3 * 86_400)
 
-        #expect(sleep.usualLine(within: domain) == [times.map { TimelineChart.Point(time: $0, value: 8) }])
-        #expect(heart.usualLine(within: domain) == [times.map { TimelineChart.Point(time: $0, value: 50) }])
+        #expect(sleep.usualLine(within: domain) == [times.map { TimelinePoint(time: $0, value: 8) }])
+        #expect(heart.usualLine(within: domain) == [times.map { TimelinePoint(time: $0, value: 50) }])
         #expect(sleep.bars(within: domain).map(\.isWellBelowUsual) == Array(repeating: false, count: 8) + [true])
         #expect(heart.bars(within: domain).map(\.isWellBelowUsual) == Array(repeating: false, count: 8) + [true])
     }

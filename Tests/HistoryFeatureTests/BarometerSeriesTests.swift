@@ -3,6 +3,7 @@ import Foundation
 import PressureHistory
 import PressureUnits
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The barometer's line beside the weather's, over each length of chart. The history ends at midnight, the

@@ -42,6 +42,8 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
     let isRegular: Bool
     /// Whether the button that logs another kind is here rather than pinned.
     let showsOtherKindButton: Bool
+    /// Whether the chart of all the weather takes the place of the day's line.
+    let showsAllWeather: Bool
     /// The room above the pinned buttons, inside the margins.
     let room: HomeRoom
     /// The panels over the pressure.
@@ -60,7 +62,7 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
                 VStack(alignment: .leading, spacing: columnSpacing) {
                     panels
                     VStack(alignment: .leading, spacing: columnSpacing) {
-                        content(drawingSparkline: true)
+                        content(drawingCurve: true)
                         riskView(inFull: false)
                         // As wide as the screen, so the card under it is too.
                         details(.disclosure)
@@ -80,10 +82,10 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
     }
 
     private var regular: some View {
-        RegularHome(height: room.height, curve: curve) {
+        RegularHome(height: room.height) {
             panels
         } pressure: {
-            content(drawingSparkline: false)
+            content(drawingCurve: false)
         } risk: {
             if let risk = riskView(inFull: true) {
                 Card { risk.frame(maxHeight: .infinity, alignment: .top) }
@@ -94,6 +96,12 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
         } footer: {
             if showsOtherKindButton {
                 otherKindButton
+            }
+        } curve: {
+            if let chart = allWeather(.filling) {
+                chart
+            } else {
+                curve
             }
         }
     }
@@ -114,8 +122,29 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
         )
     }
 
-    /// The weather's day as a line, or `nil` while the screen shows no weather reading or too few.
+    /// The chart of all the weather at `height`, or `nil` while the person doesn't try it here or it has
+    /// nothing to draw.
+    private func allWeather(_ height: HomeWeatherChart.Height) -> HomeWeatherChart? {
+        guard showsAllWeather, state.weather != nil, let day = model.allWeather else { return nil }
+        return HomeWeatherChart(
+            day: day,
+            model: model,
+            unit: unit,
+            locale: words.locale,
+            calendar: words.calendar,
+            timeZone: words.timeZone,
+            deviceName: words.deviceName,
+            height: height
+        )
+    }
+
+    // Not while the chart of all the weather is read, which would show the line for a moment before it;
+    // the line again when the day can't be read or holds no weather, as it is drawn from readings the
+    // screen already has.
+    /// The weather's day as a line, or `nil` while the screen shows no weather reading or too few, or
+    /// the chart of all the weather in its place.
     private var sparkline: PressureSparkline? {
+        guard !showsAllWeather || model.weather.hasNoDay else { return nil }
         guard case .reading(let shown, _, let weather) = state, let latest = shown.weather else { return nil }
         return PressureSparkline(weather: weather, latest: latest, forecast: model.forecast.readings(at: latest))
     }
@@ -136,8 +165,8 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
         }
     }
 
-    // In a regular width the day's line is drawn large under the trend (`curve`) instead.
-    @ViewBuilder private func content(drawingSparkline: Bool) -> some View {
+    // In a regular width the day is drawn large under the trend (`regular`'s curve) instead.
+    @ViewBuilder private func content(drawingCurve: Bool) -> some View {
         switch state {
         case .waiting:
             PressureMessage(title: "Reading the air pressure", detail: "It shows here in a moment.")
@@ -155,7 +184,8 @@ struct HomeContent<Panels: View, OtherKindButton: View>: View {
                         timeZone: words.timeZone
                     )
                 },
-                sparkline: drawingSparkline ? sparkline?.shallow(room.isShort) : nil,
+                sparkline: drawingCurve ? sparkline?.shallow(room.isShort) : nil,
+                allWeather: drawingCurve ? allWeather(room.isShort ? .short : .standard) : nil,
                 unit: unit,
                 locale: words.locale,
                 calendar: words.calendar,

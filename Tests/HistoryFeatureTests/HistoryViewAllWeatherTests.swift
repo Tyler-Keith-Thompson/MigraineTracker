@@ -18,6 +18,7 @@ import SwiftUI
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The chart of all the weather, which the person tries from Settings. The pressure history and the log
@@ -875,7 +876,7 @@ struct HistoryViewAllWeatherTests {
                         chart.scrub(.drag(Date(timeIntervalSince1970: 1_797_348_600)))
                     }
                     try await sut.inspection.inspect { view in
-                        let callout = try view.find(OverlaidChart.self).find(MomentCallout.self)
+                        let callout = try view.find(AllWeatherPanel.self).find(MomentCallout.self)
                         actualScrubbingButtons = identifiers.map { (try? callout.find(viewWithAccessibilityIdentifier: $0)) != nil }
                         let words = try callout.find(text: "Migraine started at 3:30\u{202F}PM")
                         actualWordsTakeTouches = words.allowsHitTesting()
@@ -887,7 +888,7 @@ struct HistoryViewAllWeatherTests {
                         try view.find(OverlaidChart.self).actualView().scrub(.lift)
                     }
                     try await sut.inspection.inspect { view in
-                        let callout = try view.find(OverlaidChart.self).find(MomentCallout.self)
+                        let callout = try view.find(AllWeatherPanel.self).find(MomentCallout.self)
                         actualHeldButtons = identifiers.map { (try? callout.find(viewWithAccessibilityIdentifier: $0)) != nil }
                         actualHeldWords = callout.findAll(ViewType.Text.self).count
                         actualChartHeld = try view.find(viewWithAccessibilityIdentifier: "allWeatherChart").accessibilityValue().string()
@@ -903,7 +904,7 @@ struct HistoryViewAllWeatherTests {
                     }
                     try await wait(
                         until: (try? await inspection.inspect { view in
-                            _ = try view.find(OverlaidChart.self).find(AddedMigraineCallout.self)
+                            _ = try view.find(AllWeatherPanel.self).find(AddedMigraineCallout.self)
                         }) != nil,
                         timeout: .seconds(5)
                     )
@@ -917,7 +918,7 @@ struct HistoryViewAllWeatherTests {
                     )
                     try await sut.inspection.inspect { view in
                         actualMarks = try view.find(AllWeatherPanel.self).actualView().marks.marked.map(\.start).sorted()
-                        let added = try view.find(OverlaidChart.self).find(AddedMigraineCallout.self)
+                        let added = try view.find(AllWeatherPanel.self).find(AddedMigraineCallout.self)
                         actualAddedButtons = ["Undo", "Change time"].map { (try? added.find(button: $0)) != nil }
                     }
                     try await sut.inspection.inspect { view in

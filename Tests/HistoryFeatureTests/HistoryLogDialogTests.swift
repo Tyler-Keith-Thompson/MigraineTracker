@@ -9,6 +9,7 @@ import MigraineLogging
 import SwiftUI
 import Testing
 import ViewInspector
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // In a regular width the dialog is a popover, which points at the view it is attached to (MT-140):

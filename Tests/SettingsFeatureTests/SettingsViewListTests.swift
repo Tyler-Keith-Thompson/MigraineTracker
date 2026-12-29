@@ -494,7 +494,7 @@ struct SettingsViewListTests {
                     .notifications: "Off. No notification goes out.",
                     .sync: "Syncing with your other devices.",
                     .analytics: "Off. Nothing is noted.",
-                    .newFeatures: "Off. History shows one chart at a time.",
+                    .newFeatures: "Off. Home shows the pressure alone, and History one chart at a time.",
                     .about: "Data sources"
                 ]
                 var headersBefore: Int?

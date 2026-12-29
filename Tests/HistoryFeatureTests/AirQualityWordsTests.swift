@@ -1,6 +1,7 @@
 import Foundation
 import PressureTimelineModule
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The EPA's categories at each edge of its breakpoints, by the index rounded to a whole number,

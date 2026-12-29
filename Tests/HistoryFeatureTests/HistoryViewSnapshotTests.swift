@@ -19,6 +19,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // Light and dark, at the smallest text size and the largest accessibility one. Each sets the color

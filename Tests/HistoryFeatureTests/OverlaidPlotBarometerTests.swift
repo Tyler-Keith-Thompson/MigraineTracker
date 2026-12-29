@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // Where the barometer's line stands on the plot of all the weather: on the pressure's scale. Midnight is
@@ -18,6 +19,7 @@ import Testing
         let barometer = BarometerSeries(
             segments: [[.init(time: midnight, value: 1_000, reading: 900), .init(time: midnight + 3_600, value: 995, reading: 895)]],
             latest: .init(written: "895", spoken: "895", interval: DateInterval(start: midnight + 3_600, duration: 3_600)),
+            latestDigits: "895",
             written: { "\($0)" }, spokenValue: { "\($0)" }
         )
 
@@ -58,14 +60,14 @@ import Testing
     // Up through the top between the first two points and back between the last two, a point each hour.
     @Test func aLineThatLeavesTheScaleIsCutWhereItCrossesTheEdge() {
         let midnight = Date(timeIntervalSince1970: 1_797_638_400)
-        let points = [0.5, 1.5, 3, 0.5, -0.5].enumerated().map { TimelineChart.Point(time: midnight + Double($0) * 3_600, value: $1) }
+        let points = [0.5, 1.5, 3, 0.5, -0.5].enumerated().map { TimelinePoint(time: midnight + Double($0) * 3_600, value: $1) }
 
         let sut = points.cut(to: 0 ... 1)
 
         #expect(sut.map { $0.map(\.value) } == [[0.5, 1], [1, 0.5, 0]])
         #expect(sut.map { $0.map { $0.time.timeIntervalSince(midnight) } } == [[0, 1_800], [10_080, 10_800, 12_600]])
-        #expect([TimelineChart.Point(time: midnight, value: 2)].cut(to: 0 ... 1).isEmpty)
-        #expect([TimelineChart.Point(time: midnight, value: 1)].cut(to: 0 ... 1).map(\.count) == [1])
+        #expect([TimelinePoint(time: midnight, value: 2)].cut(to: 0 ... 1).isEmpty)
+        #expect([TimelinePoint(time: midnight, value: 1)].cut(to: 0 ... 1).map(\.count) == [1])
     }
 
     // The lowest point is at a height whose readings are higher: no figure would be true of both.
@@ -79,6 +81,7 @@ import Testing
             BarometerSeries(
                 segments: segments,
                 latest: .init(written: "", spoken: "", interval: DateInterval(start: midnight, duration: 3_600)),
+                latestDigits: "",
                 written: { "\($0)" }, spokenValue: { "\($0)" }
             )
         }

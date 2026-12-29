@@ -18,6 +18,7 @@ import Synchronization
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // An entry whose toggles can't be opened from "Your log", as the log can't be read or no longer holds

@@ -18,6 +18,7 @@ import SwiftUI
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // Each condition chart's forecast standing on its own read: drawn with no history in the period,

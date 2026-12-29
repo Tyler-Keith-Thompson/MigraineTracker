@@ -13,11 +13,9 @@ import SwiftUI
 /// two fifths of it), or in a short screen beside the pressure and the whole `height` tall
 /// (ReadingAndCurveLayout), then the risk and the details side by side in cards of one width, one over
 /// the other at the accessibility text sizes, then what follows them.
-struct RegularHome<Panels: View, Pressure: View, Risk: View, Details: View, Footer: View>: View {
+struct RegularHome<Panels: View, Pressure: View, Risk: View, Details: View, Footer: View, Curve: View>: View {
     /// The height the screen shows above its pinned buttons, inside its margins.
     let height: CGFloat
-    /// The day's curve, or `nil` while there is none to draw.
-    let curve: PressureCurve?
     /// The panels over the pressure: starting over, another kind, the words after a tap.
     @ViewBuilder let panels: Panels
     /// The reading and its trend, or what the pressure waits for.
@@ -28,6 +26,8 @@ struct RegularHome<Panels: View, Pressure: View, Risk: View, Details: View, Foot
     @ViewBuilder let details: Details
     /// What follows the cards.
     @ViewBuilder let footer: Footer
+    /// The day's curve or the chart of all the weather, one view, or none while there is nothing to draw.
+    @ViewBuilder let curve: Curve
     @ScaledSpacing(.betweenSections) private var sectionSpacing
     @ScaledSpacing(.betweenGroups) private var gutter
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -53,9 +53,7 @@ struct RegularHome<Panels: View, Pressure: View, Risk: View, Details: View, Foot
                 allowsSideBySide: !dynamicTypeSize.isAccessibilitySize
             ) {
                 pressure
-                if let curve {
-                    curve
-                }
+                curve
             }
             .fillsColumn(minimum: 0)
             cards

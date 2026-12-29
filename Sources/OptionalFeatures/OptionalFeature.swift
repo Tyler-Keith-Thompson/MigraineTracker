@@ -9,8 +9,8 @@
 /// if preference.turnedOn.contains(.allWeatherChart) { … }
 /// ```
 public enum OptionalFeature: String, CaseIterable, Hashable, Sendable {
-    /// History's chart of the pressure, temperature, humidity and air quality as lines over
-    /// each other in one plot.
+    /// The chart of the pressure, temperature, humidity and air quality as lines over each other in
+    /// one plot, on Home and in History.
     case allWeatherChart
 
     /// The feature's name, as its switch says it: "All weather in one chart".
@@ -24,19 +24,20 @@ public enum OptionalFeature: String, CaseIterable, Hashable, Sendable {
     public var summary: String {
         switch self {
         case .allWeatherChart:
-            "Shows pressure, temperature, humidity and air quality as lines over each other in one chart, in History. "
+            "Shows pressure, temperature, humidity and air quality as lines over each other in one chart, on Home and in History. "
                 + "Your sleep and heart rate variability join them when you share them in Health."
         }
     }
 
-    /// Where the feature stands, under its switch: "On. History opens on it.", "Off. History shows
-    /// one chart at a time."
+    /// Where the feature stands, under its switch: "On. Home shows it, and History opens on it."
     ///
     /// - Parameter isOn: Whether the person turned the feature on.
     /// - Returns: The words.
     public func standing(isOn: Bool) -> String {
         switch self {
-        case .allWeatherChart: isOn ? "On. History opens on it." : "Off. History shows one chart at a time."
+        case .allWeatherChart: isOn
+            ? "On. Home shows it, and History opens on it."
+            : "Off. Home shows the pressure alone, and History one chart at a time."
         }
     }
 }

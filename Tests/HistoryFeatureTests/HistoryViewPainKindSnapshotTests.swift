@@ -19,6 +19,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // Entries of four kinds, marked on the chart in each kind's color with its symbol over each mark,

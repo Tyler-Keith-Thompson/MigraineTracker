@@ -7,6 +7,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // Light and dark, at the smallest text size and the largest accessibility one, of the sheet that

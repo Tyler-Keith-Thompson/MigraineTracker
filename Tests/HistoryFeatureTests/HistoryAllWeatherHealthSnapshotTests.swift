@@ -21,6 +21,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The person's sleep and heart rate variability along the foot of the weather on the chart of all the weather, on an

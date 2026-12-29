@@ -1,3 +1,4 @@
+import AllWeatherChart
 import BarometerService
 import PressureTimelineModule
 

@@ -1,3 +1,4 @@
+import AllWeatherChart
 import Charts
 import DesignSystem
 import SwiftUI
@@ -123,9 +124,9 @@ extension TimelineChartMarks {
     /// What a history line's chart draws.
     struct Content: Equatable {
         /// The line's runs of points, oldest first, each joined by one stroke.
-        let segments: [[TimelineChart.Point]]
+        let segments: [[TimelinePoint]]
         /// The forecast's points after the line, oldest first; none for a line without a forecast.
-        let forecast: [TimelineChart.Point]
+        let forecast: [TimelinePoint]
         /// What the line measures, as the chart's marks name it: "Pressure".
         let valueTitle: String
         /// How the vertical axis writes a value.

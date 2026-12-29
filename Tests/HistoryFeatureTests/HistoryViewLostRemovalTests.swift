@@ -19,6 +19,7 @@ import Synchronization
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // A deletion in History's log, or the Undo of a migraine added there, whose removal fails where the screen

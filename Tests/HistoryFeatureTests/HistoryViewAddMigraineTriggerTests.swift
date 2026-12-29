@@ -19,6 +19,7 @@ import Synchronization
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The toggles under the words about a migraine added at a moment. The screen is set up as in

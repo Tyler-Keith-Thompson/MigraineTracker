@@ -18,6 +18,7 @@ import SwiftUI
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The forecast on the weather's line. The pressure history and the log are the real ones, in

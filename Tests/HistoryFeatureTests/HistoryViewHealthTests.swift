@@ -18,6 +18,7 @@ import Synchronization
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // A deletion copied into Apple Health. The log is the real one, kept in memory, or a mock where a

@@ -20,6 +20,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The week's temperature, humidity and air quality index going on as the forecast for three days,

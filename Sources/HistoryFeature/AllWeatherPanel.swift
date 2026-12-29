@@ -1,3 +1,4 @@
+import AllWeatherChart
 import DesignSystem
 import PressureTimelineModule
 import SwiftUI
@@ -55,17 +56,18 @@ struct AllWeatherPanel: View {
 
     var body: some View {
         let drawing = remembered.output(of: inputs, AllWeatherDrawing.init)
-        let (weather, plot, span) = (drawing.weather, drawing.plot, drawing.span)
+        let (plot, span) = (drawing.plot, drawing.span)
+        let words = AllWeatherWords(drawing: drawing, marks: marks, formatter: formatter, selected: selected)
         VStack(alignment: .leading, spacing: partSpacing) {
             VStack(alignment: .leading, spacing: lineSpacing) {
-                AllWeatherHeader(time: time(weather))
+                AllWeatherHeader(time: words.time)
                 InlineNote(plot.drawn.isEmpty ? "Nothing to chart for this period yet." : caption(drawing))
                     // The plot and the key say it, but for a chart with nothing in it.
                     .accessibilityHidden(!plot.drawn.isEmpty)
             }
             if !plot.drawn.isEmpty {
                 VStack(alignment: .leading, spacing: lineSpacing) {
-                    chart(drawing)
+                    chart(words)
                         // Over the ends written under it, and with the outer one over the key, so a
                         // callout taller than the plot covers them.
                         .zIndex(1)
@@ -74,7 +76,7 @@ struct AllWeatherPanel: View {
                     }
                 }
                 .zIndex(1)
-                SeriesKey(entries: entries(weather, plot: plot), forward: $forward)
+                SeriesKey(entries: words.entries, forward: $forward)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -92,37 +94,21 @@ struct AllWeatherPanel: View {
         )
     }
 
-    private func chart(_ drawing: AllWeatherDrawing) -> some View {
-        let plot = drawing.plot
-        let shown = forward.flatMap { plot.drawn.contains($0) ? $0 : nil }
-        return OverlaidChart(
-            plot: plot,
-            content: drawing.content,
-            span: drawing.span,
-            marks: marks,
-            forward: shown,
-            extremes: shown.flatMap { extremes(of: $0, in: plot) },
-            spoken: spoken(plot),
-            audioGraph: AllWeatherAudioGraph(plot: plot, period: charts.period, timeStyle: drawing.span.timeStyle, formatter: formatter),
-            selected: selected,
-            scrub: scrub,
-            selection: selection,
-            addMigraine: addMigraine,
-            callout: callout
-        )
+    private func chart(_ words: AllWeatherWords) -> some View {
+        OverlaidChart(words, over: charts.period, forward: forward, scrub: scrub, selection: selection, action: addAction)
+            // Before the room for the symbols, so it lays out in the chart's frame. Clear of the rule, whose
+            // dots say where each line stands, and from the plot's top, so it covers the word "Forecast" whole
+            // rather than leaving a sliver of it.
+            .calloutOverPlot(
+                callout, domain: words.drawing.plot.domain, selected: selected?.interval.start, selection: selection, isOverlaid: true
+            )
+            .roomForPainSymbols(of: marks)
     }
 
-    // The forecast said here once, over every value in the key.
-    /// When the values in the key are from, beside the title: "Latest: Dec 15, 3:00 – 4:00 PM", the moment
-    /// selected, or "Forecast: Dec 16, 3:00 – 4:00 PM"; nil while there is none.
-    private func time(_ weather: [WeatherSeries]) -> String? {
-        selected.map { $0.isForecast ? "Forecast: \(formatter.compactTime(of: $0))" : formatter.compactTime(of: $0) }
-            ?? newest(of: weather).map { "Latest: \(formatter.compactTime(of: $0))" }
-    }
-
-    /// The hour of the newest value among the lines, or nil when none has one.
-    private func newest(of weather: [WeatherSeries]) -> DateInterval? {
-        weather.compactMap(\.latest?.interval).max { $0.end < $1.end }
+    /// Adding a migraine at the moment selected, or nil while none can be added there.
+    private var addAction: OverlaidChart.Action? {
+        guard let selected, !selected.isForecast, let addMigraine else { return nil }
+        return OverlaidChart.Action(name: addMigraine.words(at: selected)) { addMigraine.add(selected) }
     }
 
     // Short enough for one line on an iPhone at the default size, so the key under the plot stays on the
@@ -144,99 +130,5 @@ struct AllWeatherPanel: View {
         case (.week, false): "Weekly averages. Barometer on pressure's scale."
         }
         return [lines, forecast, pain].compactMap(\.self).joined(separator: " ")
-    }
-}
-
-// The key's entries.
-extension AllWeatherPanel {
-    private func entries(_ weather: [WeatherSeries], plot: OverlaidPlot) -> [SeriesKey.Entry] {
-        let newest = newest(of: weather)
-        let lines = weather.flatMap { series in
-            [entry(series, newest: newest)]
-                + (series.quantity == .pressure ? plot.barometer.map { [entry($0, newest: newest)] } ?? [] : [])
-        }
-        return lines + plot.health.map { series in
-            SeriesKey.Entry(
-                series: .health(series.quantity),
-                value: formatter.value(of: series, at: selected),
-                time: formatter.time(of: series, at: selected),
-                usual: formatter.usual(of: series, at: selected),
-                spoken: selected.map { formatter.spoken(series, at: $0) } ?? formatter.summary(of: series),
-                isDrawn: true
-            )
-        }
-    }
-
-    private func entry(_ series: WeatherSeries, newest: DateInterval?) -> SeriesKey.Entry {
-        SeriesKey.Entry(
-            series: .weather(series.quantity),
-            value: series.isEmpty ? "No data" : value(of: series),
-            time: olderTime(of: series, than: newest),
-            spoken: series.isEmpty ? series.nothingToChart : selected.map { formatter.spoken(series.quantity, at: $0) } ?? series.summary,
-            isDrawn: !series.isEmpty
-        )
-    }
-
-    // Dated only when it is from before the hour the header names: its points are minutes apart, so one
-    // of that hour ends before the hour does.
-    private func entry(_ barometer: BarometerSeries, newest: DateInterval?) -> SeriesKey.Entry {
-        let latest = barometer.latest.interval
-        let isOlder = selected == nil && newest.map { latest.end <= $0.start } ?? false
-        return SeriesKey.Entry(
-            series: .barometer,
-            value: selected.map(formatter.barometerValue(at:)) ?? barometer.latest.written,
-            time: isOlder ? formatter.compactTime(of: latest) : nil,
-            spoken: selected.map(formatter.spokenBarometer(at:)) ?? barometer.summary,
-            isDrawn: true
-        )
-    }
-
-    /// The series' value at the moment selected, or its newest while none is.
-    private func value(of series: WeatherSeries) -> String {
-        selected.map { formatter.value(of: series.quantity, at: $0) } ?? series.latest?.written ?? "No reading"
-    }
-
-    // The air's newest hour can come before the weather's, and a value under a later hour's heading
-    // would pass for that hour's. By when each ends: over the whole history one line's moments can be
-    // longer than another's, so of two that hold the same hour one starts first.
-    /// When the series' newest value was, while no moment is selected and it is older than `newest`,
-    /// the one the header names; nil otherwise.
-    private func olderTime(of series: WeatherSeries, than newest: DateInterval?) -> String? {
-        guard selected == nil, let latest = series.latest, let newest, latest.interval.end < newest.end else { return nil }
-        return formatter.compactTime(of: latest.interval)
-    }
-}
-
-// What the plot writes and says.
-extension AllWeatherPanel {
-    /// The lowest and highest of `series` in words, or nil while it has none.
-    private func extremes(of series: OverlaidSeries, in plot: OverlaidPlot) -> OverlaidChartOverlay.Extremes? {
-        plot.extremes(of: series).map { extremes in
-            func written(_ value: Double) -> String {
-                switch series {
-                case .weather(let quantity): plot.weather.first { $0.quantity == quantity }?.written(value) ?? ""
-                case .barometer: plot.barometer?.written(value) ?? ""
-                case .health(let quantity): quantity.written(value, locale: formatter.locale)
-                }
-            }
-            // No figure for the foot of the sleep's bars, which is no night's.
-            let low = series == .health(.sleep) ? nil : "Low \(written(extremes.lowerBound))"
-            return OverlaidChartOverlay.Extremes(low: low, high: "High \(written(extremes.upperBound))")
-        }
-    }
-
-    // At rest the newest values alone: each series' whole summary is its entry's in the key, and all of
-    // them in a row would take a minute to hear.
-    /// What VoiceOver says of the plot: the moment selected with every value in it, or each series'
-    /// newest value, and what is marked.
-    private func spoken(_ plot: OverlaidPlot) -> String {
-        if let selected { return formatter.spokenWeather(selected, showsBarometer: plot.barometer != nil, health: plot.health) }
-        let weather = plot.weather.compactMap { series in series.latest.map { "\(series.spokenName) \($0.spoken)." } }
-        let barometer = plot.barometer.map { ["\(formatter.spokenBarometer) \($0.latest.spoken). It moved differently from the weather."] } ?? []
-        let health = plot.health.compactMap { series in
-            series.marks.last.map { "\(series.quantity.title) \(series.quantity.spoken($0.value, locale: formatter.locale))." }
-        }
-        let forecast = plot.weather.allSatisfy(\.forecast.isEmpty) ? [] : ["Then the forecast."]
-        return (["Latest:"] + weather + barometer + health + forecast + [marks.spoken(in: formatter.locale)]).joined(separator: " ")
     }
 }

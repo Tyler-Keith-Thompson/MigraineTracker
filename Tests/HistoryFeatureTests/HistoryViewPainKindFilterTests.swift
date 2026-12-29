@@ -17,6 +17,7 @@ import SwiftUI
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The buttons that pick which kinds the history shows, and the key under the charts. The log and

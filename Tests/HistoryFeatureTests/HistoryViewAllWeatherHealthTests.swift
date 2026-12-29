@@ -19,6 +19,7 @@ import Synchronization
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // Sleep and heart rate variability with the weather on the chart of all the weather. The clock, the

@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The plot spans 3:30 PM to 9:30 PM UTC on December 15, 2026, as over a history whose first entry was

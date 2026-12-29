@@ -20,6 +20,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // "Your log" once the toggles of the middle of three migraines couldn't be opened, the words in its

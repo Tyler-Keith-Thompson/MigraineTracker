@@ -119,7 +119,7 @@ public struct RootView: View {
         switch screen {
         case .home:
             withContainer(container) {
-                HomeView()
+                HomeView(optionalFeatures: featurePreference.turnedOn)
                     .trackScreen(ScreenName.home.rawValue)
             }
         case .history:

@@ -20,6 +20,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // "Your log" once a change of kind, a deletion and a trigger are saved: the note in the entry's row,

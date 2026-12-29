@@ -5,6 +5,7 @@ import MigraineLog
 import PressureUnits
 import SwiftUI
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 @testable import PressureTimelineModule
 

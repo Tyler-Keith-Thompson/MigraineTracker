@@ -21,6 +21,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The barometer's line on the chart of all the weather on an iPad in a regular width, whose readings are

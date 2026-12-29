@@ -9,6 +9,7 @@ import MigraineLogging
 import SwiftUI
 import Testing
 import ViewInspector
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // SwiftUI closes the confirmation dialog after Delete's action through the binding it was presented

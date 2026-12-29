@@ -18,6 +18,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The row of an entry whose new time moves it down the log, scrolled into view with what it says. In a

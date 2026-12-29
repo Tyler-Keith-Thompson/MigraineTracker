@@ -8,8 +8,8 @@ import SwiftUI
 // reading, which differs from the weather's by the phone's height as much as by the weather, is in
 // the screen's details (HomeDetails).
 /// Home's pressure: the reading (the weather's figure, or the barometer's alone until the weather
-/// gives one) over contours of its day, the curve of its day, and the trend with the forecast's day
-/// ahead, in the person's unit and the screen's locale, calendar and time zone.
+/// gives one) over contours of its day, the curve of its day, or in the place of both the chart of all
+/// the weather, and the trend with the forecast's day ahead, in the person's unit and the screen's locale, calendar and time zone.
 struct PressureSection: View {
     let shown: ShownPressure
     /// The trend's words.
@@ -18,6 +18,8 @@ struct PressureSection: View {
     let outlook: PressureOutlookLabel?
     /// The weather's day as a line, or `nil` while there are too few readings to draw one.
     let sparkline: PressureSparkline?
+    /// The chart of all the weather, or `nil` while the person doesn't try it here or there is none yet.
+    let allWeather: HomeWeatherChart?
     let unit: PressureUnit
     // Given by HomeView rather than read from the environment here: ViewInspector builds a child
     // view outside SwiftUI, where an @Environment property is never installed and holds the host's
@@ -42,6 +44,7 @@ struct PressureSection: View {
                 if let sparkline {
                     sparkline.transition(reduceMotion ? .identity : .drawOn)
                 }
+                allWeather
             }
             .background {
                 if let sparkline {

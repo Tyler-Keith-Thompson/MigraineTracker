@@ -2,6 +2,7 @@ import Foundation
 import HealthService
 import HealthTimelineModule
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // Where the lines, the bars and the levels stand on the plot of all the weather. Midnight is the start of

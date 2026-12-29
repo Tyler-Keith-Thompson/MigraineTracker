@@ -17,6 +17,7 @@ import SwiftUI
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // What "Your log" says once a change, a deletion or a tap on a trigger ends, on screen where the

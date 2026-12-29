@@ -10,6 +10,7 @@ import PressureTimelineModule
 import SwiftUI
 import Testing
 import UIKit
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The charts' section showing all the weather, in a window of its own as wide as an iPhone's column between

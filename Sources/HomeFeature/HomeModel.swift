@@ -17,6 +17,8 @@ import WeatherHistory
 public final class HomeModel {
     /// The risks and the offer of a notification.
     let risk: MigraineRiskModel
+    /// The day the chart of all the weather draws, read only while the person tries it here.
+    let weather = HomeWeatherModel()
     /// The forecast last read, or none.
     private(set) var forecast = HomeForecast.none
     // Here rather than in the screen's @State, so the details stay open or closed as the person left

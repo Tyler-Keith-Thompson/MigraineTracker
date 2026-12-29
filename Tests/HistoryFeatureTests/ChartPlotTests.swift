@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // A plot 200 points wide from 10 points into its chart, over the day from midnight on December 19, 2026, UTC.

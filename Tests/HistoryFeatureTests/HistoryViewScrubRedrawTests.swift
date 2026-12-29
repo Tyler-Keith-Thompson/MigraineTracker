@@ -18,6 +18,7 @@ import SwiftUI
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The same afternoon as HistoryViewAllWeatherTests: hourly weather from 9:52 AM to 3:52 PM on December 15,

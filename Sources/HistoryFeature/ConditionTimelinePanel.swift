@@ -1,3 +1,4 @@
+import AllWeatherChart
 import DesignSystem
 import PressureTimelineModule
 import SwiftUI
@@ -127,12 +128,12 @@ struct ConditionTimelinePanel: View {
 
     /// Steps the selection a moment on for VoiceOver's swipe up, or back for its swipe down.
     func adjust(_ direction: AccessibilityAdjustmentDirection) {
-        TimelineChart.adjust(direction, scrub: scrub)
+        direction.step(scrub)
     }
 
     /// The forecast's points as the chart draws them, from this line's last point when the forecast
     /// follows on from it; none without a forecast.
-    private var forecastPoints: [TimelineChart.Point] {
+    private var forecastPoints: [TimelinePoint] {
         (forecast?.chartPoints.flatMap(\.self) ?? []).going(onFrom: timeline.chartPoints.last?.last, every: timeline.bucketWidth)
     }
 
@@ -186,12 +187,5 @@ struct ConditionTimelinePanel: View {
         return lowest == highest
             ? "at \(condition.spoken(range.lowerBound, locale: locale))"
             : "from \(lowest) to \(condition.spoken(range.upperBound, locale: locale))"
-    }
-}
-
-extension ConditionTimeline {
-    /// The line's runs as a chart draws them.
-    var chartPoints: [[TimelineChart.Point]] {
-        segments.map { $0.points.map { TimelineChart.Point(time: $0.time, value: $0.value) } }
     }
 }

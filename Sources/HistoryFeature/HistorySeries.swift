@@ -1,3 +1,4 @@
+import AllWeatherChart
 import Foundation
 import OptionalFeatures
 import PressureTimelineModule

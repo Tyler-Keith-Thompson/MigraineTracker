@@ -1,3 +1,4 @@
+import AllWeatherChart
 import Accessibility
 import Foundation
 import SwiftUI
@@ -6,9 +7,9 @@ import SwiftUI
 /// the forecast's as another while there is one.
 struct TimelineAudioGraph {
     /// The line's runs of points, oldest first.
-    let segments: [[TimelineChart.Point]]
+    let segments: [[TimelinePoint]]
     /// The forecast's points after the line, oldest first; none for a line without a forecast.
-    let forecast: [TimelineChart.Point]
+    let forecast: [TimelinePoint]
     /// What the line measures, as the vertical axis names it: "Pressure".
     let valueTitle: String
     /// How a value is said.

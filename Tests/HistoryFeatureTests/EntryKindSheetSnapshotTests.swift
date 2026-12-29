@@ -7,6 +7,7 @@ import SnapshotTesting
 import SwiftUI
 import Testing
 import UIKit
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The sheet that changes what kind of pain an entry in "Your log" was, for a migraine, its kind shown

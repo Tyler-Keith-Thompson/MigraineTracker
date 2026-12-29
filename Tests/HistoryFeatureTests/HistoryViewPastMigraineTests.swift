@@ -19,6 +19,7 @@ import Synchronization
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // See HistoryViewTests.swift for withMainSerialExecutor.

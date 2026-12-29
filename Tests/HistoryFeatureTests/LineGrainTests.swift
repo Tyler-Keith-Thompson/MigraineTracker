@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The averages the plot of all the weather draws over long spans. The newest value stands at midnight,
@@ -17,7 +18,7 @@ import Testing
     // An hour apart over two days: each day's 24 up to the newest, at the middle of them.
     @Test func aDaysPointIsTheMeanOfTheDayUpToTheNewestValue() {
         let midnight = Date(timeIntervalSince1970: 1_797_638_400)
-        let points = (0 ..< 48).map { TimelineChart.Point(time: midnight.addingTimeInterval(Double($0 - 47) * 3_600), value: Double($0)) }
+        let points = (0 ..< 48).map { TimelinePoint(time: midnight.addingTimeInterval(Double($0 - 47) * 3_600), value: Double($0)) }
         let series = WeatherSeries(
             quantity: .pressure, spokenName: "Pressure", segments: [points], forecast: [points[47]],
             latest: .init(written: "47", spoken: "forty-seven", interval: DateInterval(start: midnight, duration: 3_600)),
@@ -36,8 +37,8 @@ import Testing
     // Nothing on the third day back: the line stops before it and starts again after it.
     @Test func aDayThatHoldsNothingBreaksTheLineRatherThanStandingAtZero() {
         let midnight = Date(timeIntervalSince1970: 1_797_638_400)
-        let points = [-18, -4, -3, -1, 0].map { TimelineChart.Point(time: midnight.addingTimeInterval($0 * 21_600), value: 10 - $0) }
-        let hours = [points[1], points[2]].map { TimelineChart.Point(time: $0.time.addingTimeInterval(-3 * 86_400), value: 30) }
+        let points = [-18, -4, -3, -1, 0].map { TimelinePoint(time: midnight.addingTimeInterval($0 * 21_600), value: 10 - $0) }
+        let hours = [points[1], points[2]].map { TimelinePoint(time: $0.time.addingTimeInterval(-3 * 86_400), value: 30) }
         let series = WeatherSeries(
             quantity: .humidity, spokenName: "Humidity", segments: [[points[0]] + hours, [points[3], points[4]]], forecast: [], latest: nil,
             digits: { "\($0)" }, written: { "\($0)" }, spokenValue: { "\($0)" }, nothingToChart: ""
@@ -56,7 +57,7 @@ import Testing
     func aFirstWeekCutShortIsLeftOutUnlessItIsTheOnlyOne(days: Int, expected: [Double]) {
         let midnight = Date(timeIntervalSince1970: 1_797_638_400)
         let points = (0 ..< days * 12).reversed().map {
-            TimelineChart.Point(time: midnight.addingTimeInterval(Double(-$0) * 7_200), value: Double($0 / 12))
+            TimelinePoint(time: midnight.addingTimeInterval(Double(-$0) * 7_200), value: Double($0 / 12))
         }
         let series = WeatherSeries(
             quantity: .temperature, spokenName: "Temperature", segments: [Array(points)], forecast: [], latest: nil,

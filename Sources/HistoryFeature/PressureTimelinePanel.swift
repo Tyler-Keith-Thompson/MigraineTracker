@@ -1,3 +1,4 @@
+import AllWeatherChart
 import BarometerService
 import DesignSystem
 import PressureTimelineModule
@@ -139,12 +140,12 @@ struct PressureTimelinePanel: View {
 
     /// Steps the selection a moment on for VoiceOver's swipe up, or back for its swipe down.
     func adjust(_ direction: AccessibilityAdjustmentDirection) {
-        TimelineChart.adjust(direction, scrub: scrub)
+        direction.step(scrub)
     }
 
     /// The forecast's points as the chart draws them, from this line's last point when the forecast
     /// follows on from it; none without a forecast.
-    private var forecastPoints: [TimelineChart.Point] {
+    private var forecastPoints: [TimelinePoint] {
         (forecast?.chartPoints(in: timeline.unit).flatMap(\.self) ?? [])
             .going(onFrom: timeline.chartPoints(in: timeline.unit).last?.last, every: timeline.bucketWidth)
     }
@@ -202,13 +203,6 @@ struct PressureTimelinePanel: View {
         let lowest = range.lowerBound.formatted(style)
         let highest = range.upperBound.formatted(style)
         return lowest == highest ? "at \(lowest.spoken)" : "from \(lowest.digits) to \(highest.spoken)"
-    }
-}
-
-extension PressureTimeline {
-    /// The line's runs as a chart draws them, each point's pressure in `unit`.
-    func chartPoints(in unit: PressureUnit) -> [[TimelineChart.Point]] {
-        segments.map { $0.points.map { TimelineChart.Point(time: $0.time, value: $0.pressure.converted(to: unit.dimension).value) } }
     }
 }
 

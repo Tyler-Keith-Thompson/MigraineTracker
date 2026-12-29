@@ -11,6 +11,7 @@ import Mockable
 import Testing
 import Tracing
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // History's forecast reads, traced and timed into a tracer and metrics factory bound to the test's

@@ -22,6 +22,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The chart of all the weather, turned on, on an iPad in a regular width: the plot spans the width

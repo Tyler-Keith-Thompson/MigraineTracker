@@ -7,6 +7,7 @@ import PressureUnits
 import SwiftUI
 import Testing
 import UIKit
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // How tall the compact held callout is, measured by the hosting controller at the default text

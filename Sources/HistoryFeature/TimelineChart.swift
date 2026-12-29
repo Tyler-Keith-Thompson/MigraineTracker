@@ -1,3 +1,4 @@
+import AllWeatherChart
 import Foundation
 import MigraineLog
 import DesignSystem
@@ -17,10 +18,10 @@ import SwiftUI
 /// and the chart plays as an Audio Graph.
 struct TimelineChart: View {
     /// The line's runs of points, oldest first, each joined by one stroke.
-    let segments: [[Point]]
+    let segments: [[TimelinePoint]]
     /// The forecast's points after the line, oldest first, joined by one dashed stroke; none for a
     /// line without a forecast.
-    var forecast: [Point] = []
+    var forecast: [TimelinePoint] = []
     /// What the line measures, as the Audio Graph's vertical axis names it: "Pressure".
     let valueTitle: String
     /// How the vertical axis writes a value and the Audio Graph says one.
@@ -103,77 +104,6 @@ struct TimelineChart: View {
 
     /// Steps the selection a moment on for VoiceOver's swipe up, or back for its swipe down.
     func adjust(_ direction: AccessibilityAdjustmentDirection) {
-        Self.adjust(direction, scrub: scrub)
-    }
-
-    /// Steps the selection through `scrub` a moment on for VoiceOver's swipe up, or back for its
-    /// swipe down.
-    static func adjust(_ direction: AccessibilityAdjustmentDirection, scrub: (TimelineScrub.Action) -> Void) {
-        switch direction {
-        case .increment: scrub(.step(1))
-        case .decrement: scrub(.step(-1))
-        @unknown default: break
-        }
-    }
-}
-
-extension TimelineChart {
-    /// One point of a line: when its bucket starts, and its value there.
-    struct Point: Equatable {
-        let time: Date
-        let value: Double
-    }
-}
-
-/// The times a history line chart spans, and how it writes them, in the screen's locale, calendar
-/// and time zone.
-struct TimelineSpan: Equatable {
-    // The period's own start, so the charts of every line and period line up with the time they
-    // name; for the whole history, which has no start of its own, the earliest point or entry, of
-    // any kind whatever the filter shows, so picking a kind doesn't move the axis. A point stands at
-    // its bucket's start, which can come before the period's.
-    /// The times the chart spans, up to the end of the period.
-    let domain: ClosedRange<Date>
-    /// How the chart writes a time, by how long it spans.
-    let timeStyle: Date.FormatStyle
-
-    /// The span of a line whose first point stands at `firstPoint`, over `period` as read over
-    /// `interval`, in which the earliest entry logged started at `firstEntry`.
-    init(
-        firstPoint: Date?, period: HistoryPeriod, interval: DateInterval, firstEntry: Date?, locale: Locale, calendar: Calendar,
-        timeZone: TimeZone
-    ) {
-        let first = firstPoint ?? (period == .all ? firstEntry : nil) ?? interval.start
-        let others = period == .all ? [firstEntry].compactMap(\.self) : [interval.start]
-        let start = (others + [first]).min() ?? first
-        domain = min(start, interval.end) ... interval.end
-        // Hours across a day or two, days across a few months, and months beyond.
-        let length = domain.upperBound.timeIntervalSince(domain.lowerBound)
-        let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone)
-        if length <= 2 * 86_400 {
-            timeStyle = style.hour()
-        } else if length <= 120 * 86_400 {
-            timeStyle = style.month(.abbreviated).day()
-        } else {
-            timeStyle = style.month(.abbreviated).year()
-        }
-    }
-}
-
-/// The dates at a line chart's two ends, under its left and right edges, for the accessibility
-/// sizes, where the chart has no room to label its times.
-struct TimelineEnds: View {
-    let span: TimelineSpan
-    @ScaledSpacing(.withinItem) private var spacing
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(span.domain.lowerBound.formatted(span.timeStyle))
-            Spacer(minLength: spacing)
-            Text(span.domain.upperBound.formatted(span.timeStyle))
-        }
-        .font(.footnoteRegular)
-        .foregroundStyle(Color.inkMuted)
-        .accessibilityHidden(true)
+        direction.step(scrub)
     }
 }

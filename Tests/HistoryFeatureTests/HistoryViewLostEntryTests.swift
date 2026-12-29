@@ -19,6 +19,7 @@ import Synchronization
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // A migraine added in History whose save fails where the screen can't say so, as the person left or has

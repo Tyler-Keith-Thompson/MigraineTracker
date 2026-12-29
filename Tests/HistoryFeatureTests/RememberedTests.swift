@@ -1,4 +1,5 @@
 import Testing
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 @Suite struct RememberedTests {

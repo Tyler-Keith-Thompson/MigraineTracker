@@ -10,6 +10,7 @@ import LocationService
 import MigraineLog
 import MigraineLogging
 import MigraineRiskService
+import OptionalFeatures
 import PainKindFeature
 import PressureHistory
 import PressureTrend
@@ -39,14 +40,15 @@ import WeatherHistory
 /// person picked in Settings, read again each time the screen appears.
 ///
 /// Under the trend is the risk of the person's main kind of pain in the next 24 hours as a badge,
-/// with one line on why (see `MigraineRiskModel`), worked out again each time an entry is logged or
-/// removed here, and, until the person answers or puts it away, a row offering a notification when
-/// it turns high. "Details" opens the rest: the barometer's reading, the change over 24 hours, which
-/// of the person's days the forecast looks like and how sure the risk is, and the other kinds'
-/// risks. The pressure with its trend and its day's line, the risks, the forecast and whether the
-/// details are open stay in `HomeModel` between appearances, so the screen shows them again at once,
-/// whole: the line draws itself on only the first time it shows. The history is read again only when
-/// something other than the screen wrote to it meanwhile.
+/// with one line on why (see `MigraineRiskModel`), and a row offering a notification when it turns
+/// high. "Details" opens the rest: the barometer's reading, the change over 24 hours, which of the
+/// person's days the forecast looks like, how sure the risk is and the other kinds' risks. The pressure
+/// with its trend and its day's line, the risks, the forecast and whether the details are open stay in
+/// `HomeModel` between appearances, so the screen shows them again at once, whole: the line draws itself on
+/// only the first time. The history is read again only when something other than the screen wrote to it.
+///
+/// While the person tries all the weather in one chart, that chart takes the place of the curve
+/// (`HomeWeatherChart`).
 ///
 /// While the screen shows, it reads the barometer and keeps the first reading of each minute in the
 /// pressure history, with roughly where it was taken when the person lets the app use their location.
@@ -57,9 +59,7 @@ import WeatherHistory
 /// motion access is off and offers a button that opens the app's page in Settings.
 ///
 /// In a regular width (a full-screen iPad, a large iPhone held sideways) the day's curve fills the
-/// screen under the reading and its trend, with words at its start, now and the forecast's turn, over
-/// the risk and the details, open, in a row of cards (`RegularHome`); the pinned buttons keep to the
-/// readable width, centered.
+/// screen under the reading, over the risk and the details, open, in a row of cards (`RegularHome`).
 ///
 /// At the bottom of the screen, whatever the barometer is doing and however large the text, a large
 /// button logs the person's main kind of pain (Settings), starting now, by the migraine log's clock:
@@ -70,27 +70,18 @@ import WeatherHistory
 /// is, and logs nothing more.
 ///
 /// Logging a kind the log already holds within two hours, from the large button or the panel below,
-/// wherever that entry was logged, asks first: "You logged a migraine at 3:44 PM. Log another?" It
-/// asks about the entry the words are about when that is one, or else the newest in the log (see
-/// `RepeatCheck`). With none, or when the log can't be read within a second, the entry is saved at
-/// once, starting when the button was tapped. An entry tapped for is kept even when the person leaves
-/// the screen before it is saved, without the question when the log was still being read.
+/// wherever that entry was logged, asks first: "You logged a migraine at 3:44 PM. Log another?" (see
+/// `RepeatCheck`). An entry tapped for is kept even when the person leaves the screen before it is
+/// saved, without the question when the log was still being read.
 ///
 /// Under it, a "Log another kind of pain" text button opens a panel at the top of what
-/// scrolls with a large button for each kind: Migraine, Headache, Joint pain, Back pain and Other.
-/// At the accessibility text sizes it keeps to one line, "Other pain" where the words don't fit, and
-/// is at the end of what scrolls while Undo takes its place, and always on an iPhone held sideways.
-/// Joint pain then asks where, which the person may skip, and Other asks for a short name; the kind
-/// picked is logged as the large button logs, with the same words and Undo.
-///
-/// Under the words, while Undo shows and after, the screen asks what came before the entry
-/// (`LoggedEntryTriggers`); nothing there is required.
+/// scrolls with a large button for each kind (`PainKindPicker`); the kind picked is logged as the
+/// large button logs, with the same words and Undo. Where the button stands is `PinnedCompanion`'s.
 ///
 /// For ten seconds after a migraine is logged, by the home screen's clock, a large Undo button
-/// shows under the words, or pinned at the accessibility text sizes on a screen held upright. Tapping
-/// it removes that migraine from the log, and the words then say it was removed, or that it wasn't.
-/// Once the time is up the button goes and the words stay. A removal, like the save, runs to its end
-/// when the person leaves the screen meanwhile.
+/// removes it from the log, and the words then say it was removed, or that it wasn't. A removal, like
+/// the save, runs to its end when the person leaves the screen meanwhile. Meanwhile and after, the
+/// screen asks what came before the entry (`LoggedEntryTriggers`).
 ///
 /// A migraine goes to Apple Health once Undo can't take it back, the first time after HealthKit's
 /// sheet asks the person, and each time the screen loads, the migraines logged before it go there
@@ -122,6 +113,9 @@ public struct HomeView: View {
     @ConstructorInjected(Container.homeDefaults) private var homeDefaults: UserDefaults
     @ConstructorInjected(Container.announcementService) private var announcements: AnnouncementService
     private let startOverServices = StartOverServices()
+    /// The features the person turned on, which put all the weather's chart here or don't.
+    let optionalFeatures: Set<OptionalFeature>
+    private let weatherServices: HomeWeatherServices?
     @State private var state: ViewState
     // Apart from `state`: the log button works whatever the barometer is doing, so the screen shows
     // one of each, and one enum of both would need a case for every pair.
@@ -161,7 +155,11 @@ public struct HomeView: View {
 
     /// The screen, resolving its services, stores, preferences, clocks and records, and the model it keeps
     /// its pressure, risks and forecast in, starting from the pressure the model kept.
-    public init() {
+    ///
+    /// - Parameter optionalFeatures: The features the person turned on in Settings.
+    public init(optionalFeatures: Set<OptionalFeature> = []) {
+        self.optionalFeatures = optionalFeatures
+        weatherServices = optionalFeatures.contains(.allWeatherChart) ? HomeWeatherServices() : nil
         // Through the macros' stored resolvers, since `unitPreference` is a computed property of
         // self, which can't be read until every stored property, `_unit` included, has a value.
         _unit = State(initialValue: _unitPreference.wrappedValue.unit)
@@ -186,6 +184,7 @@ public struct HomeView: View {
                         dismissal: NotificationOfferDismissal(defaults: homeDefaults),
                         isRegular: horizontalSizeClass == .regular,
                         showsOtherKindButton: companion.leavesOtherKindToScroll,
+                        showsAllWeather: weatherServices != nil,
                         room: HomeRoom(height: geometry.size.height - 2 * Spacing.margin.points, textSize: dynamicTypeSize)
                     ) {
                         panels
@@ -236,6 +235,7 @@ public struct HomeView: View {
             guard let latest = state.weather else { return }
             await model.readForecast(for: latest, from: forecastService, clock: homeClock)
         }
+        .readingAllWeather(into: model, through: weatherServices, for: state.weather, calendar: calendar, timeZone: timeZone)
         // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
         // now, and the screen comes back without it. An entry still looked for in the log is saved
         // without asking, as nothing is left to ask on. A question already asked, or about to show, goes

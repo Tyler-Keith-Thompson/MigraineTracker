@@ -18,6 +18,7 @@ import Synchronization
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // Changing when an entry in "Your log" started and what kind it was. See HistoryViewTests.swift for

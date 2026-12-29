@@ -17,6 +17,7 @@ import SwiftUI
 import Testing
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // withMainSerialExecutor swaps a process-wide hook, which races when several test targets share a

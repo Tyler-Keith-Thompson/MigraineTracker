@@ -21,6 +21,7 @@ import Testing
 import UIKit
 import ViewInspector
 import WeatherHistory
+@testable import AllWeatherChart
 @testable import HistoryFeature
 
 // The air quality chart when one forecast stands without the other, a moment held, in light and dark, at
