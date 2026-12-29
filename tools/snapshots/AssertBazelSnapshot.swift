@@ -32,6 +32,9 @@ import UIKit
 /// A view controller shown in a window is laid out there first. That window needs the text size, color scheme and size
 /// classes the image is taken with (`window.traitOverrides`, set before `rootViewController`), or an issue is recorded.
 ///
+/// An image matches a reference of its size when no channel of a pixel is more than 2 levels of 255 off, however precise
+/// `snapshotting` is, as no one can see that.
+///
 /// - Parameter redrawsSymbols: Whether symbols are drawn again for the image, for a view whose large ones come out white.
 @MainActor
 public func assertBazelSnapshot<Value, Format>(
@@ -60,7 +63,7 @@ public func assertBazelSnapshot<Value, Format>(
     let traitChange = hosted.flatMap(TraitChange.init(in:))
     let failure = verifySnapshot(
         of: try value.get(),
-        as: snapshotting,
+        as: snapshotting.toleratingInvisibleDifferences(),
         named: name,
         record: record,
         snapshotDirectory: snapshotDirectory(for: URL(filePath: "\(filePath)"), in: environment),
