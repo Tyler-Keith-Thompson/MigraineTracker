@@ -210,8 +210,8 @@ struct HealthTimelineTests {
         #expect(sut.night(at: midnight)?.value == 7)
     }
 
-    // From the day before the span's first one and a day before that, so a night that ended early in it
-    // is whole; by the week, from a day before the week.
+    // From 30 days before the day before the span's first one, which the first night's usual reads, and a day
+    // before that, so a night that ended early in it is whole; by the week, the same before the week.
     @Test func theSamplesAreReadFromEarlyEnoughForWholeFirstDays() throws {
         let midnight = Date(timeIntervalSince1970: 1_797_292_800)
         var calendar = Calendar(identifier: .gregorian)
@@ -224,9 +224,9 @@ struct HealthTimelineTests {
         let actualWeek = HealthTimeline.readingInterval(for: week, calendar: calendar)
         let actualHundredDays = HealthTimeline.readingInterval(for: hundredDays, calendar: calendar)
 
-        #expect(actualWeek == DateInterval(start: midnight.addingTimeInterval(-9 * 86_400), end: now))
+        #expect(actualWeek == DateInterval(start: midnight.addingTimeInterval(-39 * 86_400), end: now))
         // 100 days before is Sunday, September 6.
-        #expect(actualHundredDays == DateInterval(start: midnight.addingTimeInterval(-101 * 86_400), end: now))
+        #expect(actualHundredDays == DateInterval(start: midnight.addingTimeInterval(-131 * 86_400), end: now))
     }
 
     // Asleep from 11 PM to 7 AM on the clock in New York: 7 hours the night the clocks go forward, 9 the

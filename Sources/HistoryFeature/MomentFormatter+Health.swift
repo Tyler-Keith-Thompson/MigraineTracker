@@ -22,20 +22,39 @@ extension MomentFormatter {
         }
     }
 
-    /// A series' value at the moment in a sentence: "Sleep 7 hours 12 minutes, night to December 19.",
-    /// "Heart rate variability, no reading."
+    /// What the key writes under the value in it: what was usual then, "usual 52", an empty line where
+    /// another moment has one, or none in a series with too few days for any.
+    func usual(of series: HealthSeries, at moment: PressureMoment?) -> SeriesKey.Usual {
+        if let usual = mark(of: series, at: moment)?.usual {
+            .value("usual \(series.quantity.writtenUsual(usual, locale: locale))")
+        } else {
+            series.holdsUsual ? .blank : .none
+        }
+    }
+
+    /// A series' value at the moment in a sentence: "Sleep 7 hours 12 minutes, night to December 19, below
+    /// your usual of 7 hours 30 minutes.", "Heart rate variability, no reading."
     func spoken(_ series: HealthSeries, at moment: PressureMoment) -> String {
         guard let mark = series.mark(at: moment.interval.start) else { return "\(series.quantity.title), no reading." }
         return "\(series.quantity.title) \(spoken(mark, in: series))."
     }
 
     /// What VoiceOver says the series holds while no moment is selected: "Latest 7 hours 12 minutes, night
-    /// to December 19. From 5 hours to 8 hours 10 minutes."
+    /// to December 19, below your usual of 7 hours 30 minutes. From 4 hours to 8 hours 10 minutes. 1 night well
+    /// below your usual."
     func summary(of series: HealthSeries) -> String {
-        guard let latest = series.marks.last, let low = series.marks.map(\.value).min(), let high = series.marks.map(\.value).max() else { return "" }
-        let (lowest, highest) = (series.quantity.spoken(low, locale: locale), series.quantity.spoken(high, locale: locale))
+        let values = series.marks.map(\.value)
+        guard let latest = series.marks.last, let least = values.min(), let most = values.max() else { return "" }
+        let (lowest, highest) = (series.quantity.spoken(least, locale: locale), series.quantity.spoken(most, locale: locale))
         let range = lowest == highest ? "At \(lowest)." : "From \(lowest) to \(highest)."
-        return "Latest \(spoken(latest, in: series)). \(range)"
+        let low = series.marks.count(where: \.isWellBelowUsual)
+        let stretch = switch (series.timeline.grain, series.quantity) {
+        case (.day, .sleep): low == 1 ? "night" : "nights"
+        case (.day, .heartRateVariability): low == 1 ? "day" : "days"
+        case (.week, _): low == 1 ? "week" : "weeks"
+        }
+        let short = low == 0 ? nil : "\(low.formatted(.number.locale(locale))) \(stretch) well below your usual."
+        return ["Latest \(spoken(latest, in: series)).", range, short].compactMap(\.self).joined(separator: " ")
     }
 
     /// The mark the key shows: the one at `moment`'s start, where its line stands, or the newest.
@@ -44,7 +63,19 @@ extension MomentFormatter {
     }
 
     private func spoken(_ mark: HealthTimeline.Mark, in series: HealthSeries) -> String {
-        "\(series.quantity.spoken(mark.value, locale: locale)), \(days(of: mark, in: series))"
+        ["\(series.quantity.spoken(mark.value, locale: locale))", days(of: mark, in: series), comparison(of: mark, in: series.quantity)]
+            .compactMap(\.self).joined(separator: ", ")
+    }
+
+    // By the words rather than the values, so two said alike aren't told apart by a rounding.
+    /// How `mark` compares with what was usual then: "well below your usual of 7 hours 30 minutes", "the
+    /// same as your usual"; nil with no usual value.
+    func comparison(of mark: HealthTimeline.Mark, in quantity: HealthSeries.Quantity) -> String? {
+        mark.usual.map { usual in
+            let spoken = quantity.spoken(usual, locale: locale)
+            if spoken == quantity.spoken(mark.value, locale: locale) { return "the same as your usual" }
+            return "\(mark.isWellBelowUsual ? "well below" : mark.value < usual ? "below" : "above") your usual of \(spoken)"
+        }
     }
 
     /// The day or week `mark` stands for, as VoiceOver says it, a night's by the day it ended in.

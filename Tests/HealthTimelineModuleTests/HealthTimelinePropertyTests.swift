@@ -9,7 +9,8 @@ import Testing
 
 // Any samples give the nights and days a naive reference gives: sessions found by joining every pair of
 // records under two hours apart until none changes, the time asleep counted minute by minute, and days
-// and weeks told by the calendar's components rather than its intervals.
+// and weeks told by the calendar's components rather than its intervals. What is usual is found by stepping
+// back a day at a time and halving the sorted values from both ends.
 @Suite("HealthTimelineModule: properties", .timeLimit(.minutes(1)))
 struct HealthTimelinePropertyTests {
     // propertyCheck supplies only the seed; every value is drawn from a SwiftPRNG generator through
@@ -41,8 +42,18 @@ struct HealthTimelinePropertyTests {
             }
             // Only what a read of the span to read gives, a record that touches it whole.
             let reading = HealthTimeline.readingInterval(for: span, calendar: calendar)
-            let sleep = samples(count: generator.integer(in: 0 ... 40), longest: 300).filter { $0.end >= reading.start }
-            let heart = samples(count: generator.integer(in: 0 ... 40), longest: 60).filter { $0.end >= reading.start }
+            // Then more before the span, which only what is usual reads.
+            func earlier(count: Int, longest: Int) -> [HealthSample] {
+                (0 ..< count).map { _ in
+                    let start = span.start.addingTimeInterval(-Double(generator.integer(in: 0 ... 36 * 1_440)) * 60)
+                    let end = start.addingTimeInterval(Double(generator.integer(in: 0 ... longest)) * 60)
+                    return HealthSample(start: start, end: end, value: Double(generator.integer(in: 10 ... 120)))
+                }
+            }
+            let recentSleep = samples(count: generator.integer(in: 0 ... 40), longest: 300)
+            let recentHeart = samples(count: generator.integer(in: 0 ... 40), longest: 60)
+            let sleep = (recentSleep + earlier(count: generator.integer(in: 0 ... 40), longest: 300)).filter { $0.end >= reading.start }
+            let heart = (recentHeart + earlier(count: generator.integer(in: 0 ... 40), longest: 60)).filter { $0.end >= reading.start }
             let expectedNights = Self.byGrain(Self.nights(sleep, now: now, in: calendar), span: span, in: calendar)
             let expectedDays = Self.byGrain(Self.days(heart, now: now, in: calendar), span: span, in: calendar)
 
@@ -54,18 +65,20 @@ struct HealthTimelinePropertyTests {
         }
     }
 
-    /// A mark as the reference tells it: the first day it stands for and its value.
+    /// A mark as the reference tells it: the first day it stands for, its value and what was usual.
     private struct Expected: Equatable {
         let day: DateComponents
         let value: Double
+        let usual: Double?
 
-        init(day: DateComponents, value: Double) {
+        init(day: DateComponents, value: Double, usual: Double?) {
             self.day = day
             self.value = value
+            self.usual = usual
         }
 
         init(_ mark: HealthTimeline.Mark, in calendar: Calendar) {
-            self.init(day: calendar.dateComponents([.year, .month, .day], from: mark.days.start), value: mark.value)
+            self.init(day: calendar.dateComponents([.year, .month, .day], from: mark.days.start), value: mark.value, usual: mark.usual)
         }
     }
 
@@ -121,9 +134,15 @@ struct HealthTimelinePropertyTests {
     private static func byGrain(_ days: [DateComponents: Double], span: DateInterval, in calendar: Calendar) -> [Expected] {
         let dated = days.compactMap { day, value in calendar.date(from: day).map { (date: $0, value: value) } }.sorted { $0.date < $1.date }
         func day(_ date: Date) -> DateComponents { calendar.dateComponents([.year, .month, .day], from: date) }
+        func usual(before date: Date) -> Double? {
+            var values = (1 ... 30).compactMap { back in calendar.date(byAdding: .day, value: -back, to: date).flatMap { days[day($0)] } }.sorted()
+            guard values.count >= 7 else { return nil }
+            while values.count > 2 { values = Array(values.dropFirst().dropLast()) }
+            return values.reduce(0, +) / Double(values.count)
+        }
         if span.duration <= 92 * 86_400 {
             let first = calendar.date(from: day(span.start.addingTimeInterval(-86_400))) ?? span.start
-            return dated.filter { $0.date >= first }.map { Expected(day: day($0.date), value: $0.value) }
+            return dated.filter { $0.date >= first }.map { Expected(day: day($0.date), value: $0.value, usual: usual(before: $0.date)) }
         }
         // The first weekday on or before a date, found by stepping back a day at a time.
         func weekStart(_ date: Date) -> Date {
@@ -138,6 +157,8 @@ struct HealthTimelinePropertyTests {
         for held in dated where held.date >= first {
             weeks[weekStart(held.date), default: []].append(held.value)
         }
-        return weeks.sorted { $0.key < $1.key }.map { Expected(day: day($0.key), value: $0.value.reduce(0, +) / Double($0.value.count)) }
+        return weeks.sorted { $0.key < $1.key }.map { week, values in
+            Expected(day: day(week), value: values.reduce(0, +) / Double(values.count), usual: usual(before: week))
+        }
     }
 }

@@ -22,11 +22,18 @@ extension OverlaidPlot {
     }
 
     /// How high the lowest and the highest value written of `series` stand: the ends of its span, but for
-    /// the pressure's and the barometer's while they share a scale.
+    /// the pressure's and the barometer's while they share a scale, and for the Health data, whose scale
+    /// holds what is usual too.
     func figureHeights(of series: OverlaidSeries) -> ClosedRange<Double> {
         let span = span(of: series)
-        guard let barometer, series == .barometer || series == .weather(.pressure) else { return span }
-        guard let ends = series == .barometer ? barometer.extremes : extremes(of: series) else { return span }
+        let written = switch series {
+        case .barometer: barometer?.extremes
+        case .weather(.pressure): barometer == nil ? nil : extremes(of: series)
+        case .weather: nil as ClosedRange<Double>?
+        // One value alone, with no usual, stands halfway up, where two figures would meet.
+        case .health: scale(of: series).flatMap { $0.lowerBound < $0.upperBound ? extremes(of: series) : nil }
+        }
+        guard let ends = written else { return span }
         func held(_ value: Double) -> Double {
             min(max(height(of: value, in: series), span.lowerBound), span.upperBound)
         }

@@ -24,8 +24,9 @@ import WeatherHistory
 @testable import HistoryFeature
 
 // The person's sleep and heart rate variability along the foot of the weather on the chart of all the weather, on an
-// iPhone: a week with a night and a day missing, at rest and with the hour of a migraine held, in light
-// and dark at the smallest, the default and the largest accessibility text size; a month; and the whole
+// iPhone: a week with a night and a day missing, and a short night and a low day before the last, at rest
+// and with the hour of a migraine held, in light and dark at the smallest, the default and the largest
+// accessibility text size; a week with too few days for a usual value; a month; and the whole
 // history by the week. The weather's curves are HistoryAllWeatherSnapshotTests', which pins the chart
 // without Health data.
 // See HistoryViewSnapshotTests.swift for the traits each sets and the gates. Each wait polls until
@@ -47,7 +48,9 @@ struct HistoryAllWeatherHealthSnapshotTests {
         (.weekForward, .lightLarge),
         (.weekForward, .darkLarge),
         (.weekSleepForward, .lightLarge),
+        (.weekHeartRateVariabilityForward, .lightLarge),
         (.weekNoReading, .lightLarge),
+        (.weekOfFewDays, .lightLarge),
         (.monthAtRest, .lightLarge),
         (.monthHeld, .lightLarge),
         (.allAtRest, .lightLarge),
@@ -143,23 +146,25 @@ struct HistoryAllWeatherHealthSnapshotTests {
             let healthService = MockHealthService()
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
             // Each day's night, from about 11:00 PM to about 6:30 AM with a break in it, and hourly heart
-            // rate variability through it, and an afternoon nap. Nothing four days ago.
+            // rate variability through it, and an afternoon nap. Nothing four days ago; a short night and a low
+            // day yesterday, thirteen days ago and all the week of September 27.
             let midnight = Date(timeIntervalSince1970: 1_797_292_800)
             func hour(_ hour: Double, day: Int) -> Date {
                 midnight.addingTimeInterval((Double(day) * 24 + hour) * 3_600)
             }
-            let days = (-(scene.hours / 24 + 2) ... 0).filter { $0 != -4 }
+            let days = (-scene.recordedDays ... 0).filter { $0 != -4 }
+            let lowDays = [-1, -13] + Array(-79 ... -73)
             let sleep = days.flatMap { (day: Int) -> [HealthSample] in
                 let swing: Double = sin(Double(day) * 1.7)
                 return [
                     HealthSample(start: hour(-1 + swing, day: day), end: hour(2.5, day: day), value: 1),
-                    HealthSample(start: hour(2.75, day: day), end: hour(6.6 - swing / 2, day: day), value: 1),
+                    HealthSample(start: hour(2.75, day: day), end: hour(lowDays.contains(day) ? 3.5 : 6.6 - swing / 2, day: day), value: 1),
                     HealthSample(start: hour(13, day: day), end: hour(13.5, day: day), value: 1)
                 ]
             }
             let heart = days.flatMap { (day: Int) -> [HealthSample] in
                 (0 ..< 6).map { (index: Int) -> HealthSample in
-                    let value: Double = 48 + 9 * sin(Double(day) * 1.1) + Double(index)
+                    let value: Double = 48 + 9 * sin(Double(day) * 1.1) + Double(index) - (lowDays.contains(day) ? 14 : 0)
                     return HealthSample(start: hour(Double(index), day: day), end: hour(Double(index + 1), day: day), value: value)
                 }
             }
@@ -286,6 +291,10 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
     case weekForward
     /// The week at rest with the sleep brought forward.
     case weekSleepForward
+    /// The week at rest with the heart rate variability brought forward.
+    case weekHeartRateVariabilityForward
+    /// The week at rest with Health data for its last six days alone, too few for a usual value.
+    case weekOfFewDays
     /// An hour of the day with no night and no heart rate variability held.
     case weekNoReading
     /// The month, no moment selected.
@@ -301,7 +310,7 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
 
     var period: HistoryPeriod {
         switch self {
-        case .weekAtRest, .weekHeld, .weekForward, .weekSleepForward, .weekNoReading: .week
+        case .weekAtRest, .weekHeld, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward, .weekNoReading, .weekOfFewDays: .week
         case .monthAtRest, .monthHeld: .month
         case .allAtRest, .allHeld: .all
         }
@@ -316,19 +325,25 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
         }
     }
 
+    /// How many days ago the Health data starts: far enough for the first night's usual value, or not.
+    var recordedDays: Int {
+        self == .weekOfFewDays ? 6 : hours / 24 + 32
+    }
+
     /// The series brought forward, as a tap on its entry in the key does.
     var forward: OverlaidSeries? {
         switch self {
         case .weekForward: .weather(.temperature)
         case .weekSleepForward: .health(.sleep)
-        case .weekAtRest, .weekHeld, .weekNoReading, .monthAtRest, .monthHeld, .allAtRest, .allHeld: nil
+        case .weekHeartRateVariabilityForward: .health(.heartRateVariability)
+        case .weekAtRest, .weekHeld, .weekNoReading, .weekOfFewDays, .monthAtRest, .monthHeld, .allAtRest, .allHeld: nil
         }
     }
 
     /// The moment held, in seconds since 1970, or nil at rest.
     var moment: Double? {
         switch self {
-        case .weekAtRest, .weekForward, .weekSleepForward, .monthAtRest, .allAtRest: nil
+        case .weekAtRest, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward, .weekOfFewDays, .monthAtRest, .allAtRest: nil
         // 3:42 PM on December 14.
         case .weekHeld: 1_797_262_920
         // 8:00 PM on December 11, more than a day after the night of the 10th.

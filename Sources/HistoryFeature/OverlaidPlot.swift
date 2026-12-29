@@ -20,6 +20,8 @@ struct OverlaidPlot {
     let domain: ClosedRange<Date>
     // Kept rather than looked for at each height, of which a line asks for hundreds.
     private let seriesExtremes: [OverlaidSeries: ClosedRange<Double>]
+    /// The values at the foot and the top of each kind of Health data's span.
+    private let healthScales: [HealthSeries.Quantity: ClosedRange<Double>]
     /// The values at the foot and the top of the pressure's span.
     private let pressureScale: ClosedRange<Double>?
     // Kept too, as the moment's dots ask for it at every one a finger crosses.
@@ -43,6 +45,7 @@ struct OverlaidPlot {
             + [(.barometer, barometer?.readings)]
         let seriesExtremes = extremes.reduce(into: [OverlaidSeries: ClosedRange<Double>]()) { $0[$1.0] = $1.1 }
         self.seriesExtremes = seriesExtremes
+        healthScales = health.reduce(into: [:]) { $0[$1.quantity] = $1.scale }
         pressureScale = seriesExtremes[.weather(.pressure)].map { pressure in
             barometer?.extremes.map { Self.scale(of: pressure, holding: $0, widest: widestScale) } ?? pressure
         }
@@ -65,11 +68,11 @@ struct OverlaidPlot {
     /// The span of the plot's height `series` is fitted to.
     func span(of series: OverlaidSeries) -> ClosedRange<Double> {
         switch series {
-        case .health(.sleep): 0 ... 0.17
-        case .health(.heartRateVariability): 0.21 ... 0.28
+        case .health(.sleep): 0 ... 0.22
+        case .health(.heartRateVariability): 0.26 ... 0.35
         // Clear of the levels, which would read as parts of a line crossing them; down to the plot's
         // foot, but for a margin, once nothing stands there.
-        case .weather, .barometer: health.isEmpty ? 0.06 ... 1 : 0.33 ... 1
+        case .weather, .barometer: health.isEmpty ? 0.06 ... 1 : 0.39 ... 1
         }
     }
 
@@ -90,10 +93,11 @@ struct OverlaidPlot {
     }
 
     /// The values at the ends of the span of `series`.
-    private func scale(of series: OverlaidSeries) -> ClosedRange<Double>? {
+    func scale(of series: OverlaidSeries) -> ClosedRange<Double>? {
         switch series {
         case .weather(.pressure), .barometer: pressureScale
-        case .weather, .health: extremes(of: series)
+        case .weather: extremes(of: series)
+        case .health(let quantity): healthScales[quantity]
         }
     }
 

@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# The person's nights of sleep and days of heart rate variability over a span, as History's chart of all the weather draws them: a night is the longest session of sleep that ended in a calendar day, from its start to its end with the hours asleep, a day the mean of its samples, and past about three months a mark a week with the mean of its recorded nights or days; nothing where nothing was recorded, and the night or day a moment is told.
+# The person's nights of sleep and days of heart rate variability over a span, as History's chart of all the weather draws them: a night is the longest session of sleep that ended in a calendar day, from its start to its end with the hours asleep, a day the mean of its samples, and past about three months a mark a week with the mean of its recorded nights or days; nothing where nothing was recorded, the night or day a moment is told, and what was usual then, the median of the 30 days before.
 swift_library(
     name = "HealthTimelineModule",
     srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),

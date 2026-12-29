@@ -10,6 +10,9 @@ import HealthService
 /// has no mark, never a mark of zero, and nothing past the span's end counts: a session still going on
 /// is as long as it is recorded so far.
 ///
+/// Each mark carries what was usual for the person then (``Mark/usual``), the median of the nights or
+/// days of the 30 days before it, so a short night or a low day can be told from an ordinary one.
+///
 /// ```swift
 /// let samples = try await health.healthSamples(
 ///     of: [.sleep, .heartRateVariability],
@@ -53,7 +56,6 @@ public struct HealthTimeline: Hashable, Sendable {
         let nights = Dictionary(grouping: SleepSession.sessions(of: asleep).filter { $0.asleep > 0 }) { session in
             calendar.startOfDay(for: session.interval.end)
         }
-        .filter { $0.key >= firstDay }
         .compactMapValues { sessions in sessions.max { ($0.asleep, $0.interval.end) < ($1.asleep, $1.interval.end) } }
         .compactMap { day, session in
             Mark(interval: session.interval, days: calendar.day(from: day), value: session.asleep / 3_600, span: span)
@@ -61,27 +63,29 @@ public struct HealthTimeline: Hashable, Sendable {
         // By the day each began in: an hour's mean from before midnight is the day before's.
         let began = samples[.heartRateVariability].filter { $0.validInterval != nil && $0.start < span.end }
         let days = Dictionary(grouping: began) { calendar.startOfDay(for: $0.start) }
-            .filter { $0.key >= firstDay }
             .map { day, samples in
                 let days = calendar.day(from: day)
                 return Mark(interval: days.ending(by: span.end), days: days, value: samples.map(\.value).mean, span: span)
             }
         self.span = span
         self.grain = grain
-        self.nights = nights.marks(by: grain, over: span, calendar: calendar)
-        heartRateVariability = days.marks(by: grain, over: span, calendar: calendar)
+        self.nights = nights.marks(by: grain, from: firstDay, over: span, calendar: calendar)
+        heartRateVariability = days.marks(by: grain, from: firstDay, over: span, calendar: calendar)
     }
 
     /// The span to read samples over so that every night and day a timeline over `span` holds is
-    /// whole: from a day before the first day it looks at, to the span's end.
+    /// whole and has the days its usual value is read from: from ``usualDays`` days and one more before
+    /// the first day it looks at, to the span's end.
     ///
     /// - Parameters:
     ///   - span: The span the marks are drawn over.
     ///   - calendar: The person's calendar, in their time zone.
     /// - Returns: The span, starting before `span` does.
     public static func readingInterval(for span: DateInterval, calendar: Calendar) -> DateInterval {
-        // A day before, for the night that ended in the first day and began the evening before it.
-        DateInterval(start: min(firstDay(for: span, calendar: calendar).addingTimeInterval(-86_400), span.start), end: span.end)
+        // The first mark's usual value reads the days before it, and a day more is for the night that
+        // ended in the first of those and began the evening before it.
+        let first = calendar.firstUsualDay(before: firstDay(for: span, calendar: calendar))
+        return DateInterval(start: min(first.addingTimeInterval(-86_400), span.start), end: span.end)
     }
 
     // The day before the span starts too, as a moment in the span's first hours is told the night that
@@ -134,31 +138,55 @@ extension HealthTimeline {
         public let days: DateInterval
         /// The hours asleep, or the milliseconds of heart rate variability.
         public let value: Double
+        // A week's is the one its first day has, so none of its own days is in what it is compared with.
+        /// What was usual for the person then: the median of the nights or days recorded in the
+        /// ``HealthTimeline/usualDays`` days before the first of ``days``, or `nil` with fewer than
+        /// ``HealthTimeline/fewestUsualDays`` of them.
+        public let usual: Double?
         /// The part of ``interval`` inside the timeline's span, or `nil` when none is, as for a night
         /// that ended before it, which the chart leaves out.
         public let drawn: DateInterval?
 
-        init(interval: DateInterval, days: DateInterval, value: Double, span: DateInterval) {
+        /// Whether ``value`` is ``HealthTimeline/wellBelowUsualShare`` of ``usual`` or less; `false` with no
+        /// usual value.
+        public var isWellBelowUsual: Bool {
+            usual.map { value <= $0 * HealthTimeline.wellBelowUsualShare } ?? false
+        }
+
+        init(interval: DateInterval, days: DateInterval, value: Double, usual: Double? = nil, span: DateInterval) {
             self.interval = interval
             self.days = days
             self.value = value
+            self.usual = usual
             drawn = interval.intersection(with: span).flatMap { $0.duration > 0 ? $0 : nil }
         }
     }
 }
 
 extension [HealthTimeline.Mark] {
-    /// These nights or days, oldest first, or the mean of each week's of them.
-    fileprivate func marks(by grain: HealthTimeline.Grain, over span: DateInterval, calendar: Calendar) -> [HealthTimeline.Mark] {
+    /// These nights or days from `firstDay` on, oldest first, or the mean of each week's of them, each with
+    /// its usual value, which the ones before `firstDay` count towards.
+    ///
+    /// - Complexity: O(*n* × *m*) for *n* of these and *m* marks.
+    fileprivate func marks(
+        by grain: HealthTimeline.Grain, from firstDay: Date, over span: DateInterval, calendar: Calendar
+    ) -> [HealthTimeline.Mark] {
+        let shown = filter { $0.days.start >= firstDay }
         switch grain {
         case .day:
-            return sorted { $0.days.start < $1.days.start }
+            return shown
+                .map { mark in
+                    let usual = usual(before: mark.days.start, calendar: calendar)
+                    return HealthTimeline.Mark(interval: mark.interval, days: mark.days, value: mark.value, usual: usual, span: span)
+                }
+                .sorted { $0.days.start < $1.days.start }
         case .week:
-            return Dictionary(grouping: self) { calendar.week(of: $0.days.start) }
+            return Dictionary(grouping: shown) { calendar.week(of: $0.days.start) }
                 .map { week, marks in
                     // By day, so the sum, and so the mean's last digit, doesn't turn on a dictionary's order.
                     let values = marks.sorted { $0.days.start < $1.days.start }.map(\.value)
-                    return HealthTimeline.Mark(interval: week.ending(by: span.end), days: week, value: values.mean, span: span)
+                    let usual = usual(before: week.start, calendar: calendar)
+                    return HealthTimeline.Mark(interval: week.ending(by: span.end), days: week, value: values.mean, usual: usual, span: span)
                 }
                 .sorted { $0.days.start < $1.days.start }
         }

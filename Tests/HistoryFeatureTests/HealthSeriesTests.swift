@@ -193,7 +193,6 @@ struct HealthSeriesTests {
 
         #expect(sleep.bars(within: span.start ... span.end) == expectedSleep)
         #expect(heart.bars(within: span.start ... span.end) == expectedHeart)
-        #expect(sleep.points.map(\.value) == [6, 6])
     }
 
     // The plot can start after a night began, or after it ended, as when an older reading is still shown.

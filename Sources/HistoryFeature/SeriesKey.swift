@@ -67,17 +67,35 @@ extension SeriesKey {
         let value: String
         /// When the value was, where the header over the chart doesn't say: "Dec 15"; nil otherwise.
         let time: String?
+        /// What is usual for the person, under the value.
+        var usual = Usual.none
         /// The value as VoiceOver says it.
         let spoken: String
         /// Whether the plot draws the series, so it can be brought forward.
         let isDrawn: Bool
     }
+
+    /// The line under a value that says what is usual for the person.
+    enum Usual: Equatable {
+        /// No line, as for the weather, or with too few days for any usual value.
+        case none
+        // So the chart's key keeps its height as a finger crosses a night that wasn't recorded.
+        /// An empty line, for a moment with nothing to compare in a series that has usual values.
+        case blank
+        /// The usual value: "usual 52".
+        case value(String)
+    }
 }
 
-/// What an entry of the key shows: its symbol beside its name, over its value and when that was.
+/// What an entry of the key shows: its symbol beside its name, over its value, when that was and what is
+/// usual.
 private struct SeriesKeyLabel: View {
     let entry: SeriesKey.Entry
     @ScaledMetric(relativeTo: .body) private var symbolWidth: CGFloat = 24
+    @ScaledMetric(relativeTo: .footnote) private var sampleWidth: CGFloat = 12
+    // Half the height of a small letter, so the piece of line stands beside the word's middle.
+    @ScaledMetric(relativeTo: .footnote) private var sampleRise: CGFloat = 4
+    private let sampleThickness: CGFloat = 1
     @ScaledSpacing(.withinItem) private var spacing
 
     var body: some View {
@@ -108,6 +126,7 @@ private struct SeriesKeyLabel: View {
                         }
                     }
                 }
+                usual
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -119,6 +138,28 @@ private struct SeriesKeyLabel: View {
             .font(entry.isDrawn ? .bodyEmphasized.monospacedDigit() : .bodyRegular)
             .foregroundStyle(entry.isDrawn ? Color.ink : Color.inkMuted)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // A piece of the plot's thin line before the word, so the key says what that line is.
+    @ViewBuilder private var usual: some View {
+        switch entry.usual {
+        case .none: EmptyView()
+        case .blank: usualLine("usual").hidden()
+        case .value(let words): usualLine(words)
+        }
+    }
+
+    private func usualLine(_ words: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: spacing) {
+            Rectangle()
+                .fill(entry.series.color)
+                .frame(width: sampleWidth, height: sampleThickness)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + sampleRise }
+            Text(words)
+                .font(.footnoteRegular.monospacedDigit())
+                .foregroundStyle(Color.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     @ViewBuilder private var time: some View {

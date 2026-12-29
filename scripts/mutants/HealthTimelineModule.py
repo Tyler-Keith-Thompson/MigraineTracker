@@ -17,6 +17,7 @@
 TESTS = ["HealthTimelineModuleTests"]
 
 S = "SleepSession.swift"
+U = "UsualValue.swift"
 T = "HealthTimeline.swift"
 
 MUTANTS = [
@@ -43,7 +44,7 @@ MUTANTS = [
     # Which days count, and what is read for them.
     Mutant("firstdaylate", T, "calendar.startOfDay(for: span.start.addingTimeInterval(-86_400))", "calendar.startOfDay(for: span.start)"),
     Mutant("weekfromspan", T, "calendar.week(of: span.start).start", "calendar.startOfDay(for: span.start)"),
-    Mutant("readnodaybefore", T, "firstDay(for: span, calendar: calendar).addingTimeInterval(-86_400)", "firstDay(for: span, calendar: calendar)"),
+    Mutant("readnodaybefore", T, "first.addingTimeInterval(-86_400)", "first"),
     # The grain.
     Mutant("weekatninetytwo", T, "span.duration > HealthTimeline.longestDailySpan", "span.duration >= HealthTimeline.longestDailySpan"),
     Mutant("neverbyweek", T, "span.duration > HealthTimeline.longestDailySpan", "span.duration > .infinity"),
@@ -55,4 +56,20 @@ MUTANTS = [
     Mutant("drawnoutside", T, "interval.intersection(with: span)", "Optional(interval)"),
     Mutant("nolengthdrawn", T, "$0.duration > 0", "$0.duration >= 0"),
     Mutant("endsafternow", T, "Swift.min(self.end, end)", "self.end"),
+    # What is usual, and what is well below it. Where one mutant's text holds another's, the longer comes
+    # first and the shorter picks the original, which the schemata write last.
+    Mutant("readnousualdays", T, "calendar.firstUsualDay(before: firstDay(for: span, calendar: calendar))", "firstDay(for: span, calendar: calendar)"),
+    Mutant("usualdaysdrawn", T, "filter { $0.days.start >= firstDay }", "self"),
+    Mutant("usualfromshown", T, "usual(before: mark.days.start, calendar: calendar)", "shown.usual(before: mark.days.start, calendar: calendar)"),
+    Mutant("weekinitsusual", T, "usual(before: week.start, calendar: calendar)", "usual(before: week.end, calendar: calendar)"),
+    Mutant("wellbelowwithoutusual", T, "usual.map { value <= $0 * HealthTimeline.wellBelowUsualShare } ?? false", "usual.map { value <= $0 * HealthTimeline.wellBelowUsualShare } ?? true"),
+    Mutant("wellbelowexclusive", T, "value <= $0 * HealthTimeline.wellBelowUsualShare", "value < $0 * HealthTimeline.wellBelowUsualShare", nth=1),
+    Mutant("twentyninedays", U, "30", "29", nth=2),
+    Mutant("sixdays", U, "7", "6", nth=2),
+    Mutant("halfisbelow", U, "0.8", "0.75", nth=1),
+    Mutant("fewestexclusive", U, "values.count >= HealthTimeline.fewestUsualDays", "values.count > HealthTimeline.fewestUsualDays"),
+    Mutant("medianunsorted", U, "filter { $0.days.start >= first && $0.days.start < day }.map(\\.value).sorted()", "filter { $0.days.start >= first && $0.days.start < day }.map(\\.value)"),
+    Mutant("ownday", U, "$0.days.start < day", "$0.days.start <= day", nth=1),
+    Mutant("firstdayexclusive", U, "$0.days.start >= first", "$0.days.start > first", nth=1),
+    Mutant("uppermiddle", U, "(values[middle - 1] + values[middle]) / 2", "values[middle]"),
 ]

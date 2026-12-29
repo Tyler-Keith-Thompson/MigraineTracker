@@ -172,5 +172,120 @@
     "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
       "HealthTimelineTests/aDaysHeartRateVariabilityIsTheMeanOfTheSamplesThatBeganInIt()"
     ]
+  },
+  "readnousualdays": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineTests/theSamplesAreReadFromEarlyEnoughForWholeFirstDays()"
+    ]
+  },
+  "usualdaysdrawn": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/aNightAcrossTheSpansStartIsWholeAndDrawnInsideIt()",
+      "HealthTimelineTests/aWeeksMarkIsTheMeanOfItsRecordedNightsAndDays()",
+      "UsualValueTests/theDaysReadForTheUsualHaveNoMark()"
+    ]
+  },
+  "usualfromshown": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/aDaysUsualIsThePredictionsBaseline()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "UsualValueTests/aFifthUnderTheUsualIsWellBelowIt(value:isWellBelow:)",
+      "UsualValueTests/fewerThanSevenDaysGiveNoUsual(count:expected:)",
+      "UsualValueTests/onlyThe30DaysBeforeCount(earliest:isUsual:)",
+      "UsualValueTests/theDaysBeforeAreTheCalendarsAcrossAClockChange()",
+      "UsualValueTests/theDaysReadForTheUsualHaveNoMark()",
+      "UsualValueTests/theUsualIsTheMedianOfTheDaysBefore(before:expected:)"
+    ]
+  },
+  "weekinitsusual": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "UsualValueTests/aWeeksUsualIsThatOfTheDaysBeforeItsFirst()"
+    ]
+  },
+  "wellbelowwithoutusual": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "UsualValueTests/aWeeksUsualIsThatOfTheDaysBeforeItsFirst()",
+      "UsualValueTests/fewerThanSevenDaysGiveNoUsual(count:expected:)"
+    ]
+  },
+  "wellbelowexclusive": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "UsualValueTests/aFifthUnderTheUsualIsWellBelowIt(value:isWellBelow:)"
+    ]
+  },
+  "twentyninedays": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/aDaysUsualIsThePredictionsBaseline()",
+      "HealthTimelineAgreementTests/theUsualValueReadsAsManyDaysAndIsLeftOutBelowAsFew()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "HealthTimelineTests/theSamplesAreReadFromEarlyEnoughForWholeFirstDays()",
+      "UsualValueTests/onlyThe30DaysBeforeCount(earliest:isUsual:)",
+      "UsualValueTests/theDaysBeforeAreTheCalendarsAcrossAClockChange()",
+      "UsualValueTests/theDaysReadForTheUsualHaveNoMark()"
+    ]
+  },
+  "sixdays": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/aDaysUsualIsThePredictionsBaseline()",
+      "HealthTimelineAgreementTests/theUsualValueReadsAsManyDaysAndIsLeftOutBelowAsFew()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "UsualValueTests/fewerThanSevenDaysGiveNoUsual(count:expected:)",
+      "UsualValueTests/onlyThe30DaysBeforeCount(earliest:isUsual:)"
+    ]
+  },
+  "halfisbelow": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/aHeartRateVariabilityIsWellBelowTheUsualWhereTheInsightsSayItIs()",
+      "UsualValueTests/aFifthUnderTheUsualIsWellBelowIt(value:isWellBelow:)"
+    ]
+  },
+  "fewestexclusive": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/aDaysUsualIsThePredictionsBaseline()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "UsualValueTests/aFifthUnderTheUsualIsWellBelowIt(value:isWellBelow:)",
+      "UsualValueTests/aWeeksUsualIsThatOfTheDaysBeforeItsFirst()",
+      "UsualValueTests/fewerThanSevenDaysGiveNoUsual(count:expected:)",
+      "UsualValueTests/onlyThe30DaysBeforeCount(earliest:isUsual:)",
+      "UsualValueTests/theDaysBeforeAreTheCalendarsAcrossAClockChange()",
+      "UsualValueTests/theUsualIsTheMedianOfTheDaysBefore(before:expected:)"
+    ]
+  },
+  "medianunsorted": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/aDaysUsualIsThePredictionsBaseline()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "UsualValueTests/theDaysReadForTheUsualHaveNoMark()",
+      "UsualValueTests/theUsualIsTheMedianOfTheDaysBefore(before:expected:)"
+    ]
+  },
+  "ownday": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/aDaysUsualIsThePredictionsBaseline()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "UsualValueTests/fewerThanSevenDaysGiveNoUsual(count:expected:)",
+      "UsualValueTests/onlyThe30DaysBeforeCount(earliest:isUsual:)",
+      "UsualValueTests/theDaysReadForTheUsualHaveNoMark()",
+      "UsualValueTests/theUsualIsTheMedianOfTheDaysBefore(before:expected:)"
+    ]
+  },
+  "firstdayexclusive": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/aDaysUsualIsThePredictionsBaseline()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "UsualValueTests/onlyThe30DaysBeforeCount(earliest:isUsual:)",
+      "UsualValueTests/theDaysBeforeAreTheCalendarsAcrossAClockChange()",
+      "UsualValueTests/theDaysReadForTheUsualHaveNoMark()"
+    ]
+  },
+  "uppermiddle": {
+    "//Tests/HealthTimelineModuleTests:HealthTimelineModuleTests": [
+      "HealthTimelineAgreementTests/aDaysUsualIsThePredictionsBaseline()",
+      "HealthTimelinePropertyTests/anySamplesMatchTheReference()",
+      "UsualValueTests/theDaysReadForTheUsualHaveNoMark()",
+      "UsualValueTests/theUsualIsTheMedianOfTheDaysBefore(before:expected:)"
+    ]
   }
 }

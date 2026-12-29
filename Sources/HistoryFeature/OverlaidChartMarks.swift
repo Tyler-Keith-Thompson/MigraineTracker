@@ -109,7 +109,10 @@ struct OverlaidChartMarks: View, Equatable {
         forward == nil || forward == series ? 1 : 0.2
     }
 
-    /// Sleep as bars from the plot's foot, or the heart rate variability as levels.
+    // A mark well below the usual by its strength and its distance from the line, not by a color of its
+    // own, as the signal's red would call one short night an alarm.
+    /// Sleep as bars from the plot's foot, or the heart rate variability as levels, each at full strength
+    /// where it is well below the usual and fainter elsewhere, under a thin line at what is usual.
     @ChartContentBuilder private func healthMarks(_ series: OverlaidChartContent.Health) -> some ChartContent {
         let overlaid = OverlaidSeries.health(series.quantity)
         let color = overlaid.color.opacity(strength(of: overlaid))
@@ -120,12 +123,22 @@ struct OverlaidChartMarks: View, Equatable {
                     xStart: .value("From", bar.start), xEnd: .value("To", bar.end),
                     yStart: .value(overlaid.title, 0), yEnd: .value(overlaid.title, bar.value)
                 )
-                // See-through behind the lines, until it is what the person looks at.
-                .foregroundStyle(color.opacity(forward == overlaid ? 1 : 0.4))
+                // See-through behind the lines, less so once it is what the person looks at.
+                .foregroundStyle(color.opacity(bar.isWellBelowUsual ? 1 : forward == overlaid ? 0.6 : 0.4))
             case .heartRateVariability:
                 RuleMark(xStart: .value("From", bar.start), xEnd: .value("To", bar.end), y: .value(overlaid.title, bar.value))
-                    .foregroundStyle(color)
-                    .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .foregroundStyle(color.opacity(bar.isWellBelowUsual || series.usual.isEmpty ? 1 : 0.5))
+                    .lineStyle(StrokeStyle(lineWidth: bar.isWellBelowUsual ? 5 : 3, lineCap: .round))
+            }
+        }
+        ForEach(Array(series.usual.enumerated()), id: \.offset) { index, run in
+            ForEach(run, id: \.time) { point in
+                LineMark(
+                    x: .value("Time", point.time), y: .value(overlaid.title, point.value),
+                    series: .value("Stretch", "Usual \(overlaid.title) \(index)")
+                )
+                .foregroundStyle(color)
+                .lineStyle(StrokeStyle(lineWidth: 1))
             }
         }
     }

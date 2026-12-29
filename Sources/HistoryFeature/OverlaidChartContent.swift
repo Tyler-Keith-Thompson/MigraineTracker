@@ -18,6 +18,8 @@ struct OverlaidChartContent: Equatable {
     struct Health: Equatable {
         let quantity: HealthSeries.Quantity
         let bars: [HealthSeries.Bar]
+        /// The line of what is usual, its runs oldest first; none with too few days for one.
+        let usual: [[TimelineChart.Point]]
     }
 }
 
@@ -35,9 +37,16 @@ extension OverlaidChartContent {
         // After the pressure's, the first, which the key names it after too.
         lines = weather.prefix(1) + barometer + weather.dropFirst()
         health = plot.health.map { series in
-            Health(quantity: series.quantity, bars: series.bars(within: plot.domain).map { bar in
-                HealthSeries.Bar(start: bar.start, end: bar.end, value: plot.height(of: bar.value, in: .health(series.quantity)))
-            })
+            func height(_ value: Double) -> Double { plot.height(of: value, in: .health(series.quantity)) }
+            return Health(
+                quantity: series.quantity,
+                bars: series.bars(within: plot.domain).map { bar in
+                    HealthSeries.Bar(start: bar.start, end: bar.end, value: height(bar.value), isWellBelowUsual: bar.isWellBelowUsual)
+                },
+                usual: series.usualLine(within: plot.domain).map { run in
+                    run.map { TimelineChart.Point(time: $0.time, value: height($0.value)) }
+                }
+            )
         }
     }
 }

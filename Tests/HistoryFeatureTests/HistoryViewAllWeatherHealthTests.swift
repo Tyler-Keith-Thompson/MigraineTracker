@@ -565,9 +565,9 @@ struct HistoryViewAllWeatherHealthTests {
                 try await Container.pressureHistoryStore().append(weather).execute()
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let expectedReads = [
-                    DateInterval(start: midnight.addingTimeInterval(-9 * 86_400), end: now),
-                    DateInterval(start: midnight.addingTimeInterval(-3 * 86_400), end: now),
-                    DateInterval(start: midnight.addingTimeInterval(-2 * 86_400), end: now)
+                    DateInterval(start: midnight.addingTimeInterval(-39 * 86_400), end: now),
+                    DateInterval(start: midnight.addingTimeInterval(-33 * 86_400), end: now),
+                    DateInterval(start: midnight.addingTimeInterval(-32 * 86_400), end: now)
                 ]
 
                 let sut = HistoryView(optionalFeatures: [.allWeatherChart])

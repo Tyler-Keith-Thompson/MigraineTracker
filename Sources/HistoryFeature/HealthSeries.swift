@@ -51,13 +51,11 @@ struct HealthSeries {
             else { return nil }
             let standsAlone = timeline.grain == .day && quantity == .sleep
             let inset = standsAlone ? 0 : drawn.duration / 10
-            return Bar(start: drawn.start.addingTimeInterval(inset), end: drawn.end.addingTimeInterval(-inset), value: mark.value)
+            return Bar(
+                start: drawn.start.addingTimeInterval(inset), end: drawn.end.addingTimeInterval(-inset),
+                value: mark.value, isWellBelowUsual: mark.isWellBelowUsual
+            )
         }
-    }
-
-    /// The marks as points at the start of the day or week each stands for, for the Audio Graph.
-    var points: [TimelineChart.Point] {
-        marks.map { TimelineChart.Point(time: $0.days.start, value: $0.value) }
     }
 
     /// One night's or week's bar, or one day's or week's level.
@@ -65,10 +63,15 @@ struct HealthSeries {
         let start: Date
         let end: Date
         let value: Double
+        /// Whether the plot makes it stand out, as well below what is usual.
+        var isWellBelowUsual = false
     }
 }
 
 extension HealthSeries {
+    // No resting heart rate, though one well over its usual beside a low variability says more than either:
+    // shown on the variability's level it would be a mark no entry of the key explains, and as a series a
+    // seventh in a plot this low.
     /// What the marks measure, in the order the key names them after the weather's.
     enum Quantity: CaseIterable, Hashable {
         /// Hours asleep.
@@ -108,6 +111,14 @@ extension HealthSeries.Quantity {
             return parts.compactMap(\.self).joined(separator: " ")
         case .heartRateVariability:
             return "\(value.digits(locale))\u{00A0}ms"
+        }
+    }
+
+    /// `usual` as the key writes it under a value, whose unit it leaves to that: "7 h 30 min", "52".
+    func writtenUsual(_ usual: Double, locale: Locale) -> String {
+        switch self {
+        case .sleep: written(usual, locale: locale)
+        case .heartRateVariability: usual.digits(locale)
         }
     }
 

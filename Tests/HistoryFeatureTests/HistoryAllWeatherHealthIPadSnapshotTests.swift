@@ -127,23 +127,25 @@ struct HistoryAllWeatherHealthIPadSnapshotTests {
             let healthService = MockHealthService()
             given(healthService).needsAuthorization().willProduce { DeferredTask { true }.eraseToAnyUnitOfWork() }
             // Each day's night, from about 11:00 PM to about 6:30 AM with a break in it, and hourly heart
-            // rate variability through it, and an afternoon nap. Nothing four days ago.
+            // rate variability through it, and an afternoon nap. Nothing four days ago; a short night and a low
+            // day yesterday, thirteen days ago and all the week of September 27.
             let midnight = Date(timeIntervalSince1970: 1_797_292_800)
             func hour(_ hour: Double, day: Int) -> Date {
                 midnight.addingTimeInterval((Double(day) * 24 + hour) * 3_600)
             }
-            let days = (-(scene.hours / 24 + 2) ... 0).filter { $0 != -4 }
+            let days = (-scene.recordedDays ... 0).filter { $0 != -4 }
+            let lowDays = [-1, -13] + Array(-79 ... -73)
             let sleep = days.flatMap { (day: Int) -> [HealthSample] in
                 let swing: Double = sin(Double(day) * 1.7)
                 return [
                     HealthSample(start: hour(-1 + swing, day: day), end: hour(2.5, day: day), value: 1),
-                    HealthSample(start: hour(2.75, day: day), end: hour(6.6 - swing / 2, day: day), value: 1),
+                    HealthSample(start: hour(2.75, day: day), end: hour(lowDays.contains(day) ? 3.5 : 6.6 - swing / 2, day: day), value: 1),
                     HealthSample(start: hour(13, day: day), end: hour(13.5, day: day), value: 1)
                 ]
             }
             let heart = days.flatMap { (day: Int) -> [HealthSample] in
                 (0 ..< 6).map { (index: Int) -> HealthSample in
-                    let value: Double = 48 + 9 * sin(Double(day) * 1.1) + Double(index)
+                    let value: Double = 48 + 9 * sin(Double(day) * 1.1) + Double(index) - (lowDays.contains(day) ? 14 : 0)
                     return HealthSample(start: hour(Double(index), day: day), end: hour(Double(index + 1), day: day), value: value)
                 }
             }

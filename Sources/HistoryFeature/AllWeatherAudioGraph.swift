@@ -35,11 +35,12 @@ struct AllWeatherAudioGraph {
             }
         }
         let marks = plot.health.map { series in
-            OverlaidAudioGraph.Series(name: series.quantity.title, isContinuous: false, points: series.points.map { point in
+            OverlaidAudioGraph.Series(name: series.quantity.title, isContinuous: false, points: series.marks.map { mark in
                 OverlaidAudioGraph.Point(
-                    time: point.time,
-                    height: plot.height(of: point.value, in: .health(series.quantity)),
-                    spoken: series.quantity.spoken(point.value, locale: formatter.locale)
+                    time: mark.days.start,
+                    height: plot.height(of: mark.value, in: .health(series.quantity)),
+                    spoken: [series.quantity.spoken(mark.value, locale: formatter.locale), formatter.comparison(of: mark, in: series.quantity)]
+                        .compactMap(\.self).joined(separator: ", ")
                 )
             })
         }

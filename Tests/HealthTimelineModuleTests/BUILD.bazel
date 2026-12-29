@@ -19,6 +19,7 @@ swift_library(
         "//Sources/HealthTimelineModule",
         "//Sources/HealthService",
         "//Sources/TrainingSetModule",
+        "//Sources/InsightsModule",
         "//Sources/PressureHistory",
         "//Sources/BarometerService",
         "//Tests/MigraineTrackerTestSupport",

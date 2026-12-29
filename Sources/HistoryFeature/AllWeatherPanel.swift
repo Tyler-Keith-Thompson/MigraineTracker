@@ -160,6 +160,7 @@ extension AllWeatherPanel {
                 series: .health(series.quantity),
                 value: formatter.value(of: series, at: selected),
                 time: formatter.time(of: series, at: selected),
+                usual: formatter.usual(of: series, at: selected),
                 spoken: selected.map { formatter.spoken(series, at: $0) } ?? formatter.summary(of: series),
                 isDrawn: true
             )
