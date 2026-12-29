@@ -51,8 +51,8 @@ struct PressureChartsSection<Adding: View>: View {
     @Binding var showsMigraines: Bool
     /// The chart the person picked, kept across periods.
     @Binding var series: HistorySeries
-    /// The series the person brought forward on the chart of all the weather, or nil while none is.
-    @Binding var forwardSeries: OverlaidSeries?
+    /// The series the person brought forward on the chart of all the weather, or empty while none is.
+    @Binding var forwardSeries: Set<OverlaidSeries>
     /// Whether how to read the sleep and heart rate variability shows on the chart of all the weather.
     @Binding var showsHealthLegend: Bool
     /// Whether the histograms show, under their heading.

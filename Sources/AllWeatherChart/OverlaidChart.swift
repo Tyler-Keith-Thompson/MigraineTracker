@@ -9,8 +9,8 @@ import SwiftUI
 /// selected.
 ///
 /// Each series' symbol stands at the end of its line, past the plot's trailing edge. While the person
-/// brings one series forward the others fade, and its own lowest and highest values are written on the
-/// plot, the only figures on it.
+/// brings some series forward the others fade; with one alone forward its own lowest and highest values are
+/// written on the plot, the only figures on it.
 ///
 /// A finger dragged along the plot selects the moment under it. VoiceOver reads the plot as one element,
 /// steps the moment with a swipe up or down, offers ``action`` there, and plays the series as an Audio Graph.
@@ -23,9 +23,10 @@ package struct OverlaidChart: View {
     package let span: TimelineSpan
     /// The entries marked.
     package let marks: PainMarks
-    /// The series brought forward, or nil while all are at full strength.
-    package let forward: OverlaidSeries?
-    /// The lowest and the highest values of the series brought forward, as the plot writes them; nil with none.
+    /// The series brought forward, or empty while all are at full strength.
+    package let forward: Set<OverlaidSeries>
+    /// The lowest and the highest values of the one series brought forward, as the plot writes them; nil with none
+    /// or several.
     let extremes: OverlaidChartOverlay.Extremes?
     /// What VoiceOver says the plot shows: the moment selected, or what the series hold.
     package let spoken: String
@@ -91,24 +92,26 @@ extension OverlaidChart {
     /// - Parameters:
     ///   - words: What the plot draws, marks and says, at the moment selected or the newest.
     ///   - period: The period the lines cover, which VoiceOver names.
-    ///   - forward: The series brought forward, or nil for none; one the plot doesn't draw is as none.
+    ///   - forward: The series brought forward, or empty for none; one the plot doesn't draw is as if it weren't among them.
     ///   - scrub: Moves the selection by what the person did on the plot.
     ///   - selection: The time the selection stands at, as the screen holds it whenever it is asked.
     ///   - action: What VoiceOver offers at the moment selected, or nil for nothing.
     ///   - fillsHeight: Whether the chart takes the height it is offered.
     package init(
-        _ words: AllWeatherWords, over period: HistoryPeriod, forward: OverlaidSeries? = nil,
+        _ words: AllWeatherWords, over period: HistoryPeriod, forward: Set<OverlaidSeries> = [],
         scrub: @escaping (TimelineScrub.Action) -> Void, selection: Binding<Date?>, action: Action? = nil, fillsHeight: Bool = false
     ) {
         let drawing = words.drawing
-        let shown = forward.flatMap { drawing.plot.drawn.contains($0) ? $0 : nil }
+        let shown = forward.intersection(drawing.plot.drawn)
+        // Of one alone, as each line has its own scale and two lines' figures would stand on each other.
+        let alone = shown.count == 1 ? shown.first : nil
         self.init(
             plot: drawing.plot,
             content: drawing.content,
             span: drawing.span,
             marks: words.marks,
             forward: shown,
-            extremes: shown.flatMap(words.extremes),
+            extremes: alone.flatMap(words.extremes),
             spoken: words.spoken,
             audioGraph: AllWeatherAudioGraph(plot: drawing.plot, period: period, timeStyle: drawing.span.timeStyle, formatter: words.formatter),
             selected: words.selected,

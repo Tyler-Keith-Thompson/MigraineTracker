@@ -241,7 +241,7 @@ struct HistoryViewAllWeatherBarometerTests {
                 let graph = actualChart?.audioGraph.graph
                 #expect(graph?.series.first { $0.name == "Phone barometer pressure" }?.points.map(\.spoken).last == "990 hectopascals")
                 #expect(graph?.summary.contains("Phone barometer pressure: Latest 990 hectopascals.") == true)
-                #expect(actualForward?.forward == .barometer)
+                #expect(actualForward?.forward == [.barometer])
                 #expect(actualForward?.extremes == OverlaidChartOverlay.Extremes(low: "Low 983 hPa", high: "High 1000 hPa"))
                 // A moment leaves the chart itself alone, which SwiftUI draws again only for other content.
                 #expect(actualHeldChart?.content == actualChart?.content)

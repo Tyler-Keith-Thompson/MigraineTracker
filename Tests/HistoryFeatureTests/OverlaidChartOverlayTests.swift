@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Testing
+import ViewInspector
 @testable import AllWeatherChart
 @testable import HistoryFeature
 
@@ -21,7 +22,7 @@ import Testing
         let sut = OverlaidChartOverlay(
             plot: OverlaidPlot(weather: [], health: [], domain: halfPastThree ... halfPastThree + 21_600),
             frame: CGRect(x: 10, y: 0, width: 360, height: 200),
-            column: 24, forward: nil, extremes: nil,
+            column: 24, forward: [], extremes: nil,
             moment: DateInterval(start: halfPastThree + start, duration: 3_600),
             marked: []
         )
@@ -35,7 +36,7 @@ import Testing
         let sut = OverlaidChartOverlay(
             plot: OverlaidPlot(weather: [], health: [], domain: halfPastThree ... halfPastThree + 21_600),
             frame: CGRect(x: 10, y: 0, width: 360, height: 200),
-            column: 24, forward: nil, extremes: nil,
+            column: 24, forward: [], extremes: nil,
             moment: DateInterval(start: halfPastThree + 21_601, duration: 3_600),
             marked: []
         )
@@ -62,12 +63,42 @@ import Testing
         let sut = OverlaidChartOverlay(
             plot: OverlaidPlot(weather: [], health: [], domain: halfPastThree ... halfPastThree + 21_600),
             frame: CGRect(x: 10, y: 0, width: 360, height: 200),
-            column: 24, forward: nil, extremes: nil,
+            column: 24, forward: [], extremes: nil,
             moment: DateInterval(start: four, duration: 3_600),
             marked: minutes.map { four + $0 * 60 }
         )
         let actual = try sut.rulePosition(at: #require(sut.ruleTime))
 
         #expect(actual == expected)
+    }
+
+    // The pressure, the temperature and the humidity, each a line across the hour from 3:30 PM, with a
+    // moment 30 minutes in.
+    @Test(arguments: [
+        (forward: [], full: ["Pressure", "Temperature", "Humidity"]),
+        (forward: [.weather(.temperature)], full: ["Temperature"]),
+        (forward: [.weather(.pressure), .weather(.humidity)], full: ["Pressure", "Humidity"])
+    ] as [(forward: Set<OverlaidSeries>, full: [String])])
+    func everySeriesBroughtForwardKeepsItsSymbolAndItsDot(forward: Set<OverlaidSeries>, full: [String]) throws {
+        let halfPastThree = Date(timeIntervalSince1970: 1_797_348_600)
+        let weather = [WeatherSeries.Quantity.pressure, .temperature, .humidity].map { quantity in
+            WeatherSeries(
+                quantity: quantity, spokenName: "", segments: [[.init(time: halfPastThree, value: 1), .init(time: halfPastThree + 3_600, value: 2)]],
+                forecast: [], latest: nil, digits: { "\($0)" }, written: { "\($0)" }, spokenValue: { "\($0)" }, nothingToChart: ""
+            )
+        }
+
+        let sut = OverlaidChartOverlay(
+            plot: OverlaidPlot(weather: weather, health: [], domain: halfPastThree ... halfPastThree + 3_600),
+            frame: CGRect(x: 10, y: 0, width: 360, height: 200),
+            column: 24, forward: forward, extremes: nil,
+            moment: DateInterval(start: halfPastThree + 1_800, duration: 1_800),
+            marked: []
+        )
+        let actualOpacities = try sut.inspect().findAll(ViewType.Image.self).map { try $0.opacity() }
+        let actualDots = try sut.crossings(at: #require(sut.ruleTime)).map(\.series.title)
+
+        #expect(actualOpacities == weather.map { full.contains($0.quantity.title) ? 1 : 0.3 })
+        #expect(actualDots == full)
     }
 }

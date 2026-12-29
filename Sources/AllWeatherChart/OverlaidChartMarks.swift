@@ -15,8 +15,8 @@ struct OverlaidChartMarks: View, Equatable {
     let span: TimelineSpan
     /// The entries marked.
     let marks: PainMarks
-    /// The series brought forward, or nil while all are at full strength.
-    let forward: OverlaidSeries?
+    /// The series brought forward, or empty while all are at full strength.
+    let forward: Set<OverlaidSeries>
     /// Whether the chart takes the height it is offered rather than ``plotHeight``.
     let fillsHeight: Bool
     // Left out of ==, as a binding can't be compared; it reads and moves the screen's state, so the one
@@ -89,27 +89,35 @@ struct OverlaidChartMarks: View, Equatable {
     }
 
     // The pressure over the others at rest, as it is what the person follows first.
-    /// The lines in the order they are drawn, the one that leads last.
-    private var linesBackToFront: [OverlaidChartContent.Line] {
-        content.lines.filter { $0.series != leading } + content.lines.filter { $0.series == leading }
+    /// The lines in the order they are drawn: the faded ones, those brought forward, and last the one that
+    /// leads.
+    var linesBackToFront: [OverlaidChartContent.Line] {
+        let others = content.lines.filter { $0.series != leading }
+        return others.filter { !forward.contains($0.series) } + others.filter { forward.contains($0.series) }
+            + content.lines.filter { $0.series == leading }
     }
 
-    /// The series drawn strongest: the one brought forward, or the pressure.
-    private var leading: OverlaidSeries {
-        forward ?? .weather(.pressure)
+    /// The series of the line filled and drawn last: the pressure at rest or while it is brought forward,
+    /// else the first line brought forward in the key's order; nil while only Health data is.
+    private var leading: OverlaidSeries? {
+        let pressure = OverlaidSeries.weather(.pressure)
+        return forward.leavesAtFullStrength(pressure) ? pressure : content.lines.map(\.series).first(where: forward.contains)
     }
 
     // One fill alone: four over each other would read as mud.
-    /// How a line is drawn: thicker and filled while it leads, faded while another series is brought forward.
-    private func look(of series: OverlaidSeries) -> TimelineLine.Look {
+    /// How a line is drawn: thicker while it leads or is brought forward, filled while it leads, and faded
+    /// while only others are brought forward.
+    func look(of series: OverlaidSeries) -> TimelineLine.Look {
         TimelineLine.Look(
-            color: series.color.opacity(strength(of: series)), width: series == leading ? 3 : 1.5, isFilled: series == leading
+            color: series.color.opacity(strength(of: series)),
+            width: series == leading || forward.contains(series) ? 3 : 1.5,
+            isFilled: series == leading
         )
     }
 
-    /// How strong `series` is drawn: full, or faint while another is brought forward.
+    /// How strong `series` is drawn: full, or faint while only others are brought forward.
     private func strength(of series: OverlaidSeries) -> Double {
-        forward == nil || forward == series ? 1 : 0.2
+        forward.leavesAtFullStrength(series) ? 1 : 0.2
     }
 
     // A mark well below the usual by its strength and its distance from the line, not by a color of its
@@ -122,7 +130,7 @@ struct OverlaidChartMarks: View, Equatable {
         ForEach(series.bars, id: \.start) { bar in
             let mark = color.opacity(
                 series.quantity.markOpacity(
-                    isWellBelowUsual: bar.isWellBelowUsual, hasUsual: !series.usual.isEmpty, isForward: forward == overlaid
+                    isWellBelowUsual: bar.isWellBelowUsual, hasUsual: !series.usual.isEmpty, isForward: forward.contains(overlaid)
                 )
             )
             switch series.quantity {

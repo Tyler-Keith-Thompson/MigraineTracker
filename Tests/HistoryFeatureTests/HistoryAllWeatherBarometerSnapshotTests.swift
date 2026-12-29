@@ -260,7 +260,7 @@ struct HistoryAllWeatherBarometerSnapshotTests {
                 }
                 try await wait(
                     until: (try? await inspection.inspect { view in
-                        guard try view.find(OverlaidChart.self).actualView().forward == forward else {
+                        guard try view.find(OverlaidChart.self).actualView().forward == [forward] else {
                             throw InspectionError.notSupported("Not forward yet")
                         }
                     }) != nil,

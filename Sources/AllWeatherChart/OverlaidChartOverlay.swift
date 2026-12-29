@@ -3,8 +3,8 @@ import SwiftUI
 
 /// What stands over the plot of all the weather: each series' symbol in its color at the end of its line,
 /// in a column past the plot's trailing edge, moved apart where two lines end together; a solid upright
-/// line at the moment selected with a dot on each line it crosses; and, while a series is brought
-/// forward, its own lowest and highest values at the ends of its span.
+/// line at the moment selected with a dot on each line it crosses; and, while one series alone is
+/// brought forward, its own lowest and highest values at the ends of its span.
 struct OverlaidChartOverlay: View {
     /// What the plot draws and where.
     let plot: OverlaidPlot
@@ -12,9 +12,9 @@ struct OverlaidChartOverlay: View {
     let frame: CGRect
     /// How wide the column of symbols is.
     let column: CGFloat
-    /// The series brought forward, or nil while all are at full strength.
-    let forward: OverlaidSeries?
-    /// The figures of the series brought forward, or nil with none.
+    /// The series brought forward, or empty while all are at full strength.
+    let forward: Set<OverlaidSeries>
+    /// The figures of the one series brought forward, or nil with none or several.
     let extremes: Extremes?
     /// The stretch of time the moment selected covers, or nil while none is.
     let moment: DateInterval?
@@ -33,8 +33,8 @@ struct OverlaidChartOverlay: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if let forward, let extremes {
-                figures(extremes, across: plot.figureHeights(of: forward), color: forward.color)
+            if let extremes, let series = forward.first {
+                figures(extremes, across: plot.figureHeights(of: series), color: series.color)
             }
             if let ruleTime {
                 let rule = rulePosition(at: ruleTime)
@@ -72,12 +72,12 @@ struct OverlaidChartOverlay: View {
         return min(position(of: time), position(of: first) - Self.markClearance)
     }
 
-    // Only the line brought forward, or the dots of the faded ones would outshine their lines.
+    // Only the lines brought forward, or the dots of the faded ones would outshine their lines.
     /// Where the moment's line crosses each line at full strength.
-    private func crossings(at time: Date) -> [Crossing] {
+    func crossings(at time: Date) -> [Crossing] {
         let crossings = plot.crossings(at: time)
         return plot.drawn.compactMap { series in
-            guard forward == nil || forward == series, let height = crossings[series] else { return nil }
+            guard forward.leavesAtFullStrength(series), let height = crossings[series] else { return nil }
             return Crossing(series: series, height: height)
         }
     }
@@ -97,7 +97,7 @@ struct OverlaidChartOverlay: View {
                 .fontWeight(.semibold)
                 .accessibilityHidden(true)
                 .foregroundStyle(series.color)
-                .opacity(forward == nil || forward == series ? 1 : 0.3)
+                .opacity(forward.leavesAtFullStrength(series) ? 1 : 0.3)
                 .frame(width: size * 1.3, height: size)
                 .position(x: frame.maxX + column / 2 + 2, y: position)
         }
@@ -152,7 +152,7 @@ extension OverlaidChartOverlay {
     }
 
     /// One line's height where the moment's line crosses it.
-    private struct Crossing {
+    struct Crossing {
         let series: OverlaidSeries
         let height: Double
     }

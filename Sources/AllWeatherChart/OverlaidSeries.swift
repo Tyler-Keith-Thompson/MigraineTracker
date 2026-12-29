@@ -61,3 +61,10 @@ package enum OverlaidSeries: Hashable {
         }
     }
 }
+
+extension Set<OverlaidSeries> {
+    /// Whether `series` is at full strength while these are brought forward: one of them, or any with none.
+    func leavesAtFullStrength(_ series: OverlaidSeries) -> Bool {
+        isEmpty || contains(series)
+    }
+}

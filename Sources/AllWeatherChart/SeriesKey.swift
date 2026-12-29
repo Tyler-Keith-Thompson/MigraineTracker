@@ -2,20 +2,20 @@ import DesignSystem
 import SwiftUI
 
 /// The key under the chart of all the weather: an entry a series, with its symbol, its name and its real
-/// value, each a button that brings its series forward on the plot, or, tapped again, puts all of them
-/// back at full strength. Two entries to a row, three in a regular width and one at the accessibility
-/// text sizes.
+/// value, each a button that brings its series forward on the plot beside any others brought forward, or,
+/// tapped again, takes it out of them; with none left all are at full strength. Two entries to a
+/// row, three in a regular width and one at the accessibility text sizes.
 package struct SeriesKey: View {
     /// The entries, in the order they are read.
     package let entries: [Entry]
-    /// The series brought forward, or nil while all are at full strength.
-    @Binding package var forward: OverlaidSeries?
+    /// The series brought forward, those the plot doesn't draw too, or empty while all are at full strength.
+    @Binding package var forward: Set<OverlaidSeries>
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ScaledSpacing(.withinItem) private var spacing
 
     /// The key of `entries`, bringing forward the series `forward` holds.
-    package init(entries: [Entry], forward: Binding<OverlaidSeries?>) {
+    package init(entries: [Entry], forward: Binding<Set<OverlaidSeries>>) {
         self.entries = entries
         _forward = forward
     }
@@ -46,9 +46,9 @@ package struct SeriesKey: View {
     }
 
     private func button(_ entry: Entry) -> some View {
-        let isForward = forward == entry.series
+        let isForward = isForward(entry)
         return Button {
-            forward = isForward ? nil : entry.series
+            forward.formSymmetricDifference([entry.series])
         } label: {
             SeriesKeyLabel(entry: entry)
         }
@@ -57,9 +57,22 @@ package struct SeriesKey: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(entry.series.title)
         .accessibilityValue(entry.spoken)
-        .accessibilityHint(entry.isDrawn ? isForward ? "Shows every line alike again" : "Brings it forward on the chart" : "")
+        .accessibilityHint(hint(of: entry))
         .accessibilityAddTraits(isForward ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier(entry.series.identifier)
+    }
+
+    // Not one picked in another period and missing in this one, whose tile is off, so it couldn't be put
+    // back, and which the plot draws as if it weren't picked.
+    private func isForward(_ entry: Entry) -> Bool {
+        entry.isDrawn && forward.contains(entry.series)
+    }
+
+    /// What a tap on `entry` does, as VoiceOver says it.
+    private func hint(of entry: Entry) -> String {
+        guard entry.isDrawn else { return "" }
+        guard isForward(entry) else { return "Brings it forward on the chart" }
+        return entries.filter(isForward).count == 1 ? "Shows every line alike again" : "Takes it out of those brought forward"
     }
 }
 

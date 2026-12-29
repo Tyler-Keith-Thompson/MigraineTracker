@@ -8,7 +8,7 @@ extension HealthSeries.Quantity {
     /// - Parameters:
     ///   - isWellBelowUsual: Whether the mark stands out.
     ///   - hasUsual: Whether the series has a line of what is usual.
-    ///   - isForward: Whether the series is the one brought forward.
+    ///   - isForward: Whether the series is brought forward.
     func markOpacity(isWellBelowUsual: Bool, hasUsual: Bool, isForward: Bool) -> Double {
         switch self {
         // See-through behind the lines, less so once it is what the person looks at.

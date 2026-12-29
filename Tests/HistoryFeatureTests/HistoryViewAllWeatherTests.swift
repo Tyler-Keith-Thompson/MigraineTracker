@@ -1202,8 +1202,9 @@ struct HistoryViewAllWeatherTests {
     }
 
     // A tap on the temperature in the key brings it forward, with its own low and high written on the
-    // plot; another entry's takes its place, and a second tap on that puts every line back.
-    @Test func aTapInTheKeyBringsASeriesForwardAndASecondPutsItBack() async throws {
+    // plot; a tap on the humidity brings it forward too, with no figures; a second tap on the temperature
+    // leaves the humidity alone forward, and one on that puts every line back.
+    @Test func tapsInTheKeyBringSeriesForwardTogetherAndASecondOnEachTakesItOut() async throws {
         try await withMainSerialExecutor {
             try await withTestContainer {
                 let now = Date(timeIntervalSince1970: 1_797_349_920)
@@ -1282,13 +1283,13 @@ struct HistoryViewAllWeatherTests {
                 try await Container.migraineLogStore().append(MigraineEntry(start: Date(timeIntervalSince1970: 1_797_348_600))).execute()
                 let temperature = OverlaidSeries.weather(.temperature)
                 let humidity = OverlaidSeries.weather(.humidity)
-                let expectedForward: [OverlaidSeries?] = [nil, temperature, humidity, nil]
+                let expectedForward: [Set<OverlaidSeries>] = [[], [temperature], [temperature, humidity], [humidity], []]
                 let expectedExtremes: [OverlaidChartOverlay.Extremes?] = [
-                    nil, .init(low: "Low -17°F", high: "High 66°F"), .init(low: "Low 50%", high: "High 70%"), nil
+                    nil, .init(low: "Low -17°F", high: "High 66°F"), nil, .init(low: "Low 50%", high: "High 70%"), nil
                 ]
-                var actualForward: [OverlaidSeries?] = []
+                var actualForward: [Set<OverlaidSeries>] = []
                 var actualExtremes: [OverlaidChartOverlay.Extremes?] = []
-                var actualHeld: [OverlaidSeries?] = []
+                var actualHeld: [Set<OverlaidSeries>] = []
 
                 let sut = HistoryView(optionalFeatures: [.allWeatherChart])
                 // The poll below runs off the main actor, so it holds the inspection rather than the view.
@@ -1310,7 +1311,7 @@ struct HistoryViewAllWeatherTests {
                         }) != nil,
                         timeout: .seconds(5)
                     )
-                    for key in ["temperatureKey", "humidityKey", "humidityKey", nil] {
+                    for key in ["temperatureKey", "humidityKey", "temperatureKey", "humidityKey", nil] {
                         try await sut.inspection.inspect { view in
                             let chart = try view.find(OverlaidChart.self).actualView()
                             actualForward.append(chart.forward)

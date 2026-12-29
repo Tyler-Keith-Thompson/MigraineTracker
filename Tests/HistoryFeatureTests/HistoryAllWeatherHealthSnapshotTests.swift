@@ -51,6 +51,11 @@ struct HistoryAllWeatherHealthSnapshotTests {
         (.weekForward, .darkLarge),
         (.weekSleepForward, .lightLarge),
         (.weekHeartRateVariabilityForward, .lightLarge),
+        (.weekPressureAndSleepForward, .lightLarge),
+        (.weekPressureAndSleepForward, .darkLarge),
+        (.weekPressureAndSleepForward, .lightAccessibility5),
+        (.weekThreeForward, .lightLarge),
+        (.weekThreeForward, .darkLarge),
         (.weekNoReading, .lightLarge),
         (.weekOfFewDays, .lightLarge),
         (.monthAtRest, .lightLarge),
@@ -268,13 +273,14 @@ struct HistoryAllWeatherHealthSnapshotTests {
                     timeout: .seconds(60)
                 )
             }
-            if let forward = scene.forward {
+            for (index, series) in scene.forward.enumerated() {
+                let picked = Set(scene.forward.prefix(index + 1))
                 try await inspection.inspect { view in
-                    try view.find(viewWithAccessibilityIdentifier: forward.identifier).button().tap()
+                    try view.find(viewWithAccessibilityIdentifier: series.identifier).button().tap()
                 }
                 try await wait(
                     until: (try? await inspection.inspect { view in
-                        guard try view.find(OverlaidChart.self).actualView().forward == forward else {
+                        guard try view.find(OverlaidChart.self).actualView().forward == picked else {
                             throw InspectionError.notSupported("Not forward yet")
                         }
                     }) != nil,
@@ -322,6 +328,11 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
     case weekSleepForward
     /// The week at rest with the heart rate variability brought forward.
     case weekHeartRateVariabilityForward
+    /// The week at rest with the pressure and the sleep brought forward together.
+    case weekPressureAndSleepForward
+    /// The week at rest with the pressure, the temperature and the heart rate variability brought forward
+    /// together.
+    case weekThreeForward
     /// The week at rest with Health data for its last six days alone, too few for a usual value.
     case weekOfFewDays
     /// An hour of the day with no night and no heart rate variability held.
@@ -347,7 +358,8 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
 
     var period: HistoryPeriod {
         switch self {
-        case .weekAtRest, .weekHeld, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward, .weekNoReading, .weekOfFewDays,
+        case .weekAtRest, .weekHeld, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward,
+             .weekPressureAndSleepForward, .weekThreeForward, .weekNoReading, .weekOfFewDays,
              .weekLegend, .weekLegendHeld, .weekOfFewDaysLegend: .week
         case .monthAtRest, .monthHeld: .month
         case .allAtRest, .allHeld, .allLegend: .all
@@ -368,14 +380,16 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
         self == .weekOfFewDays || self == .weekOfFewDaysLegend ? 6 : hours / 24 + 32
     }
 
-    /// The series brought forward, as a tap on its entry in the key does.
-    var forward: OverlaidSeries? {
+    /// The series brought forward, as a tap on each one's entry in the key does.
+    var forward: [OverlaidSeries] {
         switch self {
-        case .weekForward: .weather(.temperature)
-        case .weekSleepForward: .health(.sleep)
-        case .weekHeartRateVariabilityForward: .health(.heartRateVariability)
+        case .weekForward: [.weather(.temperature)]
+        case .weekSleepForward: [.health(.sleep)]
+        case .weekHeartRateVariabilityForward: [.health(.heartRateVariability)]
+        case .weekPressureAndSleepForward: [.weather(.pressure), .health(.sleep)]
+        case .weekThreeForward: [.weather(.pressure), .weather(.temperature), .health(.heartRateVariability)]
         case .weekAtRest, .weekHeld, .weekNoReading, .weekOfFewDays, .monthAtRest, .monthHeld, .allAtRest, .allHeld,
-             .weekLegend, .weekLegendHeld, .weekOfFewDaysLegend, .allLegend: nil
+             .weekLegend, .weekLegendHeld, .weekOfFewDaysLegend, .allLegend: []
         }
     }
 
@@ -390,7 +404,8 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
     /// The moment held, in seconds since 1970, or nil at rest.
     var moment: Double? {
         switch self {
-        case .weekAtRest, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward, .weekOfFewDays, .monthAtRest, .allAtRest,
+        case .weekAtRest, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward,
+             .weekPressureAndSleepForward, .weekThreeForward, .weekOfFewDays, .monthAtRest, .allAtRest,
              .weekLegend, .weekOfFewDaysLegend, .allLegend: nil
         // 3:42 PM on December 14.
         case .weekHeld, .weekLegendHeld: 1_797_262_920

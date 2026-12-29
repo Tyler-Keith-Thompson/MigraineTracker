@@ -13,8 +13,8 @@ import SwiftUI
 ///
 /// Each line runs from its own low to its own high, so what moved together shows at a glance; the key
 /// under the plot (``SeriesKey``) holds the real values in the person's units, the newest or those at the
-/// moment selected, and tapping one brings its series forward. A finger on the plot, or VoiceOver's swipe
-/// up or down on it, selects the moment.
+/// moment selected, and tapping some brings their series forward together. A finger on the
+/// plot, or VoiceOver's swipe up or down on it, selects the moment.
 ///
 /// A callout over the plot, on the half away from the moment, says what started then, with × and "Add a
 /// migraine here"; the key says the values and the header the time.
@@ -38,9 +38,9 @@ struct AllWeatherPanel: View {
     // The locale, calendar and time zone come from the formatter, as in PressureTimelinePanel.
     /// How the moment selected is written and said.
     let formatter: MomentFormatter
-    /// The series the person brought forward, or nil while all are at full strength; one the period holds
-    /// nothing of is as none.
-    @Binding var forward: OverlaidSeries?
+    /// The series the person brought forward, or empty while all are at full strength; one the
+    /// period holds nothing of fades no other.
+    @Binding var forward: Set<OverlaidSeries>
     /// Whether the legend of the sleep and the heart rate variability shows, while either is drawn.
     @Binding var showsHealthLegend: Bool
     /// Moves the selection by what the person did on the plot.

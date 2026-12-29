@@ -18,7 +18,7 @@ struct SeriesKeyHeightTests {
             series: .weather(.temperature), value: "52°F", time: nil, spoken: "Latest 52 degrees Fahrenheit.", isDrawn: true
         )
         let expectedLeast: CGFloat = 44
-        let sut = UIHostingController(rootView: SeriesKey(entries: [entry], forward: .constant(nil)).dynamicTypeSize(textSize))
+        let sut = UIHostingController(rootView: SeriesKey(entries: [entry], forward: .constant([])).dynamicTypeSize(textSize))
 
         let actual = sut.sizeThatFits(in: CGSize(width: 335, height: 0))
 
