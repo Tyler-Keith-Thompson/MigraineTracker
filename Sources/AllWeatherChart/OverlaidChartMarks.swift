@@ -120,18 +120,24 @@ struct OverlaidChartMarks: View, Equatable {
         let overlaid = OverlaidSeries.health(series.quantity)
         let color = overlaid.color.opacity(strength(of: overlaid))
         ForEach(series.bars, id: \.start) { bar in
+            let mark = color.opacity(
+                series.quantity.markOpacity(
+                    isWellBelowUsual: bar.isWellBelowUsual, hasUsual: !series.usual.isEmpty, isForward: forward == overlaid
+                )
+            )
             switch series.quantity {
             case .sleep:
                 RectangleMark(
                     xStart: .value("From", bar.start), xEnd: .value("To", bar.end),
                     yStart: .value(overlaid.title, 0), yEnd: .value(overlaid.title, bar.value)
                 )
-                // See-through behind the lines, less so once it is what the person looks at.
-                .foregroundStyle(color.opacity(bar.isWellBelowUsual ? 1 : forward == overlaid ? 0.6 : 0.4))
+                .foregroundStyle(mark)
             case .heartRateVariability:
                 RuleMark(xStart: .value("From", bar.start), xEnd: .value("To", bar.end), y: .value(overlaid.title, bar.value))
-                    .foregroundStyle(color.opacity(bar.isWellBelowUsual || series.usual.isEmpty ? 1 : 0.5))
-                    .lineStyle(StrokeStyle(lineWidth: bar.isWellBelowUsual ? 5 : 3, lineCap: .round))
+                    .foregroundStyle(mark)
+                    .lineStyle(
+                        StrokeStyle(lineWidth: HealthSeries.Quantity.levelWidth(isWellBelowUsual: bar.isWellBelowUsual), lineCap: .round)
+                    )
             }
         }
         ForEach(Array(series.usual.enumerated()), id: \.offset) { index, run in
@@ -141,7 +147,7 @@ struct OverlaidChartMarks: View, Equatable {
                     series: .value("Stretch", "Usual \(overlaid.title) \(index)")
                 )
                 .foregroundStyle(color)
-                .lineStyle(StrokeStyle(lineWidth: 1))
+                .lineStyle(StrokeStyle(lineWidth: HealthSeries.Quantity.usualLineWidth))
             }
         }
     }

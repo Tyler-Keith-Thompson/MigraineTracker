@@ -28,7 +28,8 @@ import WeatherHistory
 // iPhone: a week with a night and a day missing, and a short night and a low day before the last, at rest
 // and with the hour of a migraine held, in light and dark at the smallest, the default and the largest
 // accessibility text size; a week with too few days for a usual value; a month; and the whole
-// history by the week. The weather's curves are HistoryAllWeatherSnapshotTests', which pins the chart
+// history by the week; and the week and the whole history with how to read the marks shown.
+// The weather's curves are HistoryAllWeatherSnapshotTests', which pins the chart
 // without Health data.
 // See HistoryViewSnapshotTests.swift for the traits each sets and the gates. Each wait polls until
 // SwiftUI has drawn what it looks for, which no hook announces, so it is bounded by a minute: a slow CI
@@ -56,7 +57,18 @@ struct HistoryAllWeatherHealthSnapshotTests {
         (.monthHeld, .lightLarge),
         (.allAtRest, .lightLarge),
         (.allHeld, .darkLarge),
-        (.allHeld, .lightAccessibility5)
+        (.allHeld, .lightAccessibility5),
+        (.weekLegend, .lightXSmall),
+        (.weekLegend, .darkXSmall),
+        (.weekLegend, .lightLarge),
+        (.weekLegend, .darkLarge),
+        (.weekLegend, .lightXXXLarge),
+        (.weekLegend, .lightAccessibility5),
+        (.weekLegend, .darkAccessibility5),
+        (.weekLegendHeld, .lightLarge),
+        (.weekOfFewDaysLegend, .lightLarge),
+        (.allLegend, .lightLarge),
+        (.allLegend, .darkAccessibility5)
     ])
     func sleepAndHeartRateVariabilityOnAnIPhone(scene: AllWeatherHealthScene, look: AllWeatherLook) async throws {
         try await withTestContainer {
@@ -205,7 +217,12 @@ struct HistoryAllWeatherHealthSnapshotTests {
                     .environment(\.locale, Locale(identifier: "en_US"))
                     .environment(\.timeZone, calendar.timeZone)
                     .environment(\.calendar, calendar)
-                    .transaction { $0.disablesAnimations = true }
+                    // The legend opens in withAnimation, which disablesAnimations leaves running, so the
+                    // image would catch it partway.
+                    .transaction { transaction in
+                        transaction.animation = nil
+                        transaction.disablesAnimations = true
+                    }
             )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let windowScene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -264,6 +281,17 @@ struct HistoryAllWeatherHealthSnapshotTests {
                     timeout: .seconds(60)
                 )
             }
+            if scene.showsLegend {
+                try await inspection.inspect { view in
+                    try view.find(viewWithAccessibilityIdentifier: "healthLegendButton").button().tap()
+                }
+                try await wait(
+                    until: (try? await inspection.inspect { view in
+                        _ = try view.find(HealthLegend.self)
+                    }) != nil,
+                    timeout: .seconds(60)
+                )
+            }
 
             assertBazelSnapshot(
                 of: controller,
@@ -306,14 +334,23 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
     case allAtRest
     /// A moment of the half year held.
     case allHeld
+    /// The week at rest with how to read the marks shown.
+    case weekLegend
+    /// The hour of a migraine held, with how to read the marks shown.
+    case weekLegendHeld
+    /// The week with too few days for a usual value, with how to read the marks shown.
+    case weekOfFewDaysLegend
+    /// Half a year by the week, with how to read the marks shown.
+    case allLegend
 
     var description: String { rawValue }
 
     var period: HistoryPeriod {
         switch self {
-        case .weekAtRest, .weekHeld, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward, .weekNoReading, .weekOfFewDays: .week
+        case .weekAtRest, .weekHeld, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward, .weekNoReading, .weekOfFewDays,
+             .weekLegend, .weekLegendHeld, .weekOfFewDaysLegend: .week
         case .monthAtRest, .monthHeld: .month
-        case .allAtRest, .allHeld: .all
+        case .allAtRest, .allHeld, .allLegend: .all
         }
     }
 
@@ -328,7 +365,7 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
 
     /// How many days ago the Health data starts: far enough for the first night's usual value, or not.
     var recordedDays: Int {
-        self == .weekOfFewDays ? 6 : hours / 24 + 32
+        self == .weekOfFewDays || self == .weekOfFewDaysLegend ? 6 : hours / 24 + 32
     }
 
     /// The series brought forward, as a tap on its entry in the key does.
@@ -337,16 +374,26 @@ enum AllWeatherHealthScene: String, Sendable, CustomStringConvertible {
         case .weekForward: .weather(.temperature)
         case .weekSleepForward: .health(.sleep)
         case .weekHeartRateVariabilityForward: .health(.heartRateVariability)
-        case .weekAtRest, .weekHeld, .weekNoReading, .weekOfFewDays, .monthAtRest, .monthHeld, .allAtRest, .allHeld: nil
+        case .weekAtRest, .weekHeld, .weekNoReading, .weekOfFewDays, .monthAtRest, .monthHeld, .allAtRest, .allHeld,
+             .weekLegend, .weekLegendHeld, .weekOfFewDaysLegend, .allLegend: nil
+        }
+    }
+
+    /// Whether the button that shows how to read the marks was tapped.
+    var showsLegend: Bool {
+        switch self {
+        case .weekLegend, .weekLegendHeld, .weekOfFewDaysLegend, .allLegend: true
+        default: false
         }
     }
 
     /// The moment held, in seconds since 1970, or nil at rest.
     var moment: Double? {
         switch self {
-        case .weekAtRest, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward, .weekOfFewDays, .monthAtRest, .allAtRest: nil
+        case .weekAtRest, .weekForward, .weekSleepForward, .weekHeartRateVariabilityForward, .weekOfFewDays, .monthAtRest, .allAtRest,
+             .weekLegend, .weekOfFewDaysLegend, .allLegend: nil
         // 3:42 PM on December 14.
-        case .weekHeld: 1_797_262_920
+        case .weekHeld, .weekLegendHeld: 1_797_262_920
         // 8:00 PM on December 11, more than a day after the night of the 10th.
         case .weekNoReading: 1_797_019_200
         // Noon on December 1.

@@ -284,6 +284,7 @@ enum AllWeatherLook: String, CaseIterable, Sendable, CustomStringConvertible {
     case darkXSmall = "dark-xSmall"
     case lightLarge = "light-large"
     case darkLarge = "dark-large"
+    case lightXXXLarge = "light-xxxLarge"
     case lightAccessibility5 = "light-accessibility5"
     case darkAccessibility5 = "dark-accessibility5"
 
@@ -291,7 +292,7 @@ enum AllWeatherLook: String, CaseIterable, Sendable, CustomStringConvertible {
 
     var colorScheme: ColorScheme {
         switch self {
-        case .lightXSmall, .lightLarge, .lightAccessibility5: .light
+        case .lightXSmall, .lightLarge, .lightXXXLarge, .lightAccessibility5: .light
         case .darkXSmall, .darkLarge, .darkAccessibility5: .dark
         }
     }
@@ -300,6 +301,7 @@ enum AllWeatherLook: String, CaseIterable, Sendable, CustomStringConvertible {
         switch self {
         case .lightXSmall, .darkXSmall: .xSmall
         case .lightLarge, .darkLarge: .large
+        case .lightXXXLarge: .xxxLarge
         case .lightAccessibility5, .darkAccessibility5: .accessibility5
         }
     }

@@ -37,7 +37,11 @@ struct HistoryAllWeatherHealthIPadSnapshotTests {
         (AllWeatherHealthScene.weekHeld, AllWeatherLook.lightLarge),
         (.weekHeld, .darkLarge),
         (.weekHeld, .lightAccessibility5),
-        (.allAtRest, .lightLarge)
+        (.allAtRest, .lightLarge),
+        (.weekLegend, .lightXSmall),
+        (.weekLegend, .lightLarge),
+        (.weekLegend, .darkLarge),
+        (.weekLegend, .darkAccessibility5)
     ])
     func sleepAndHeartRateVariabilityOnAnIPad(scene: AllWeatherHealthScene, look: AllWeatherLook) async throws {
         try await withTestContainer {
@@ -187,7 +191,12 @@ struct HistoryAllWeatherHealthIPadSnapshotTests {
                     .environment(\.timeZone, calendar.timeZone)
                     .environment(\.calendar, calendar)
                     .environment(\.deviceName, "iPad")
-                    .transaction { $0.disablesAnimations = true }
+                    // The legend opens in withAnimation, which disablesAnimations leaves running, so the
+                    // image would catch it partway.
+                    .transaction { transaction in
+                        transaction.animation = nil
+                        transaction.disablesAnimations = true
+                    }
             )
             // tools/test_host runs every simulator test inside an app, so a scene is connected.
             let windowScene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
@@ -230,6 +239,17 @@ struct HistoryAllWeatherHealthIPadSnapshotTests {
                 try await wait(
                     until: (try? await inspection.inspect { view in
                         _ = try view.find(MomentCallout.self)
+                    }) != nil,
+                    timeout: .seconds(60)
+                )
+            }
+            if scene.showsLegend {
+                try await inspection.inspect { view in
+                    try view.find(viewWithAccessibilityIdentifier: "healthLegendButton").button().tap()
+                }
+                try await wait(
+                    until: (try? await inspection.inspect { view in
+                        _ = try view.find(HealthLegend.self)
                     }) != nil,
                     timeout: .seconds(60)
                 )
