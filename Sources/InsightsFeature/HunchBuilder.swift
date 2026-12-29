@@ -132,7 +132,7 @@ struct HunchBuilder: View {
                 Button(InsightsCopy.removeCondition) { change { $0.conditions.remove(at: index) } }
                     .font(.bodyRegular.weight(.semibold))
                     .foregroundStyle(Color.signal)
-                    .frame(minHeight: fieldHeight)
+                    .frame(minWidth: fieldHeight, minHeight: fieldHeight)
                     .contentShape(Rectangle())
                     .accessibilityLabel("Remove condition \(place)")
                     .accessibilityIdentifier("removeCondition\(place)")
@@ -140,7 +140,8 @@ struct HunchBuilder: View {
         }
     }
 
-    /// The threshold of the condition at `index`: its field, its unit, and − and + either side.
+    /// The threshold of the condition at `index`: its field, its unit, and − and + either side, or under
+    /// it where the controls stack.
     private func thresholdRow(_ index: Int, condition: HunchDraft.Condition) -> some View {
         let place = index + 1
         let field = thresholdField(index, condition: condition)
@@ -159,7 +160,8 @@ struct HunchBuilder: View {
                 .accessibilityHidden(true)
             if stacks {
                 field
-                HStack(spacing: spacing) {
+                // Each is as wide as it is tall at least, so both can be wider than the card.
+                RowOrColumnLayout(spacing: spacing, spreads: false) {
                     lower
                     raise
                 }
@@ -187,13 +189,18 @@ struct HunchBuilder: View {
         dynamicTypeSize.isAccessibilitySize && horizontalSizeClass != .regular
     }
 
-    /// The field the threshold of the condition at `index` is typed in, with its unit after it.
+    /// The field the threshold of the condition at `index` is typed in, with its unit after it, or under
+    /// it where the controls stack.
     private func thresholdField(_ index: Int, condition: HunchDraft.Condition) -> some View {
         let place = index + 1
         let symbol = units.thresholdSymbol(series: condition.series, measure: condition.measure)
         let spokenUnit = units.spokenThresholdUnit(series: condition.series, measure: condition.measure)
         let shape = RoundedRectangle(cornerRadius: Radius.choice, style: .continuous)
-        return HStack(spacing: spacing) {
+        // Side by side at those sizes, the unit would leave room for only the number's first digit.
+        let layout = stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: spacing))
+        return layout {
             TextField(
                 InsightsCopy.thresholdHeading,
                 text: Binding(
@@ -215,7 +222,10 @@ struct HunchBuilder: View {
             }
         }
         .padding(.horizontal, spacing)
+        .padding(.vertical, stacks ? lineSpacing : 0)
         .frame(maxWidth: .infinity, minHeight: fieldHeight)
+        // Outside the frame, which would otherwise let the stack around it squeeze two lines to its least height.
+        .fixedSize(horizontal: false, vertical: true)
         .background(shape.fill(Color.surface))
         .overlay { shape.strokeBorder(Color.inkMuted, lineWidth: 1) }
     }

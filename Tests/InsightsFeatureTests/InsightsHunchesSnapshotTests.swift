@@ -290,7 +290,7 @@ struct InsightsHunchesSnapshotTests {
                 alertStep: .constant(.off),
                 isOpen: .constant(true)
             )
-            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 10_800 : 2_600
+            let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 12_400 : 2_600
 
             let controller = UIHostingController(
                 rootView: ScrollView { section.padding(16) }.background(Color.surface)
