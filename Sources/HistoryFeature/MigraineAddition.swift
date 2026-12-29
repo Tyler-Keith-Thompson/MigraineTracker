@@ -41,7 +41,7 @@ struct MigraineAddition {
     let health: HealthService
     /// The app's records of the migraines not kept yet, and of those whose copy in Health still has to go.
     let records: HealthSyncRecords
-    /// The app's record of the entries whose save or removal failed with no screen showing it.
+    /// The app's record of the entries whose save, removal or edit failed with no screen showing it.
     let lost: LostMigraines
     let queue: SerialTaskQueue
     /// The clock Undo's ten seconds run on.
@@ -180,9 +180,12 @@ struct MigraineAddition {
         }
     }
 
+    // Its toggles go with it, so a save of them still running that fails is told on the app's card if the
+    // migraine stays.
     /// Takes back the migraine just added.
     func undo() {
         guard let entry = addition.undoable, !addition.isBusy, !startChange.isSaving else { return }
+        triggers.close(entry)
         addition = .removing(entry)
     }
 
@@ -216,6 +219,7 @@ struct MigraineAddition {
             log: log, health: health, records: records, queue: queue, undoClock: undoClock
         )
         guard let result = outcome else { return }
+        if case .removed(let entry) = result { lost.removed(entry) }
         if result.changesTheLog {
             await reload()
         }
@@ -248,15 +252,26 @@ struct MigraineAddition {
     // The save runs in a task of its own, as the migraine's own save does, so going away mid-save
     // doesn't leave the log half asked; only what the screen shows after belongs to this task.
     /// Saves the start `startChange` waits on, then reads the list again and moves the migraine the
-    /// callout, Undo and the toggles hold to it; or says it wasn't saved.
+    /// callout, Undo and the toggles hold to it; or says it wasn't saved. A change whose end the screen
+    /// doesn't show is handed to `lost`, and Health's copy, made as the screen went, moved to it.
     func advance(from startChange: StartChange) async {
         guard case .saving(let entry, let backdate) = startChange else { return }
         let log = log
         let start = backdate.start
-        let result = await Task { try await log.updateStart(of: entry, to: start).execute() }.result
+        let edit = EntryEdit.start(start)
+        lost.dismiss(LostMigraine.Identifier(of: .edit(edit), to: entry))
+        let result = await Task { try await edit.saving(on: entry, in: log).execute() }.result
+        let isMade = if case .success = result { true } else { false }
+        if isMade { lost.made(edit, to: entry.id) }
         await reload()
-        guard !Task.isCancelled, self.startChange == startChange else { return }
-        guard case .success = result else {
+        guard !Task.isCancelled, self.startChange == startChange else {
+            if isMade {
+                HealthSync.replace(entry, with: edit.applied(to: entry), health: health, records: records, on: queue)
+            }
+            lost.abandon(edit, to: entry, isMade: isMade)
+            return
+        }
+        guard isMade else {
             self.startChange = .failed(entry)
             announcements.announce(Self.startNotSaved)
             return
@@ -270,6 +285,12 @@ struct MigraineAddition {
         if let words = self.addition.additionWords(dates, now: now) {
             announcements.announce(words)
         }
+    }
+
+    // Coming back to a change still being saved would make it, and tell of it, a second time.
+    /// Forgets the change of start being saved, for a screen going away, whose task hands over what it ends in.
+    func leave() {
+        if startChange.isSaving { startChange = .closed }
     }
 
     // While Undo shows, the migraine isn't in Health yet: its Undo starts its ten seconds again at

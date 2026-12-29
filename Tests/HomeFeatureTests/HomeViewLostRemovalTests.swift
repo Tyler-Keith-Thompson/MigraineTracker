@@ -347,7 +347,10 @@ struct HomeViewLostRemovalTests {
                 try await ViewHosting.host(sut) {
                     _ = try await started.execute()
                     try await wait(until: asked.value > 0, timeout: .seconds(5))
-                    let work = lost.retry(entry.id, log: migraineLog, health: healthService, records: records, queue: Container.healthWriteQueue())
+                    let work = lost.retry(
+                        LostMigraine.Identifier(of: .removal, to: entry),
+                        log: migraineLog, health: healthService, records: records, queue: Container.healthWriteQueue()
+                    )
                     _ = await work?.value
                     try await wait(until: asked.value > 1, timeout: .seconds(5))
                 }

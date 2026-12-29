@@ -282,16 +282,19 @@ public enum MigraineLogState: Hashable, Sendable {
     // so it isn't written.
     // A save or a removal that failed is told nowhere else once the screen is gone, and the person
     // believes the migraine they tapped for is logged, or the one they took back is gone. One that
-    // worked is what they believe already, so nothing is said of it.
+    // worked is what they believe already, so nothing is said of it; it is counted, as the screen that
+    // shows the log now may have read it before.
     /// Takes over what a save or a removal ended in when the screen doesn't show this end: a migraine
     /// saved is kept, as no Undo is offered for it, and copied to Health with
     /// ``HealthSync/save(_:to:records:on:)``; one that wasn't saved, or wasn't removed, goes in `lost`,
-    /// which the app shows over whichever screen the person went to. Does nothing for every other state.
+    /// which the app shows over whichever screen the person went to, and what `lost` holds of one removed
+    /// is dropped. One that worked is counted in ``LostMigraines/changeCount``. Does nothing for every
+    /// other state.
     ///
     /// - Parameters:
     ///   - health: Apple Health, which the migraine is copied to.
     ///   - records: The migraines not kept yet, and those whose copy in Health still has to be removed.
-    ///   - lost: The app's record of the entries whose save or removal failed with no screen showing it.
+    ///   - lost: The app's record of the entries whose save, removal or edit failed with no screen showing it.
     ///   - queue: The shared queue every write to Health runs on, in order.
     public func abandon(
         health: HealthService,
@@ -302,11 +305,15 @@ public enum MigraineLogState: Hashable, Sendable {
         switch self {
         case .logged(let entry):
             HealthSync.save(entry, to: health, records: records, on: queue)
+            lost.logChanged()
+        case .removed(let entry):
+            lost.removed(entry)
+            lost.logChanged()
         case .failed(let entry):
             lost.insert(entry, change: .save)
         case .notRemoved(let entry):
             lost.insert(entry, change: .removal)
-        case .ready, .saving, .kept, .removing, .removed:
+        case .ready, .saving, .kept, .removing:
             break
         }
     }

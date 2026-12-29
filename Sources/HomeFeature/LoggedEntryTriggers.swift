@@ -17,6 +17,8 @@ struct LoggedEntryTriggers: View {
     /// The name being typed for Other, while its field shows.
     @Binding var naming: TriggerPicker.Naming?
     let log: MigraineLogStore
+    /// The app's record of the entries whose save, removal or edit failed with no screen showing it.
+    let lost: LostMigraines
     /// Has VoiceOver say what each save ended in.
     let announcements: AnnouncementService
 
@@ -29,11 +31,20 @@ struct LoggedEntryTriggers: View {
         }
     }
 
-    /// Saves the triggers `started` waits on, then shows what the save ended in, unless the screen
-    /// went away or moved on meanwhile.
+    // An earlier failure on the app's card is put away as this starts, as the toggles say what becomes of
+    // it now.
+    /// Saves the triggers `started` waits on, then shows what the save ended in, or hands it to `lost`
+    /// when the screen went away or moved on meanwhile.
     private func save(_ started: TriggerSelection) async {
+        guard started.isSaving else { return }
+        let edit = EntryEdit.triggers(started.shown)
+        lost.dismiss(LostMigraine.Identifier(of: .edit(edit), to: started.entry))
         guard let result = await started.outcome(log: log) else { return }
-        guard !Task.isCancelled, var current = selection, current.compareExchange(expected: started, desired: result) else { return }
+        if !result.failed { lost.made(edit, to: started.entry.id) }
+        guard !Task.isCancelled, var current = selection, current.compareExchange(expected: started, desired: result) else {
+            lost.abandon(edit, to: started.entry, isMade: !result.failed)
+            return
+        }
         selection = current
     }
 }

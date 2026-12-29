@@ -1,6 +1,6 @@
-import Afluent
 import Foundation
 import MigraineLog
+import MigraineLogging
 import PainKindFeature
 
 // One for the screen rather than one per row: one sheet shows at a time, and a second change of the
@@ -33,11 +33,11 @@ enum EntryChange: Hashable {
             }
         }
 
-        /// The work that keeps `changed`, this sheet's change of ``entry``, in `log`.
-        func saving(_ changed: MigraineEntry, in log: MigraineLogStore) -> any AsynchronousUnitOfWork<Void> {
+        /// The edit that makes ``entry`` what `changed`, this sheet's change of it, is.
+        func edit(to changed: MigraineEntry) -> EntryEdit {
             switch self {
-            case .start(let entry, _): log.updateStart(of: entry, to: changed.start)
-            case .kind(let entry, _): log.updateKind(of: entry, to: changed.kind)
+            case .start: .start(changed.start)
+            case .kind: .kind(changed.kind)
             }
         }
     }

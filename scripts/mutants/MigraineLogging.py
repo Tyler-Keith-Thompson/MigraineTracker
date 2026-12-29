@@ -31,6 +31,7 @@ U = "UnkeptMigraines.swift"
 T = "TriggerSelection.swift"
 G = "MigraineLogState+Triggers.swift"
 L = "LostMigraines.swift"
+E = "EntryEdit.swift"
 P = "PendingHealthRemovals.swift"
 
 # The branch values of each computed property, by occurrence in MigraineLogState.swift: a case
@@ -155,14 +156,14 @@ MUTANTS = [
     # A save that failed with no screen showing it (MT-157).
     Mutant("lostentryunreported", S, "lost.insert(entry, change: .save)", "", mode="stmt"),
     Mutant("lostentrynotheld", L, "contents.entries.append(LostMigraine(entry: entry, change: failed, standing: .failed))", "", mode="stmt"),
-    Mutant("lostagainasnew", L, "contents.entries.first(where: { $0.id == entry.id })", "nil"),
+    Mutant("lostagainasnew", L, "contents.entries.first(where: { $0.id == LostMigraine.Identifier(of: failed, to: entry) })", "nil"),
     Mutant("lostagainkeepstrying", L,
            "contents.replace(with: LostMigraine(entry: entry, change: failed, standing: held.standing == .tryingAgain ? .failedAgain : .failed))",
            "", mode="stmt"),
     Mutant("lostentriesunobserved", L, "access(keyPath: \\.entries)", "", mode="stmt"),
-    Mutant("retrynotcopied", L, "result.abandon(health: health, records: records, lost: self, queue: queue)", "", mode="stmt"),
-    Mutant("retrykeepssaving", L, "contents.replace(with: done)", "", mode="stmt"),
-    Mutant("retryuncounted", L, "contents.changeCount += 1", "", mode="stmt"),
+    Mutant("retrynotcopied", L, "result.abandon(health: health, records: records, lost: self, queue: queue)", "", mode="stmt", nth=0),
+    Mutant("retrykeepssaving", L, "contents.replace(with: ended)", "", mode="stmt"),
+    Mutant("retryuncounted", L, "$0.changeCount += 1", "()"),
     Mutant("retrywhilesaving", L, "lost.standing.canTryAgain", "0 == 0"),
     # By occurrence of `$0.standing == .done`: putting away the done, whether there are any (0) and
     # which go (1), and starting another try (2).
@@ -180,11 +181,34 @@ MUTANTS = [
     Mutant("removalsavedagain", L, "MigraineLogState.remove(lost.entry, from: log, health: health, records: records, queue: queue)",
            "MigraineLogState.append(lost.entry, to: log, unkept: records.unkept)"),
     Mutant("retrynotmarked", L, "contents.replace(with: lost.standing(.tryingAgain))", "", mode="stmt"),
-    Mutant("retryfailedasdone", L, "result.changesTheLog", "0 == 0"),
-    Mutant("changedentrykept", L, "change { $0.replace(with: LostMigraine(entry: entry, change: held.change, standing: held.standing)) }", "",
+    Mutant("retryfailedasdone", L, "result.changesTheLog", "0 == 0", nth=0),
+    Mutant("removalfailedasdone", L, "result.changesTheLog", "0 == 0", nth=1),
+    # Edits: which records a change of an entry reaches, and what becomes of them.
+    Mutant("changedentrykept", L, "contents.follow(edit, to: id)", "", mode="stmt"),
+    Mutant("changedentryasanother", L, "lost.entry.id == id", "0 == 0"),
+    Mutant("staleeditkept", L, "contents.entries.removeAll { $0.entry.id == id && $0.id == LostMigraine.Identifier(of: .edit(edit), to: $0.entry) }", "",
            mode="stmt"),
-    # The first is `lostagainasnew`'s, whose new text adds none.
-    Mutant("changedentryasanother", L, "$0.id == entry.id", "0 == 0", nth=1),
+    Mutant("everyeditdropped", L, "$0.id == LostMigraine.Identifier(of: .edit(edit), to: $0.entry)", "0 == 0"),
+    Mutant("removededitkept", L,
+           "contents.entries.removeAll { $0.entry.id == entry.id && !($0.id.subject == .presence && $0.standing == .tryingAgain) }", "",
+           mode="stmt"),
+    Mutant("removedtryingdropped", L, "$0.id.subject == .presence && $0.standing == .tryingAgain", "0 == 1"),
+    Mutant("removededittryingkept", L, "$0.id.subject == .presence", "0 == 0"),
+    Mutant("removalkeepsedits", S, "lost.removed(entry)", "", mode="stmt"),
+    Mutant("unseensaveuncounted", S, "lost.logChanged()", "", mode="stmt", nth=0),
+    Mutant("unseenremovaluncounted", S, "lost.logChanged()", "", mode="stmt", nth=1),
+    Mutant("unseenedituncounted", L, "logChanged()", "", mode="stmt", nth=0),
+    Mutant("lostedituntold", L, "insert(entry, change: .edit(edit))", "", mode="stmt"),
+    Mutant("retriededitunfollowed", L, "change { $0.follow(edit, to: lost.entry.id) }", "", mode="stmt"),
+    Mutant("tryonanyentry", L, "$0.entry.id == lost.entry.id && $0.standing == .tryingAgain", "$0.standing == .tryingAgain"),
+    Mutant("triestogether", L, "$0.entry.id == lost.entry.id && $0.standing == .tryingAgain", "0 == 1"),
+    Mutant("editunapplied", E, "entry.replacingStart(with: start)", "entry"),
+    Mutant("kindunapplied", E, "entry.replacingKind(with: kind)", "entry"),
+    Mutant("triggersunapplied", E, "entry.replacingTriggers(with: triggers)", "entry"),
+    Mutant("editrefusedasmade", E, "return false", "return 0 == 0", mode="stmt", nth=0),
+    Mutant("editfailedasmade", E, "return false", "return 0 == 0", mode="stmt", nth=1),
+    Mutant("editnotinhealth", E, "true", "0 == 1", nth=1),
+    Mutant("triggersinhealth", E, "false", "0 == 0", nth=2),
     # The removals still to be made (MT-157), each `nth` as the file is written: recorded as they are
     # asked for (0) and as their job starts (1); forgotten with no Health data (0), never asked (1) and
     # made (2). The retries come before the write whose new text drops a read of the record.

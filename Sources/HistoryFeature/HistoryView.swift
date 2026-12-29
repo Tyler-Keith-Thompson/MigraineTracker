@@ -60,7 +60,7 @@ import WeatherHistory
 ///
 /// Last, a row "Your log (3)" opens the log on a screen of its own (``HistoryLog``), where each entry
 /// can be changed and, after asking, deleted, from Apple Health too. Either runs to the end even when the
-/// person goes back meanwhile, and the app's card tells of a deletion that fails once they left the screen.
+/// person goes back meanwhile, and the app's card tells of one that fails once they left the screen.
 /// Under it, "Add a past migraine" opens the same sheet for any time up to now; Save adds it the same
 /// way, its callout, Undo, Change time and toggles under the button.
 public struct HistoryView: View {
@@ -125,8 +125,6 @@ public struct HistoryView: View {
     @State private var showsLog = false // On its screen over this one.
     // The name being typed for Other among the triggers, while its field shows.
     @State private var triggerNaming: TriggerPicker.Naming?
-    // Requests to read the list again, for a save whose own read was cancelled; a count, so one made mid-read reads again.
-    @State private var listReadRequests = 0
     // The gaps grow with the text; the side margin stays fixed (Spacing.margin).
     @ScaledSpacing(.betweenSections) private var sectionSpacing
     @ScaledSpacing(.betweenItems) private var itemSpacing
@@ -233,8 +231,10 @@ public struct HistoryView: View {
         // As on Home, Health gets here what it missed: a migraine whose Undo time the app closing cut short, or a write that failed.
         .task {
             HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, records: records, on: healthQueue)
-            await load()
         }
+        // Read as the screen appears and again after each change of the log that ended with no screen showing it: an
+        // entry saved, removed or changed from the app's card (RootView) or on a screen the person had left, this one too.
+        .task(id: lost.changeCount) { await load() }
         .task(id: period) {
             await loadPressure(over: period)
         }
@@ -246,10 +246,6 @@ public struct HistoryView: View {
         .onChange(of: series) {
             scrub(.clear)
         }
-        // The screen's own, so a request made once the screen is gone reads nothing.
-        .task(id: listReadRequests) { if listReadRequests > 0 { await load() } }
-        // An entry lost on another screen and saved since (RootView's card) joins the list, and one removed since leaves it.
-        .onChange(of: lost.changeCount) { listReadRequests += 1 }
         // Started by the log's Delete through the state, which turns the buttons off; the removal runs apart (`Deletion.removing`).
         .task(id: deletion) { await advance(from: deletion) }
         // Started by the callout's add and by Undo through the state, as Home's button starts its
@@ -266,11 +262,13 @@ public struct HistoryView: View {
         // Started by a sheet's Save or a kind picked through the change, which the log shows.
         .task(id: entryChange) { await changes.advance(from: entryChange) }
         // Undo goes with the screen: its migraine is kept and copied to Health now, and the screen comes back without it.
-        // A deletion under way runs on; coming back to it would start it, and tell of it, a second time.
+        // A deletion or a change under way runs on; coming back to it would start it, and tell of it, a second time.
         .onDisappear {
             if deletion.isDeleting { deletion = .idle }
             addition = addition.leave(health: healthService, records: records, queue: healthQueue)
             triggers.closeAll()
+            changes.leave()
+            adding.leave()
         }
         .onReceive(inspection.notice) { inspection.visit(self, $0) }
     }
@@ -368,7 +366,7 @@ public struct HistoryView: View {
     /// What came before each entry, with the screen's log.
     private var triggers: TriggerEditor {
         TriggerEditor(
-            editing: $triggerEditing, naming: $triggerNaming, log: migraineLog, reload: { await load() }, reloadLater: { listReadRequests += 1 },
+            editing: $triggerEditing, naming: $triggerNaming, log: migraineLog, reload: { await load() }, lost: lost,
             notes: notes, announcements: announcements
         )
     }

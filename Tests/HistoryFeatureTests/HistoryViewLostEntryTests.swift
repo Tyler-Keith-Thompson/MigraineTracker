@@ -471,7 +471,8 @@ struct HistoryViewLostEntryTests {
                         listedBefore = (try? view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == label })) != nil
                     }
                     let work = lost.retry(
-                        lostEntry.id, log: migraineLog, health: healthService, records: records, queue: Container.healthWriteQueue()
+                        LostMigraine.Identifier(of: .save, to: lostEntry),
+                        log: migraineLog, health: healthService, records: records, queue: Container.healthWriteQueue()
                     )
                     _ = await work?.value
                     try await wait(

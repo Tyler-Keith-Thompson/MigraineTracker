@@ -66,7 +66,7 @@ private struct DialogHost: View {
                 naming: .constant(nil),
                 log: MockMigraineLogStore(),
                 reload: { },
-                reloadLater: { },
+                lost: LostMigraines(),
                 notes: LogNotes(change: .constant(.closed), deletion: .constant(.idle), editing: .constant(.closed)),
                 announcements: MockAnnouncementService()
             ),
@@ -81,7 +81,7 @@ private struct DialogHost: View {
                 now: Date(timeIntervalSince1970: 1_797_349_920),
                 reload: { },
                 triggers: TriggerEditor(
-                    editing: .constant(.closed), naming: .constant(nil), log: MockMigraineLogStore(), reload: { }, reloadLater: { },
+                    editing: .constant(.closed), naming: .constant(nil), log: MockMigraineLogStore(), reload: { }, lost: LostMigraines(),
                     notes: LogNotes(change: .constant(.closed), deletion: .constant(.idle), editing: .constant(.closed)),
                     announcements: MockAnnouncementService()
                 ),

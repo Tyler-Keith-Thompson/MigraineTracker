@@ -49,7 +49,7 @@ extension HistoryView {
 
         // The log says what becomes of this entry, so what the app's card says of it is put away: an earlier
         // removal that failed, or that it was saved. Again once it is gone, as nothing is left to try again
-        // for one that failed while this ran.
+        // for one that failed while this ran, or for an edit of it.
         // Awaiting a task's value doesn't cancel it: when the screen goes away meanwhile, this waits for
         // the removal to finish.
         /// Removes the entry being deleted with ``removing(_:from:health:records:queue:)`` to the end, putting
@@ -63,17 +63,17 @@ extension HistoryView {
             queue: SerialTaskQueue
         ) async -> Deletion {
             guard case .deleting(let entry) = self else { return self }
-            lost.dismiss(entry.id)
+            lost.dismiss(LostMigraine.Identifier(of: .removal, to: entry))
             let result = await Self.removing(entry, from: log, health: health, records: records, queue: queue).value
-            if result.deleted != nil { lost.dismiss(entry.id) }
+            if result.deleted != nil { lost.removed(entry) }
             return result
         }
 
         /// Puts the entry of a deletion that failed once no screen showed it in `lost`, as an Undo's; one
-        /// that worked reports nothing.
+        /// that worked reports nothing, and has the list read again wherever it shows by then.
         func abandon(health: HealthService, records: HealthSyncRecords, lost: LostMigraines, queue: SerialTaskQueue) {
-            guard let failed else { return }
-            MigraineLogState.notRemoved(failed).abandon(health: health, records: records, lost: lost, queue: queue)
+            let state: MigraineLogState? = failed.map(MigraineLogState.notRemoved) ?? deleted.map(MigraineLogState.removed)
+            state?.abandon(health: health, records: records, lost: lost, queue: queue)
         }
 
         // The removal runs in a task of its own rather than in the screen's: going to another screen

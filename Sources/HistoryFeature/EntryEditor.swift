@@ -28,8 +28,8 @@ struct EntryEditor {
     let health: HealthService
     /// The app's records of the migraines not kept yet, and of those whose copy in Health still has to go.
     let records: HealthSyncRecords
-    /// The app's record of the entries whose save or removal failed with no screen showing it, which
-    /// follows a change of one it holds.
+    /// The app's record of the changes that failed with no screen showing it, which follows a change of
+    /// an entry it holds.
     let lost: LostMigraines
     let queue: SerialTaskQueue
     /// The time now, by the log's clock: the latest start the wheel allows.
@@ -169,25 +169,24 @@ struct EntryEditor {
 
     // The save runs in a task of its own, and Health's copy is replaced there once it lands, so going
     // away mid-save leaves neither half done; only what the screen shows after belongs to this task.
-    // The list is read again before the change's state does, which would cancel this task.
+    // The list is read again before the change's state does, which would cancel this task. An earlier
+    // failure of the same change on the app's card is put away as this starts, as the row says what
+    // becomes of it now.
     /// Saves the change `started` waits on, then reads the list again and hands the changed entry
     /// to the migraine added and the toggles when they hold it; then says it was saved, or that it
-    /// wasn't.
+    /// wasn't. A change whose end the screen doesn't show is handed to `lost`.
     func advance(from started: EntryChange) async {
         guard case .saving(let sheet, let changed) = started else { return }
-        let log = log
-        let health = health
-        let records = records
-        let lost = lost
-        let queue = queue
-        let result = await Task {
-            try await sheet.saving(changed, in: log).execute()
-            HealthSync.replace(sheet.entry, with: changed, health: health, records: records, on: queue)
-            lost.update(changed)
-        }.result
+        let edit = sheet.edit(to: changed)
+        lost.dismiss(LostMigraine.Identifier(of: .edit(edit), to: sheet.entry))
+        let isMade = await edit.make(to: sheet.entry, in: log, health: health, records: records, queue: queue).value
+        if isMade { lost.made(edit, to: changed.id) }
         await reload()
-        guard !Task.isCancelled, change == started else { return }
-        guard case .success = result else {
+        guard !Task.isCancelled, change == started else {
+            lost.abandon(edit, to: sheet.entry, isMade: isMade)
+            return
+        }
+        guard isMade else {
             change = .failed(sheet.entry)
             announcements.announce(failureWords(for: sheet.entry))
             return
@@ -196,6 +195,12 @@ struct EntryEditor {
         change = .saved(sheet, changed: changed)
         handOver(changed)
         announcements.announce(words(for: changed, from: sheet))
+    }
+
+    // Coming back to a change still being saved would make it, and tell of it, a second time.
+    /// Forgets the change being saved, for a screen going away, whose task hands over what it ends in.
+    func leave() {
+        if change.isSaving { change = .closed }
     }
 
     // While Undo shows, Health doesn't hold the migraine yet: Undo's time starts again over the

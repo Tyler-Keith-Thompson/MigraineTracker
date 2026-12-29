@@ -23,9 +23,8 @@ struct TriggerEditor {
     let log: MigraineLogStore
     /// Reads the list again, so each row says what came before its entry.
     let reload: () async -> Void
-    /// Asks for the list to be read again in a task of the screen's own, for a save whose task was
-    /// cancelled; nothing is read once the screen is gone.
-    let reloadLater: () -> Void
+    /// The app's record of the entries whose save, removal or edit failed with no screen showing it.
+    let lost: LostMigraines
     /// What the log says of the last action in it, which one here puts away.
     let notes: LogNotes
     /// Has VoiceOver say what each save ended in.
@@ -212,18 +211,24 @@ struct TriggerEditor {
 
     // The list is read again before the editing changes, which would cancel this task, so each row
     // says what its entry now holds. When the task was cancelled first (a migraine added, or the
-    // screen leaving), that read is skipped or its end dropped, so the screen reads it in a task of
-    // its own, which a screen that is gone never runs.
-    /// Saves the triggers `selection` waits on, then shows what the save ended in.
+    // screen leaving), that read is skipped or its end dropped, so `lost` counts the save, for which
+    // whichever history screen shows then reads the list. An earlier failure on the app's card is put
+    // away as this starts, as the toggles say what becomes of it now.
+    /// Saves the triggers `selection` waits on, then shows what the save ended in, or hands it to `lost`
+    /// when the screen went away or moved on meanwhile.
     private func save(_ selection: TriggerSelection, from started: TriggerEditing) async {
+        guard selection.isSaving else { return }
+        let edit = EntryEdit.triggers(selection.shown)
+        lost.dismiss(LostMigraine.Identifier(of: .edit(edit), to: selection.entry))
         guard let result = await selection.outcome(log: log) else { return }
         if !result.failed {
+            lost.made(edit, to: selection.entry.id)
             await reload()
-            if Task.isCancelled {
-                reloadLater()
-            }
         }
-        guard !Task.isCancelled, editing == started else { return }
+        guard !Task.isCancelled, editing == started else {
+            lost.abandon(edit, to: selection.entry, isMade: !result.failed)
+            return
+        }
         if case .listed = started, !result.failed {
             notes.putAwayConfirmations()
         }

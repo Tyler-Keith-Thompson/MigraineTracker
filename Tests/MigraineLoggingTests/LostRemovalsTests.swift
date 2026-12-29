@@ -74,7 +74,8 @@ struct LostRemovalsTests {
 
         try await queue.enqueue { }
         #expect(sut.entries.isEmpty)
-        #expect(sut.changeCount == 0)
+        // Counted, so a screen that read the log before the removal ended reads it again.
+        #expect(sut.changeCount == 1)
         verify(health).delete(.value(entry)).called(.once)
     }
 
@@ -93,10 +94,10 @@ struct LostRemovalsTests {
         sut.insert(entry, change: .removal)
         let expected = LostMigraine(entry: entry, change: .removal, standing: .done)
 
-        let work = sut.retry(entry.id, log: log, health: health, records: records, queue: queue)
+        let work = sut.retry(LostMigraine.Identifier(of: .removal, to: entry), log: log, health: health, records: records, queue: queue)
         let actual = try await #require(work).value
 
-        let onceRemoved = sut.retry(entry.id, log: log, health: health, records: records, queue: queue)
+        let onceRemoved = sut.retry(LostMigraine.Identifier(of: .removal, to: entry), log: log, health: health, records: records, queue: queue)
         try await queue.enqueue { }
         #expect(onceRemoved == nil)
         #expect(actual == expected)
@@ -121,7 +122,9 @@ struct LostRemovalsTests {
         let expected = LostMigraine(entry: entry, change: .removal, standing: .failedAgain)
 
         for _ in 1 ... 2 {
-            let work = sut.retry(entry.id, log: log, health: MockHealthService(), records: records, queue: queue)
+            let work = sut.retry(
+                LostMigraine.Identifier(of: .removal, to: entry), log: log, health: MockHealthService(), records: records, queue: queue
+            )
             let actual = try await #require(work).value
             #expect(actual == expected)
         }
@@ -147,9 +150,11 @@ struct LostRemovalsTests {
         sut.insert(entry, change: .removal)
         let expected = [LostMigraine(entry: entry, change: .removal, standing: .tryingAgain)]
 
-        let work = sut.retry(entry.id, log: log, health: MockHealthService(), records: records, queue: queue)
-        let second = sut.retry(entry.id, log: log, health: MockHealthService(), records: records, queue: queue)
-        sut.dismiss(entry.id)
+        let work = sut.retry(LostMigraine.Identifier(of: .removal, to: entry), log: log, health: MockHealthService(), records: records, queue: queue)
+        let second = sut.retry(
+            LostMigraine.Identifier(of: .removal, to: entry), log: log, health: MockHealthService(), records: records, queue: queue
+        )
+        sut.dismiss(LostMigraine.Identifier(of: .removal, to: entry))
         let actual = sut.entries
         try ended.send()
         _ = await work?.value
@@ -181,7 +186,7 @@ struct LostRemovalsTests {
         MigraineLogState.notRemoved(removed).abandon(health: health, records: records, lost: sut, queue: queue)
         let actualLost = sut.entries
         for entry in [saved, removed] {
-            _ = await sut.retry(entry.id, log: log, health: health, records: records, queue: queue)?.value
+            _ = await sut.retry(LostMigraine.Identifier(of: .removal, to: entry), log: log, health: health, records: records, queue: queue)?.value
         }
 
         #expect(actualLost == expectedLost)
@@ -206,13 +211,13 @@ struct LostRemovalsTests {
         let queue = SerialTaskQueue()
         let sut = LostMigraines()
         sut.insert(entry, change: .save)
-        _ = await sut.retry(entry.id, log: log, health: health, records: records, queue: queue)?.value
+        _ = await sut.retry(LostMigraine.Identifier(of: .removal, to: entry), log: log, health: health, records: records, queue: queue)?.value
         let expectedLost = [LostMigraine(entry: entry, change: .removal, standing: .failed)]
         let expected = [LostMigraine(entry: entry, change: .removal, standing: .done)]
 
         MigraineLogState.notRemoved(entry).abandon(health: health, records: records, lost: sut, queue: queue)
         let actualLost = sut.entries
-        _ = await sut.retry(entry.id, log: log, health: health, records: records, queue: queue)?.value
+        _ = await sut.retry(LostMigraine.Identifier(of: .removal, to: entry), log: log, health: health, records: records, queue: queue)?.value
 
         #expect(actualLost == expectedLost)
         #expect(sut.entries == expected)
@@ -246,9 +251,11 @@ struct LostRemovalsTests {
             LostMigraine(entry: other, change: .save, standing: .failed), LostMigraine(entry: changed, change: .removal, standing: .failed)
         ]
 
-        sut.update(changed)
+        sut.made(.start(changed.start), to: entry.id)
         let actual = sut.entries
-        _ = await sut.retry(entry.id, log: log, health: MockHealthService(), records: records, queue: SerialTaskQueue())?.value
+        _ = await sut.retry(
+            LostMigraine.Identifier(of: .removal, to: entry), log: log, health: MockHealthService(), records: records, queue: SerialTaskQueue()
+        )?.value
 
         #expect(actual == expected)
         verify(log)
@@ -260,7 +267,7 @@ struct LostRemovalsTests {
         let entry = MigraineEntry(start: Date(timeIntervalSince1970: 1_797_349_320))
         let sut = LostMigraines()
 
-        sut.update(entry)
+        sut.made(.start(entry.start), to: entry.id)
 
         #expect(sut.entries.isEmpty)
     }
@@ -271,7 +278,7 @@ struct LostRemovalsTests {
         let sut = LostMigraines()
         sut.insert(entry, change: .removal)
 
-        sut.dismiss(entry.id)
+        sut.dismiss(LostMigraine.Identifier(of: .removal, to: entry))
 
         #expect(sut.entries.isEmpty)
         verify(log).remove(.any).called(.never)

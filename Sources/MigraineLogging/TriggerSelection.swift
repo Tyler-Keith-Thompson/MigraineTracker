@@ -12,13 +12,17 @@ import os
 /// A screen holds one per entry it offers the triggers of, asks for a change with
 /// ``choosing(_:)``, and, each time it changes, starts the save it waits on with
 /// ``outcome(log:)`` and moves on to its end through ``compareExchange(expected:desired:)``, as it
-/// does with a ``MigraineLogState``.
+/// does with a ``MigraineLogState``; an end it doesn't show, it hands to
+/// ``LostMigraines/abandon(_:to:isMade:)``.
 ///
 /// ```swift
 /// .task(id: selection) {
 ///     let started = selection
-///     guard let result = await started.outcome(log: log), !Task.isCancelled else { return }
-///     selection.compareExchange(expected: started, desired: result)
+///     guard let result = await started.outcome(log: log) else { return }
+///     guard !Task.isCancelled, selection.compareExchange(expected: started, desired: result) else {
+///         lost.abandon(.triggers(started.shown), to: started.entry, isMade: !result.failed)
+///         return
+///     }
 /// }
 /// ```
 public enum TriggerSelection: Hashable, Sendable {

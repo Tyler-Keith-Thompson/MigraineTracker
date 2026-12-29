@@ -23,13 +23,13 @@ import UsageAnalytics
 /// stops, and the screen it shows starts afresh, so the home screen reads the pressure unit again
 /// after a change in Settings, and the history screen shows the optional features turned on there.
 ///
-/// An entry whose save, or whose removal by Undo or in the log, failed after the person left the screen
+/// An entry whose save, removal or change of start, kind or triggers failed after the person left the screen
 /// they asked for it on shows in a card over whichever screen they are on, above it and never over its
-/// buttons or the bar: that it wasn't saved, or wasn't removed, when it started, "Try again" and a
-/// dismissal, one for each entry lost. Once saved or removed, the card says so until
+/// buttons or the bar: what wasn't saved, removed or changed, when it started, "Try again" and a
+/// dismissal, one for each change lost. Once it is made, the card says so until
 /// the person does something else in it or goes to another screen. At the accessibility text sizes the
 /// card shows in the screen's place, over the bar's screen but not the bar; the screen under it goes on
-/// as it was, hidden from VoiceOver, and is back once every entry is dismissed, or saved or removed and put away.
+/// as it was, hidden from VoiceOver, and is back once every change is dismissed, or made and put away.
 ///
 /// Every screen under it names the device by its kind, "iPhone" or "iPad", through the
 /// environment's `deviceName`, which the app sets around it from the device's idiom.

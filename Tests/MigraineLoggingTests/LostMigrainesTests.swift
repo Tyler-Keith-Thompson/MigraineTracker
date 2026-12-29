@@ -67,7 +67,8 @@ struct LostMigrainesTests {
 
         try await queue.enqueue { }
         #expect(sut.entries.isEmpty)
-        #expect(sut.changeCount == 0)
+        // Counted, so a screen that read the log before the save ended reads it again.
+        #expect(sut.changeCount == 1)
         verify(health).save(.value(entry)).called(.once)
     }
 
@@ -104,13 +105,13 @@ struct LostMigrainesTests {
         let expected = LostMigraine(entry: entry, change: .save, standing: .done)
 
         let work = sut.retry(
-            entry.id, log: log, health: health,
+            LostMigraine.Identifier(of: .save, to: entry), log: log, health: health,
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: queue
         )
         let actual = try await #require(work).value
 
         let onceSaved = sut.retry(
-            entry.id, log: log, health: health,
+            LostMigraine.Identifier(of: .save, to: entry), log: log, health: health,
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: queue
         )
         try await queue.enqueue { }
@@ -136,7 +137,7 @@ struct LostMigrainesTests {
 
         for _ in 1 ... 2 {
             let work = sut.retry(
-                entry.id, log: log, health: MockHealthService(),
+                LostMigraine.Identifier(of: .save, to: entry), log: log, health: MockHealthService(),
                 records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: queue
             )
             let actual = try await #require(work).value
@@ -164,14 +165,14 @@ struct LostMigrainesTests {
         let expected = [LostMigraine(entry: entry, change: .save, standing: .tryingAgain)]
 
         let work = sut.retry(
-            entry.id, log: log, health: MockHealthService(),
+            LostMigraine.Identifier(of: .save, to: entry), log: log, health: MockHealthService(),
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: queue
         )
         let second = sut.retry(
-            entry.id, log: log, health: MockHealthService(),
+            LostMigraine.Identifier(of: .save, to: entry), log: log, health: MockHealthService(),
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: queue
         )
-        sut.dismiss(entry.id)
+        sut.dismiss(LostMigraine.Identifier(of: .save, to: entry))
         let actual = sut.entries
         try ended.send()
         _ = await work?.value
@@ -192,7 +193,7 @@ struct LostMigrainesTests {
         sut.insert(entry, change: .save)
 
         let work = sut.retry(
-            entry.id, log: log, health: MockHealthService(),
+            LostMigraine.Identifier(of: .save, to: entry), log: log, health: MockHealthService(),
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: SerialTaskQueue()
         )
         withObservationTracking {
@@ -215,7 +216,7 @@ struct LostMigrainesTests {
         sut.insert(second, change: .save)
         let expected = [LostMigraine(entry: second, change: .save, standing: .failed)]
 
-        sut.dismiss(first.id)
+        sut.dismiss(LostMigraine.Identifier(of: .save, to: first))
 
         #expect(sut.entries == expected)
     }
@@ -230,7 +231,7 @@ struct LostMigrainesTests {
         sut.insert(lost, change: .save)
         let expected = [LostMigraine(entry: lost, change: .save, standing: .failed)]
         let work = sut.retry(
-            saved.id, log: log, health: MockHealthService(),
+            LostMigraine.Identifier(of: .save, to: saved), log: log, health: MockHealthService(),
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: SerialTaskQueue()
         )
         _ = await work?.value
@@ -255,13 +256,13 @@ struct LostMigrainesTests {
         sut.insert(second, change: .save)
         let expected = [LostMigraine(entry: second, change: .save, standing: .tryingAgain)]
         let firstWork = sut.retry(
-            first.id, log: log, health: MockHealthService(),
+            LostMigraine.Identifier(of: .save, to: first), log: log, health: MockHealthService(),
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: queue
         )
         _ = await firstWork?.value
 
         let work = sut.retry(
-            second.id, log: log, health: MockHealthService(),
+            LostMigraine.Identifier(of: .save, to: second), log: log, health: MockHealthService(),
             records: HealthSyncRecords(unkept: UnkeptMigraines(), removals: _PendingHealthRemovals()), queue: queue
         )
         let actual = sut.entries

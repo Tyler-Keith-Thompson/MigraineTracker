@@ -21,10 +21,11 @@ struct LostMigrainesServices: Sendable {
     @ConstructorInjected(Container.migraineLogClock) var clock: WallClock
 
     // The task is on the main actor, where the card is read, as the record's own is.
-    /// Tries the save or the removal of `lost` again and has VoiceOver say what that ended in, to the end whatever shows meanwhile.
+    /// Tries the change `lost` holds again and has VoiceOver say what that ended in, to the end whatever
+    /// shows meanwhile; nothing when it was dropped meanwhile, its entry gone.
     ///
     /// - Parameters:
-    ///   - lost: The entry to save or remove.
+    ///   - lost: The change to make, with its entry.
     ///   - dates: How its start is written.
     func retry(_ lost: LostMigraine, dates: LostMigraineDates) {
         guard let work = self.lost.retry(
@@ -32,7 +33,8 @@ struct LostMigrainesServices: Sendable {
         ) else { return }
         let announcements = announcements
         Task { @MainActor in
-            announcements.announce(await work.value.announcement(dates))
+            guard let ended = await work.value else { return }
+            announcements.announce(ended.announcement(dates))
         }
     }
 }
@@ -98,8 +100,8 @@ extension LostMigrainesCard {
 }
 
 extension LostMigraine {
-    // Not by the entry alone: one saved from the card can be lost again, as its removal; and one whose
-    // start or kind the person changed was told of already.
+    // Not by the identifier alone: one saved from the card can be lost again, as its removal, and an edit
+    // with another value; nor by the entry, as one whose start or kind changed since was told of already.
     /// Whether its change failed since the record held `before`.
     fileprivate func isNewlyLost(since before: [LostMigraine]) -> Bool {
         standing == .failed && !before.contains { $0.id == id && $0.change == change && $0.standing == .failed }

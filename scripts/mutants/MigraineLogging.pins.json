@@ -435,7 +435,6 @@
   "lostentryunreported": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "LostMigrainesTests/aSaveThatFailsAfterTheScreenLeftIsLost()",
-      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
       "LostMigrainesTests/twoEntriesLostAreBothHeldInOrder()"
     ]
   },
@@ -459,10 +458,7 @@
   },
   "lostagainkeepstrying": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
-      "LostRemovalsTests/aSaveAndARemovalLostTogetherAreEachTriedAgainAsWhatTheyAre()",
-      "LostRemovalsTests/anEntrySavedFromTheRecordCanBeLostAgainAsItsRemoval()",
-      "LostRemovalsTests/anEntryThatStillCantBeRemovedStaysAndCanBeTriedAgain()"
+      "LostRemovalsTests/anEntrySavedFromTheRecordCanBeLostAgainAsItsRemoval()"
     ]
   },
   "lostentriesunobserved": {
@@ -473,7 +469,6 @@
   },
   "retrynotcopied": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
       "LostMigrainesTests/tryingAgainSavesTheSameEntryAndCopiesItToHealth()"
     ]
   },
@@ -491,7 +486,6 @@
   },
   "retrywhilesaving": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "LostMigrainesTests/anEntryBeingSavedIsNeitherSavedTwiceNorDismissed()",
       "LostMigrainesTests/tryingAgainSavesTheSameEntryAndCopiesItToHealth()"
     ]
   },
@@ -531,7 +525,6 @@
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "LostRemovalsTests/aSaveAndARemovalLostTogetherAreEachTriedAgainAsWhatTheyAre()",
       "LostRemovalsTests/anEntrySavedFromTheRecordCanBeLostAgainAsItsRemoval()",
-      "LostRemovalsTests/anEntryThatStillCantBeRemovedStaysAndCanBeTriedAgain()",
       "LostRemovalsTests/anUndoThatFailsAfterTheScreenLeftIsLostAndTheMigraineKeptInHealth()"
     ]
   },
@@ -544,16 +537,17 @@
   "retrynotmarked": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "LostMigrainesTests/anEntryBeingSavedIsNeitherSavedTwiceNorDismissed()",
-      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
       "LostMigrainesTests/tryingAnotherAgainPutsAwayTheOneSaved()",
-      "LostRemovalsTests/aSaveAndARemovalLostTogetherAreEachTriedAgainAsWhatTheyAre()",
-      "LostRemovalsTests/anEntryBeingRemovedIsNeitherRemovedTwiceNorDismissed()",
-      "LostRemovalsTests/anEntryThatStillCantBeRemovedStaysAndCanBeTriedAgain()"
+      "LostRemovalsTests/anEntryBeingRemovedIsNeitherRemovedTwiceNorDismissed()"
     ]
   },
   "retryfailedasdone": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
-      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()",
+      "LostMigrainesTests/anEntryThatStillCantBeSavedStaysAndCanBeTriedAgain()"
+    ]
+  },
+  "removalfailedasdone": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "LostRemovalsTests/aSaveAndARemovalLostTogetherAreEachTriedAgainAsWhatTheyAre()",
       "LostRemovalsTests/anEntryThatStillCantBeRemovedStaysAndCanBeTriedAgain()"
     ]
@@ -561,6 +555,124 @@
   "changedentrykept": {
     "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
       "LostRemovalsTests/anEntryChangedSinceIsRemovedAsItIsNow()"
+    ]
+  },
+  "changedentryasanother": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditMadeOnAScreenDropsAnEarlierFailureOfTheSameThingAloneAndTheRestFollowIt()",
+      "LostEditsTests/tryingAStartAgainMovesTheEntryInTheLogInHealthAndInWhatElseIsHeldForIt()",
+      "LostRemovalsTests/anEntryChangedSinceIsRemovedAsItIsNow()"
+    ]
+  },
+  "staleeditkept": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditMadeOnAScreenDropsAnEarlierFailureOfTheSameThingAloneAndTheRestFollowIt()"
+    ]
+  },
+  "everyeditdropped": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditMadeOnAScreenDropsAnEarlierFailureOfTheSameThingAloneAndTheRestFollowIt()",
+      "LostRemovalsTests/anEntryChangedSinceIsRemovedAsItIsNow()"
+    ]
+  },
+  "removededitkept": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditTriedAgainWhoseEntryIsRemovedMeanwhileEndsInNothing()",
+      "LostEditsTests/anEntryRemovedFromTheRecordTakesItsLostEditsWithIt()",
+      "LostEditsTests/anEntryRemovedOnAScreenLeavesNothingHeldForIt()"
+    ]
+  },
+  "removedtryingdropped": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEntryRemovedFromTheRecordTakesItsLostEditsWithIt()",
+      "LostRemovalsTests/anEntrySavedFromTheRecordCanBeLostAgainAsItsRemoval()",
+      "LostRemovalsTests/tryingAgainRemovesTheEntryFromTheLogAndFromHealth(error:)"
+    ]
+  },
+  "removededittryingkept": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditTriedAgainWhoseEntryIsRemovedMeanwhileEndsInNothing()"
+    ]
+  },
+  "removalkeepsedits": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEntryRemovedFromTheRecordTakesItsLostEditsWithIt()"
+    ]
+  },
+  "unseensaveuncounted": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostMigrainesTests/aSaveThatWorksAfterTheScreenLeftIsNotLost()",
+      "LostMigrainesTests/tryingAgainSavesTheSameEntryAndCopiesItToHealth()",
+      "LostRemovalsTests/aSaveAndARemovalLostTogetherAreEachTriedAgainAsWhatTheyAre()",
+      "LostRemovalsTests/anEntrySavedFromTheRecordCanBeLostAgainAsItsRemoval()"
+    ]
+  },
+  "unseenremovaluncounted": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEntryRemovedFromTheRecordTakesItsLostEditsWithIt()",
+      "LostRemovalsTests/anEntrySavedFromTheRecordCanBeLostAgainAsItsRemoval()",
+      "LostRemovalsTests/anUndoThatWorksAfterTheScreenLeftReportsNothing(error:)",
+      "LostRemovalsTests/tryingAgainRemovesTheEntryFromTheLogAndFromHealth(error:)"
+    ]
+  },
+  "unseenedituncounted": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditMadeUnseenReportsNothingAndIsCounted()"
+    ]
+  },
+  "lostedituntold": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditThatFailedUnseenIsHeldWithWhatWasAskedForAndTheEntryAsItWas(edit:)",
+      "LostEditsTests/editsOfDifferentThingsAreEachHeldAndASecondOfTheSameThingTakesTheFirstOnesPlace()"
+    ]
+  },
+  "retriededitunfollowed": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/tryingAKindAgainTakesOutOfHealthWhatIsNoLongerAHeadache()",
+      "LostEditsTests/tryingAStartAgainMovesTheEntryInTheLogInHealthAndInWhatElseIsHeldForIt()"
+    ]
+  },
+  "tryonanyentry": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/oneChangeToAnEntryIsTriedAgainAtATimeAndAnotherEntrysMeanwhile()"
+    ]
+  },
+  "triestogether": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/oneChangeToAnEntryIsTriedAgainAtATimeAndAnotherEntrysMeanwhile()"
+    ]
+  },
+  "editunapplied": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditMadeOnAScreenDropsAnEarlierFailureOfTheSameThingAloneAndTheRestFollowIt()",
+      "LostEditsTests/tryingAStartAgainMovesTheEntryInTheLogInHealthAndInWhatElseIsHeldForIt()",
+      "LostRemovalsTests/anEntryChangedSinceIsRemovedAsItIsNow()"
+    ]
+  },
+  "triggersunapplied": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/tryingAStartAgainMovesTheEntryInTheLogInHealthAndInWhatElseIsHeldForIt()"
+    ]
+  },
+  "editrefusedasmade": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditThatStillCantBeMadeStaysAndCanBeTriedAgain(error:)"
+    ]
+  },
+  "editfailedasmade": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/anEditStoppedByAnotherErrorIsntMade()"
+    ]
+  },
+  "editnotinhealth": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/tryingAKindAgainTakesOutOfHealthWhatIsNoLongerAHeadache()",
+      "LostEditsTests/tryingAStartAgainMovesTheEntryInTheLogInHealthAndInWhatElseIsHeldForIt()"
+    ]
+  },
+  "triggersinhealth": {
+    "//Tests/MigraineLoggingTests:MigraineLoggingTests": [
+      "LostEditsTests/tryingAStartAgainMovesTheEntryInTheLogInHealthAndInWhatElseIsHeldForIt()"
     ]
   },
   "removalrecordedlate": {

@@ -698,7 +698,8 @@ struct HistoryViewLostRemovalTests {
                         listedBefore = (try? view.find(ViewType.Button.self, where: { try $0.accessibilityLabel().string() == label })) != nil
                     }
                     let work = lost.retry(
-                        lostEntry.id, log: migraineLog, health: healthService, records: records, queue: Container.healthWriteQueue()
+                        LostMigraine.Identifier(of: .removal, to: lostEntry),
+                        log: migraineLog, health: healthService, records: records, queue: Container.healthWriteQueue()
                     )
                     _ = await work?.value
                     try await wait(
@@ -812,7 +813,8 @@ struct HistoryViewLostRemovalTests {
                 }
                 let actualStarts = lost.entries.map(\.entry.start)
                 _ = await lost.retry(
-                    entry.id, log: Container.migraineLogStore(), health: healthService, records: records, queue: Container.healthWriteQueue()
+                    LostMigraine.Identifier(of: .removal, to: entry),
+                    log: Container.migraineLogStore(), health: healthService, records: records, queue: Container.healthWriteQueue()
                 )?.value
                 let actualEntries = try await Container.migraineLogStore()
                     .entries(in: DateInterval(start: .distantPast, end: .distantFuture)).execute()

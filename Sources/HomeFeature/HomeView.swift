@@ -220,10 +220,9 @@ public struct HomeView: View {
             HealthSync.catchUp(migraineLog: migraineLog, health: healthService, clock: clock, records: records, on: healthQueue)
             await showAndRecordReadings()
         }
-        // Started by the tap through the state, as OnboardingView asks for each permission, so a
-        // tap while it runs finds the button off. The writes themselves run apart from this task
-        // (`append`, `remove`). A new state ends the last one's wait, so Undo's time stops when it is
-        // tapped. A save is started by `save` itself.
+        // Started by the tap through the state, as OnboardingView asks for each permission, so a tap while it
+        // runs finds the button off. The writes themselves run apart from this task (`append`, `remove`). A new
+        // state ends the last one's wait, so Undo's time stops when it is tapped. A save is started by `save` itself.
         .task(id: logState) {
             if case .saving = logState { return }
             await advance(from: logState)
@@ -236,10 +235,9 @@ public struct HomeView: View {
             await model.readForecast(for: latest, from: forecastService, clock: homeClock)
         }
         .readingAllWeather(into: model, through: weatherServices, for: state.weather, calendar: calendar, timeZone: timeZone)
-        // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health
-        // now, and the screen comes back without it. An entry still looked for in the log is saved
-        // without asking, as nothing is left to ask on. A question already asked, or about to show, goes
-        // unanswered and its entry isn't saved, as it probably repeats one the log holds.
+        // Undo goes with the screen, so the migraine it was offered for is kept and copied to Health now, and the
+        // screen comes back without it. An entry still looked for in the log is saved without asking, as nothing is left
+        // to ask on. A question asked, or about to show, goes unanswered, and its entry, probably a repeat, isn't saved.
         .onDisappear {
             if case .looking(let entry) = repeatCheck { save(entry) }
             repeatCheck = .idle
@@ -262,7 +260,9 @@ public struct HomeView: View {
         StartOverPanel(model: startOver, deviceName: deviceName)
         painKindPicker
         migraineLogAnswer
-        LoggedEntryTriggers(offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog, announcements: announcements)
+        LoggedEntryTriggers(
+            offered: logState.taggable, selection: $triggers, naming: $triggerNaming, log: migraineLog, lost: lost, announcements: announcements
+        )
     }
 
     private var mainButton: some View {
@@ -343,13 +343,13 @@ public struct HomeView: View {
     /// Shows `result`, the end of a save, a removal or Undo's time started in `started`, unless the
     /// screen went away or moved on to another state meanwhile.
     private func answer(_ result: MigraineLogState, to started: MigraineLogState) {
-        // A tap can change the state after the work ends and before SwiftUI cancels this task, so
-        // the work ends only the state it was started for, never a newer one: that is what the
-        // person asked for last. An end not shown is kept, with no Undo, or told over the next screen (RootView).
+        // A tap can change the state after the work ends and before SwiftUI cancels this task, so the work ends
+        // only the state it was started for, never a newer one. An end not shown is kept or told by RootView's card.
         guard !Task.isCancelled, logState.compareExchange(expected: started, desired: result) else {
             result.abandon(health: healthService, records: records, lost: lost, queue: healthQueue)
             return
         }
+        if case .removed(let entry) = result { lost.removed(entry) }
         if result.changesTheLog { model.risk.logChanged() }
         if case .failed = result { startOver.storeFailed() }
         // The toggles follow the entry offered: new for each one logged, gone with one taken back.

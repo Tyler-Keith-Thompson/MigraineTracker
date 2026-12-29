@@ -2,19 +2,19 @@ import DesignSystem
 import MigraineLogging
 import SwiftUI
 
-/// The entries whose save or removal failed once no screen showed it, in one card over whichever screen
-/// shows: for each, in the order they were lost, that it wasn't saved, or removed, and when it started,
-/// "Try again" and a dismissal; that it is being tried again while it is; once it is done, that it was.
+/// The entries whose save, removal or edit failed once no screen showed it, in one card over whichever
+/// screen shows: for each change, in the order they were lost, that it wasn't made and when the entry
+/// started, "Try again" and a dismissal; that it is being tried again while it is; once it is done, that it was.
 ///
 /// As tall as its words, up to the height it is offered, past which it scrolls.
 struct LostMigrainesCard: View {
-    /// The entries lost.
+    /// The changes lost, each with its entry.
     let entries: [LostMigraine]
     /// How an entry's start is written.
     let dates: LostMigraineDates
-    /// Tries the entry's save or removal again.
+    /// Tries the change again.
     let retry: (LostMigraine) -> Void
-    /// Drops the entry, or puts away that it was saved or removed.
+    /// Drops the change, or puts away that it was made.
     let dismiss: (LostMigraine) -> Void
     @ScaledSpacing(.betweenItems) private var itemSpacing
 
@@ -32,7 +32,7 @@ struct LostMigrainesCard: View {
                     if lost.id != entries.first?.id {
                         Hairline()
                     }
-                    LostMigraineRow(lost: lost, dates: dates) {
+                    LostMigraineRow(lost: lost, canTryAgain: entries.canTryAgain(lost), dates: dates) {
                         retry(lost)
                     } dismiss: {
                         dismiss(lost)
@@ -44,9 +44,11 @@ struct LostMigrainesCard: View {
     }
 }
 
-/// One entry in the card.
+/// One lost change in the card.
 private struct LostMigraineRow: View {
     let lost: LostMigraine
+    /// Whether a try can start: not while one of any change to the entry runs.
+    let canTryAgain: Bool
     let dates: LostMigraineDates
     let retry: () -> Void
     let dismiss: () -> Void
@@ -79,7 +81,7 @@ private struct LostMigraineRow: View {
         if lost.standing != .done {
             Button("Try again", action: retry)
                 .buttonStyle(.compact)
-                .disabled(!lost.standing.canTryAgain)
+                .disabled(!canTryAgain)
                 .accessibilityLabel(lost.tryAgainLabel(dates))
                 .accessibilityInputLabels(["Try again"])
                 .accessibilityIdentifier("retryLostMigraine")
